@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tradebot canlı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gece masası; sade Türkçe, teknik terim yok. IDEA: botun kasa defteri, bir arkadaşın anlatır gibi tuttuğu.
+   PICTURE: büyük kasa rakamı + elimizdeki coinlerin zarar-kes / kâr-al arasındaki yerini gösteren çubuklar.
+   COLOUR: mürdüm-siyah zemin, beyaz, gül (zarar), nane (kâr), alacakaranlık moru. TYPE: Inter Tight 300 büyük + Inter.
+   LAYOUT: tek sütun, telefon önce: kasa, elimizdekiler, bot ne yaptı, güvenlik sınırı, bot neyi bekliyor, sözlük, kontrol. */
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--mute:#bcaccb;--dusk:#8f7aa8;--rose:#ff8fa3;--mint:#9be8c8;--line:rgba(255,255,255,.12);--card:rgba(255,255,255,.045)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,44px) max(5vw,16px);max-width:820px;margin:0 auto}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:24px;margin-bottom:12px}.mute{color:var(--mute)}.pos{color:var(--mint)}.neg{color:var(--rose)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}.note{font-size:15px;color:var(--mute);margin:10px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body class="out">
+
+<style>
+.mode{font-size:14px;color:var(--mute)}
+h1{font-size:clamp(32px,9vw,58px);margin-top:8px}h1.num{white-space:normal;overflow-wrap:anywhere}
+.delta{font:300 clamp(22px,5.5vw,30px) "Inter Tight",sans-serif;margin-top:6px}
+.health{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mute);margin-top:14px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--dusk);vertical-align:1px}
+.dot.ok{background:var(--mint);animation:pulse 2s infinite}.dot.bad{background:var(--rose)}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(155,232,200,0)}0%{box-shadow:0 0 0 0 rgba(155,232,200,.6)}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-top:22px}
+.figs div{font-size:14px;color:var(--mute)}.figs .big{display:block;font-size:clamp(20px,5.2vw,26px);color:var(--ink);margin-top:2px;white-space:normal}
+.banner{display:none;border:1px solid var(--rose);color:var(--rose);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:14px}
+</style>
+<header class="band">
+  <div class="mode" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Sanal 1.000 $ ile deneme · fiyatlar gerçek (OKX) · gerçek para yok</span><a href="#" id="logout" style="color:var(--mute)">Çıkış</a></div>
+  <h1 id="eq" class="num">tradebot</h1>
+  <div id="delta" class="delta num"></div>
+  <div class="figs" id="figs"></div>
+  <div class="health"><span id="hb"><i class="dot"></i>Durum bekleniyor</span><span id="next" class="num"></span></div>
+  <div class="banner" id="banner"></div>
+  <div><button id="allow" style="display:none;margin-top:10px">İzin ver ve veriyi getir</button></div>
+  <details id="dbgBox" style="display:none;font-size:13px;color:var(--mute);margin-top:8px"><summary>Teknik ayrıntı (Claude'a gönderebilirsin)</summary>
+    <pre id="dbg" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0"></pre></details>
+</header>
+
+<style>
+body.out section:not(#login),body.out .figs,body.out .health,body.out #delta{display:none}
+body:not(.out) #login{display:none}
+.lf{display:grid;gap:12px;max-width:420px}
+.lf input{font:16px Inter,sans-serif;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.lf input:focus-visible{outline:2px solid var(--rose);outline-offset:1px}
+</style>
+<section class="band" id="login"><h2>Giriş</h2>
+  <form class="lf card" id="lform">
+    <input id="luser" autocomplete="username" autocapitalize="none" placeholder="Kullanıcı adı" required>
+    <input id="lpass" type="password" autocomplete="current-password" placeholder="Şifre (en az 8 karakter)" minlength="8" required>
+    <div id="regBox" style="display:none;gap:12px"><label class="note" style="margin:0">Başlangıç parası (sanal, $)<input id="lcap" type="number" min="100" max="100000" step="100" value="1000" style="width:100%;margin-top:6px"></label><label class="note" style="margin:0">Risk tarzı<select id="lprof" style="width:100%;margin-top:6px;font:16px Inter,sans-serif;min-height:46px;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 10px"><option value="temkinli">Temkinli: küçük alımlar, en fazla 5 coin</option><option value="dengeli" selected>Dengeli: Kahraman ile aynı ayar</option><option value="cesur">Cesur: iki kat büyük alımlar</option></select></label></div><div class="ctl" style="margin:0"><button type="submit" id="lsubmit">Giriş yap</button><button type="button" id="signup">İlk kez: şifremi belirle</button></div>
+    <p class="note" id="lmsg" style="margin:0">Her kullanıcı sadece kendi kasasını ve yarış tablosunu görür. İlk girişte "şifremi belirle"ye bas.</p>
+  </form>
+</section>
+
+<style>
+.holds{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.hold header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;font-size:18px}
+.hold p{margin:6px 0 0;font-size:15px}
+.track{position:relative;height:12px;border-radius:6px;margin:14px 0 6px;background:linear-gradient(90deg,rgba(255,143,163,.35),rgba(143,122,168,.18) 50%,rgba(155,232,200,.35))}
+.track i{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 14px rgba(255,255,255,.5)}
+.track s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--dusk);text-decoration:none}
+.legend{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:13.5px}
+</style>
+<section class="band" id="boardSec"><h2>Yarış</h2><div id="board" class="feed"></div><p class="note">Herkes aynı botu, kendi kasasıyla kullanıyor. Sıralama kasaya göre yüzde kazanca göre.</p></section>
+
+<section class="band"><h2>Elimizdeki coinler</h2><div class="holds" id="holds"><div class="card mute">Yükleniyor…</div></div></section>
+
+<style>
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:3.4em 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
+.feed time{color:var(--mute)}
+</style>
+<section class="band"><h2>Bot neler yaptı</h2><ul class="feed" id="feed"><li><span></span><span class="mute">Yükleniyor…</span></li></ul></section>
+
+<style>
+.bar{position:relative;height:16px;border-radius:8px;margin:14px 0 30px;background:var(--card)}
+.bar b{position:absolute;top:-6px;width:4px;height:28px;border-radius:2px;background:#fff;transform:translateX(-2px)}
+.bar s{position:absolute;top:22px;font-size:12px;color:var(--mute);text-decoration:none;transform:translateX(-50%);white-space:nowrap}
+</style>
+<section class="band"><h2>Haftalık güvenlik sınırı</h2>
+  <p id="safeTxt" style="margin:0"></p>
+  <div class="bar" id="bbar"></div>
+  <p class="note" id="safeNote"></p>
+</section>
+
+<style>
+.wait{display:grid;gap:10px}
+.w{display:grid;grid-template-columns:5.5em 1fr;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.w b{font-size:17px;overflow-wrap:anywhere}.w .meter{height:8px;border-radius:4px;background:var(--card);overflow:hidden}
+.w .meter i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--dusk),var(--mint))}
+.w p{grid-column:1/-1;margin:0;font-size:14.5px;color:var(--mute)}
+</style>
+<section class="band"><h2>Bot neyi bekliyor</h2>
+  <p class="note" id="scan" style="margin:0 0 6px"></p>
+  <div class="wait" id="wait"></div>
+</section>
+
+<style>
+dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mute);font-size:15px}
+summary{cursor:pointer;font-size:17px}
+</style>
+<section class="band"><details class="card"><summary>Bu kelimeler ne demek?</summary><dl>
+  <dt>Sanal para</dt><dd>Gerçek para yok. Bot sahte 1.000 $ ile, gerçek fiyatlardan alıp satıyormuş gibi yapıyor. Sonuç, gerçek parayla ne olacağını gösterir.</dd>
+  <dt>Alım fiyatı</dt><dd>Bir coin son 100 dakikadaki en yüksek fiyatını geçerse yükseliş başlıyor sayılır. Bot o zaman alır.</dd>
+  <dt>24 saatlik ortalama</dt><dd>Coinin son bir gündeki ortalama fiyatı. Fiyat bunun altındaysa coin düşüşte sayılır, bot almaz.</dd>
+  <dt>Zarar kes</dt><dd>Aldığımız coin bu fiyata düşerse bot daha fazla kaybetmemek için satar.</dd>
+  <dt>Kâr al</dt><dd>Coin bu fiyata çıkarsa bot kârı cebe koyup satar. Kâr hedefi, olası zararın iki katı.</dd>
+  <dt>Hacim</dt><dd>Bir günde o coinde dönen para. Az olan coinde alıp satmak zorlaşır, o yüzden bot onlara dokunmaz.</dd>
+</dl></details></section>
+
+<style>
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 20px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+button.stop{border-color:var(--rose);color:var(--rose)}button:disabled{opacity:.5;cursor:wait}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}#ask{display:none}
+</style>
+<section class="band"><h2>Kontrol</h2><div class="card">
+  <div id="ksText" class="mute">Yükleniyor…</div>
+  <div class="ctl"><button id="ks" class="stop" disabled>Botu durdur</button>
+    <span id="ask"><span class="mute">Emin misin?</span> <button id="yes">Evet</button> <button id="no">Vazgeç</button></span></div>
+  <p class="note" id="ksMsg"></p></div>
+  <p class="note">Sayfa 15 saniyede bir kendini yeniler. Bot her dakika çalışır, alım kararlarını 5 dakikada bir verir.</p>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = (v, d = 2) => Number(v).toLocaleString('tr-TR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const px = v => v >= 1 ? nf(v, v >= 1000 ? 1 : v >= 10 ? 2 : 3) : Number(v).toLocaleString('tr-TR', {maximumSignificantDigits: 4});
+const money = v => nf(v) + ' $';
+const usd = v => (v > 0.004 ? '+' : v < -0.004 ? '−' : '') + nf(Math.abs(v)) + ' $';
+const cls = v => v > 0.004 ? 'pos' : v < -0.004 ? 'neg' : '';
+const pct = v => '%' + nf(Math.abs(v) * 100, 1);
+const tm = t => new Date(t).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul'});
+const coin = s => String(s).split('-')[0];
+const WHY = {'max open positions reached': 'aynı anda tutabileceğimiz coin sayısı dolu',
+  'max trades per day reached': 'bugünkü alım hakkı doldu', 'loss budget exhausted': 'zarar koruması devrede, risk payı kalmadı',
+  'one lot does not fit the risk budget': 'kalan risk payı bu alıma yetmedi', 'position too small': 'risk payına göre alım 10 doların altında kalıyordu', 'kill switch is on': 'sen durdurmuştun'};
+const why = r => String(r).startsWith('reward') ? 'beklenen kâr, komisyonu karşılamaya yetmedi' : (WHY[r] || 'sinyal geçersizdi');
+let D = null, mcp = null;
+
+function render() {
+  const s = D.settings, L = D.live?.symbols || {}, open = D.open || [], cap = +s.capital;
+  const live = t => L[t.symbol]?.price ?? +t.entry_price;
+  const unreal = open.reduce((a, t) => a + (live(t) - t.entry_price) * t.qty - t.entry_fee, 0);
+  const eq = cap + +D.total + unreal;
+  $('eq').textContent = 'Kasa: ' + money(eq);
+  $('delta').innerHTML = `<span class="${cls(eq - cap)}">${usd(eq - cap)}</span> <span class="mute" style="font-size:.6em">başladığımız ${money(cap)}'a göre</span>`;
+  const st = D.stats, rate = st.n ? Math.round(st.wins / st.n * 100) : null;
+  $('figs').innerHTML = [['Bugün', usd(+D.day), cls(+D.day)], ['Bu hafta', usd(+D.week), cls(+D.week)],
+    ['Şu an elimizde', `${open.length} coin`, ''], ['Biten işlem', st.n ? `${st.n} · %${rate} kârlı` : 'henüz yok', '']]
+    .map(([k, v, c]) => `<div>${k}<span class="big num ${c}">${v}</span></div>`).join('');
+
+  const hb = D.hb, age = hb ? (Date.parse(D.now) - Date.parse(hb.at)) / 1000 : Infinity, ok = hb && hb.status === 'ok' && age < 150;
+  $('hb').innerHTML = `<i class="dot ${ok ? 'ok' : 'bad'}"></i>` + (ok ? `Bot çalışıyor · son kontrol ${tm(hb.at)}`
+    : hb && age < 150 ? 'Bot çalışıyor ama bazı coinlerin verisi gelmedi' : hb ? `Bot ${Math.round(age / 60)} dakikadır sessiz` : 'Henüz kontrol yok');
+
+  $('holds').innerHTML = open.length ? open.map(t => {
+    const p = live(t), u = (p - t.entry_price) * t.qty - t.entry_fee, lo = +t.stop, hi = +t.target;
+    const at = v => (Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 100).toFixed(1) + '%';
+    return `<article class="card hold"><header><b>${esc(coin(t.symbol))}</b><span class="num ${cls(u)}">${u >= 0 ? 'kârdayız ' : 'zarardayız '}${usd(u)}</span></header>
+      <p>${tm(t.opened_at)}'te <b class="num">${money(t.qty * t.entry_price)}</b>'lık aldık. Şu anki değeri <b class="num">${money(t.qty * p)}</b>.</p>
+      <div class="track"><s style="left:${at(+t.entry_price)}"></s><i style="left:${at(p)}"></i></div>
+      <div class="legend"><span class="neg">Zarar kes: ${px(lo)} $ (en fazla −${nf(t.worst_case_loss)} $)</span><span class="pos">Kâr al: ${px(hi)} $</span></div></article>`;
+  }).join('') : '<div class="card mute">Şu an elimizde coin yok. Bot uygun bir yükseliş görünce alacak ve burada görünecek.</div>';
+
+  const ev = [];
+  for (const t of D.recent || []) {
+    if (t.exit_reason === 'cancelled') continue;
+    ev.push({t: t.opened_at, h: `<b>${esc(coin(t.symbol))}</b> aldı · <span class="num">${money(t.qty * t.entry_price)}</span>'lık`});
+    if (t.closed_at) ev.push({t: t.closed_at, h: t.exit_reason === 'target'
+      ? `<b>${esc(coin(t.symbol))}</b> kârla sattı: <span class="num pos">${usd(+t.net_pnl)}</span>`
+      : `<b>${esc(coin(t.symbol))}</b> zararı kesip sattı: <span class="num ${cls(+t.net_pnl)}">${usd(+t.net_pnl)}</span>`});
+  }
+  for (const r of D.rejects || []) ev.push({t: r.at, h: `<b>${esc(coin(r.symbol))}</b> almak istedi ama almadı: ${esc(why(r.reason))}`});
+  ev.sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
+  $('feed').innerHTML = ev.length ? ev.slice(0, 15).map(i => `<li><time class="num">${tm(i.t)}</time><span>${i.h}</span></li>`).join('')
+    : '<li><span></span><span class="mute">Henüz bir şey yapmadı. İlk alım ya da satış burada saatiyle yazacak.</span></li>';
+
+  const HC = +(s.weekly_loss_hard_cap ?? cap * 0.1), ST = +(s.weekly_loss_stop ?? cap * 0.08), TG = cap * 0.2;
+  const w = +D.week, lo = -HC, hi = Math.max(TG * 1.5, Math.ceil((w + TG * 0.3) / (TG / 2)) * (TG / 2));
+  const at = v => ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100).toFixed(2);
+  $('safeNote').textContent = `Bir haftada en fazla ${nf(HC, 0)} $ kaybedebiliriz. Kayıp ${nf(ST, 0)} $'a gelirse bot o hafta yeni alım yapmaz. Kâr tarafında sınır yok; hedef haftada en az +${nf(TG, 0)} $.`;
+  renderBoard();
+  $('safeTxt').innerHTML = `Bu hafta şu ana kadar: <b class="num ${cls(w)}">${usd(w)}</b>`;
+  $('bbar').style.background = `linear-gradient(90deg,rgba(255,143,163,.55) 0 ${at(-ST)}%,rgba(255,143,163,.22) ${at(-ST)}% ${at(0)}%,rgba(155,232,200,.18) ${at(0)}% ${at(TG)}%,rgba(155,232,200,.42) ${at(TG)}% 100%)`;
+  $('bbar').innerHTML = `<s style="left:0;transform:none">−${nf(HC, 0)} $ sınır</s><s style="left:${at(0)}%">0</s><s style="left:${at(TG)}%">+${nf(TG, 0)} $ hedef</s><b style="left:${at(w)}%"></b>`;
+
+  const held = new Set(open.map(t => t.symbol));
+  const cand = Object.entries(L).filter(([k]) => !held.has(k)).map(([k, x]) => ({k, x, d: (x.trigger - x.price) / x.price, up: x.price > x.trend}))
+    .sort((a, b) => (b.up - a.up) || (a.d - b.d));
+  const sc = D.live?.scan;
+  $('scan').textContent = (sc ? `Bot her 15 dakikada OKX'teki ${sc.scanned} coine bakıyor. Günlük hacmi yeterli olan ${sc.liquid} tanesinden en güçlü yükselen ${sc.picks} tanesini izliyor. ` : '')
+    + `Alıma en yakın olanlar:`;
+  $('wait').innerHTML = cand.slice(0, 6).map(({k, x, d, up}) => {
+    const fill = Math.max(4, Math.min(100, 100 - d * 2500));
+    const chg = x.change != null ? ` <span class="pos" style="font-size:13px">Son 24 saatte +%${nf(x.change * 100, 1)}</span>` : '';
+    return `<div class="w"><b>${esc(coin(k))}</b><div class="meter"><i style="width:${fill}%"></i></div>
+      <p>Şu an <span class="num">${px(x.price)} $</span>.${chg} ${d > 0 ? `5 dakikalık bir mum <span class="num">${px(x.trigger)} $</span> üstünde kapanırsa alacak, <b>${pct(d)}</b> kaldı.` : 'Alım fiyatını geçti, 5 dakikalık mumun kapanmasını bekliyor.'}${up ? '' : ' <span class="neg">Ama son 24 saatte düşüşte olduğu için şimdilik almaz.</span>'}</p></div>`;
+  }).join('') + (cand.length > 6 ? `<p class="note">ve ${cand.length - 6} coin daha izleniyor.</p>` : '');
+
+  $('ksText').textContent = s.kill_switch ? 'Bot durduruldu: fiyatları izliyor ama yeni alım yapmıyor.' : 'Bot çalışıyor, fırsat görürse sanal alım yapar.';
+  $('ks').textContent = s.kill_switch ? 'Botu yeniden başlat' : 'Botu durdur (yeni alım yapmasın)';
+  $('ks').disabled = !mcp;
+}
+
+const PROF = {temkinli: 'temkinli', dengeli: 'dengeli', cesur: 'cesur'};
+function renderBoard() {
+  const b = D.board || [];
+  $('boardSec').style.display = b.length ? '' : 'none';
+  $('board').innerHTML = b.map((r, i) => `<li style="grid-template-columns:2em 1fr auto"><b>${i + 1}.</b>`
+    + `<span><b>${esc(r.username)}</b>${r.username === D.me ? ' (sen)' : ''} <span class="mute">· ${money(+r.capital)} kasa · ${esc(PROF[r.profile] || r.profile)} · ${r.open} açık</span></span>`
+    + `<span class="num ${cls(+r.pnl)}">${usd(+r.pnl)} (%${nf(+r.pct * 100, 1)})</span></li>`).join('');
+}
+
+function tick() {
+  const tf = D?.live?.tfMs || 300000, left = Math.ceil(Date.now() / tf) * tf - Date.now();
+  $('next').textContent = `Sonraki karar ${String(Math.floor(left / 60000)).padStart(2, '0')}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')} sonra`;
+}
+setInterval(tick, 1000); tick();
+
+function banner(msg, raw) {
+  $('banner').style.display = msg ? 'block' : 'none'; $('banner').textContent = msg || '';
+  $('dbgBox').style.display = msg && raw ? 'block' : 'none'; $('dbg').textContent = raw ? String(raw).slice(0, 600) : '';
+}
+function onData(d) {
+  D = d;
+  try { render(); banner(''); } catch (e) { banner('Veri geldi ama gösterilemedi: ' + (e && e.message)); }
+}
+const sb = window.supabase ? window.supabase.createClient('https://ctnvxllwkfqiypzowomy.supabase.co', 'sb_publishable_9-gWx-BOtvS65vFQS1Fupw_CWW9o7z_', { auth: { persistSession: false } }) : null;
+const store = t => { try { if (t === undefined) return localStorage.getItem('tb_token'); t ? localStorage.setItem('tb_token', t) : localStorage.removeItem('tb_token'); } catch (e) { return null; } };
+let token = store(), timer = null, reg = false;
+async function load() {
+  const { data, error } = await sb.rpc('tb_dashboard', { p_token: token });
+  if (error) { if (/Oturum/.test(error.message)) { logout(); $('lmsg').textContent = error.message; } else banner('Veri alınamadı: ' + error.message); return; }
+  onData(data);
+}
+function startApp() { document.body.classList.remove('out'); mcp = true; load(); clearInterval(timer); timer = setInterval(load, 15000); }
+function stopApp() { document.body.classList.add('out'); clearInterval(timer); }
+function logout() { if (token) sb.rpc('tb_logout', { p_token: token }); token = null; store(null); stopApp(); }
+$('signup').addEventListener('click', () => {
+  reg = !reg; $('regBox').style.display = reg ? 'grid' : 'none';
+  $('lsubmit').textContent = reg ? 'Şifremi belirle ve başla' : 'Giriş yap'; $('signup').textContent = reg ? 'Vazgeç, giriş yap' : 'İlk kez: şifremi belirle';
+});
+$('lform').addEventListener('submit', async e => {
+  e.preventDefault(); $('lmsg').textContent = reg ? 'Hesap hazırlanıyor…' : 'Giriş yapılıyor…';
+  const u = $('luser').value.trim().toLowerCase(), pw = $('lpass').value;
+  const { data, error } = reg
+    ? await sb.rpc('tb_register', { p_username: u, p_password: pw, p_capital: Number($('lcap').value), p_profile: $('lprof').value })
+    : await sb.rpc('tb_login', { p_username: u, p_password: pw });
+  if (error) { $('lmsg').textContent = error.message; return; }
+  token = data; store(token); $('lpass').value = ''; startApp();
+});
+$('logout').addEventListener('click', e => { e.preventDefault(); logout(); });
+async function setKill(on) {
+  $('ask').style.display = 'none'; $('ks').disabled = true; $('ksMsg').textContent = 'Gönderiliyor…';
+  const { error } = await sb.rpc('tb_set_kill', { p_token: token, p_stop: on });
+  $('ksMsg').textContent = error ? 'Yapılamadı: ' + error.message
+    : on ? 'Durduruldu. Elimizdeki coinler zarar kes ya da kâr al seviyesine gelince satılacak.' : 'Bot yeniden çalışıyor.';
+  await load(); $('ks').disabled = false;
+}
+$('ks').addEventListener('click', () => { $('ask').style.display = 'inline'; });
+$('no').addEventListener('click', () => { $('ask').style.display = 'none'; });
+$('yes').addEventListener('click', () => setKill(!(D && D.settings && D.settings.kill_switch)));
+if (!sb) banner('Bağlantı kütüphanesi yüklenemedi. Sayfayı yenile.');
+else token ? startApp() : stopApp();
+}
+</script>
+</body></html>
