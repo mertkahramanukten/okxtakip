@@ -33,7 +33,7 @@ h1{font-size:clamp(32px,9vw,58px);margin-top:8px}h1.num{white-space:normal;overf
 .banner{display:none;border:1px solid var(--rose);color:var(--rose);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:14px}
 </style>
 <header class="band">
-  <div class="mode" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Sanal 1.000 $ ile deneme · fiyatlar gerçek (OKX) · gerçek para yok</span><a href="#" id="logout" style="color:var(--mute)">Çıkış</a></div>
+  <div class="mode" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Sanal 1.000 $ ile deneme · fiyatlar gerçek (OKX) · gerçek para yok</span><span><a href="#adminSec" id="adminLink" style="color:var(--mute);display:none;margin-right:14px">Yönetim</a><a href="#" id="logout" style="color:var(--mute)">Çıkış</a></span></div>
   <h1 id="eq" class="num">tradebot</h1>
   <div id="delta" class="delta num"></div>
   <div class="figs" id="figs"></div>
@@ -283,8 +283,8 @@ let A = null, armed = null;
 const STATUS = u => !u.has_password ? 'şifre bekleniyor' : u.kill_switch ? 'durduruldu' : 'aktif';
 async function loadAdmin() {
   const { data, error } = await sb.rpc('tb_admin_state', { p_token: token });
-  if (error) { $('adminSec').style.display = 'none'; return; }
-  A = data; $('adminSec').style.display = ''; renderAdmin();
+  if (error) { $('adminSec').style.display = 'none'; $('adminLink').style.display = 'none'; return; }
+  A = data; $('adminSec').style.display = ''; $('adminLink').style.display = ''; renderAdmin();
 }
 function renderAdmin() {
   $('users').innerHTML = (A.users || []).map(u => { const n = esc(u.username);
