@@ -122,6 +122,40 @@ button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 button.stop{border-color:var(--rose);color:var(--rose)}button:disabled{opacity:.5;cursor:wait}
 .ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}#ask{display:none}
 </style>
+<style>
+#adminSec h3{margin:0 0 8px;font:600 17px Inter,sans-serif}
+#users li{grid-template-columns:1fr;gap:8px}
+select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.grid2 label{font-size:14px;color:var(--mute);display:grid;gap:6px}
+</style>
+<section class="band" id="adminSec" style="display:none"><h2>Yönetim</h2>
+  <div class="card"><h3>Kullanıcılar</h3>
+    <ul class="feed" id="users"></ul>
+    <form id="addUser" class="ctl lf" style="display:flex"><input id="newUser" autocapitalize="none" placeholder="yeni kullanıcı adı" required pattern="[a-z0-9_]{3,20}" style="flex:1 1 180px"><button>Ekle</button></form>
+    <p class="note">Eklediğin kişi bu sayfada kullanıcı adını yazıp "İlk kez: şifremi belirle"ye basar, parasını ve risk tarzını kendisi seçer.</p>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>Bot ayarları (herkes için)</h3>
+    <form id="botForm" class="lf" style="max-width:none"><div class="grid2">
+      <label>Karar aralığı<select name="tf"><option value="5m">5 dakika</option><option value="15m">15 dakika</option><option value="1H">1 saat</option></select></label>
+      <label>Tarayıcı: en az günlük hacim ($)<input name="vol" type="number" min="500000" max="100000000" step="500000" required></label>
+      <label>İzlenecek coin sayısı<input name="size" type="number" min="5" max="80" required></label>
+      <label>Tarama sıklığı (dakika)<input name="every" type="number" min="5" max="60" required></label>
+      <label>Hesap başına günlük en fazla alım<input name="tpd" type="number" min="1" max="100" required></label>
+      <label>Beklenen kâr en az kaç kat komisyon<input name="rr" type="number" min="1" max="10" step="0.5" required></label>
+      <label>Altcoinlerde ani düşüş payı (%)<input name="gap" type="number" min="10" max="50" required></label>
+      <label style="align-content:end"><span><input name="killall" type="checkbox" style="width:20px;height:20px;vertical-align:-4px"> Tüm botu durdur</span></label>
+    </div><button style="justify-self:start">Kaydet</button></form>
+    <p class="note">Zarar kuralı sabit: her hesap bir haftada kasasının en fazla %10'unu kaybedebilir. Bu buradan değiştirilemez.</p>
+  </div>
+  <p class="note" id="adminMsg"></p>
+</section>
+
+<section class="band"><details class="card"><summary>Şifremi değiştir</summary>
+  <form id="pwForm" class="lf" style="margin-top:12px"><input id="pwOld" type="password" autocomplete="current-password" placeholder="Mevcut şifre" required>
+    <input id="pwNew" type="password" autocomplete="new-password" minlength="8" placeholder="Yeni şifre (en az 8 karakter)" required><button style="justify-self:start">Değiştir</button>
+    <p class="note" id="pwMsg" style="margin:0"></p></form></details></section>
+
 <section class="band"><h2>Kontrol</h2><div class="card">
   <div id="ksText" class="mute">Yükleniyor…</div>
   <div class="ctl"><button id="ks" class="stop" disabled>Botu durdur</button>
@@ -245,7 +279,52 @@ async function load() {
   if (error) { if (/Oturum/.test(error.message)) { logout(); $('lmsg').textContent = error.message; } else banner('Veri alınamadı: ' + error.message); return; }
   onData(data);
 }
-function startApp() { document.body.classList.remove('out'); mcp = true; load(); clearInterval(timer); timer = setInterval(load, 15000); }
+let A = null, armed = null;
+const STATUS = u => !u.has_password ? 'şifre bekleniyor' : u.kill_switch ? 'durduruldu' : 'aktif';
+async function loadAdmin() {
+  const { data, error } = await sb.rpc('tb_admin_state', { p_token: token });
+  if (error) { $('adminSec').style.display = 'none'; return; }
+  A = data; $('adminSec').style.display = ''; renderAdmin();
+}
+function renderAdmin() {
+  $('users').innerHTML = (A.users || []).map(u => { const n = esc(u.username);
+    return `<li><span><b>${n}</b>${u.is_admin ? ' (yönetici)' : ''} <span class="mute">· ${money(+u.capital)} · ${esc(u.profile)} · ${STATUS(u)} · ${u.trades} işlem ·</span> <span class="num ${cls(+u.pnl)}">${usd(+u.pnl)}</span></span>
+    <span class="ctl" style="margin:0"><select data-act="profile" data-u="${n}" aria-label="Risk tarzı">${['temkinli', 'dengeli', 'cesur'].map(p => `<option${p === u.profile ? ' selected' : ''}>${p}</option>`).join('')}</select>
+    <button data-act="kill" data-u="${n}">${u.kill_switch ? 'Başlat' : 'Durdur'}</button>
+    ${u.has_password && !u.is_admin ? `<button data-act="reset" data-u="${n}">Şifreyi sıfırla</button>` : ''}
+    ${+u.trades === 0 && !u.is_admin ? `<button data-act="delete" data-u="${n}">Sil</button>` : ''}</span></li>`; }).join('');
+  const s = A.settings, f = $('botForm').elements;
+  f.tf.value = s.timeframe; f.vol.value = s.scanner.minVolume; f.size.value = s.scanner.size; f.every.value = s.scanner.everyMin;
+  f.tpd.value = s.max_trades_per_day; f.rr.value = s.min_reward_to_cost; f.gap.value = Math.round(s.symbol_gap.default * 100); f.killall.checked = s.kill_switch;
+}
+async function adminCall(fn, args, okMsg) {
+  $('adminMsg').textContent = 'Kaydediliyor…';
+  const { error } = await sb.rpc(fn, { p_token: token, ...args });
+  $('adminMsg').textContent = error ? 'Olmadı: ' + error.message : okMsg;
+  await loadAdmin(); load();
+}
+$('users').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const u = b.dataset.u, act = b.dataset.act;
+  if (act === 'kill') { const cur = A.users.find(x => x.username === u);
+    return adminCall('tb_admin_update_user', { p_username: u, p_profile: null, p_kill: !cur.kill_switch, p_reset_password: false }, 'Kaydedildi.'); }
+  if (armed !== b) { armed = b; b.textContent = 'Emin misin? Tekrar bas'; return; }
+  armed = null;
+  if (act === 'reset') adminCall('tb_admin_update_user', { p_username: u, p_profile: null, p_kill: null, p_reset_password: true }, `${u} yeni şifresini "İlk kez: şifremi belirle" ile girecek.`);
+  if (act === 'delete') adminCall('tb_admin_delete_user', { p_username: u }, `${u} silindi.`);
+});
+$('users').addEventListener('change', e => { const sel = e.target.closest('select[data-act="profile"]');
+  if (sel) adminCall('tb_admin_update_user', { p_username: sel.dataset.u, p_profile: sel.value, p_kill: null, p_reset_password: false }, 'Risk tarzı güncellendi.'); });
+$('addUser').addEventListener('submit', e => { e.preventDefault();
+  adminCall('tb_admin_add_user', { p_username: $('newUser').value.trim().toLowerCase() }, 'Kullanıcı eklendi. Adresi ve kullanıcı adını ona gönder.'); $('newUser').value = ''; });
+$('botForm').addEventListener('submit', e => { e.preventDefault(); const f = e.target.elements;
+  adminCall('tb_admin_update_settings', { p: { timeframe: f.tf.value, scanner: { minVolume: +f.vol.value, size: +f.size.value, everyMin: +f.every.value },
+    max_trades_per_day: +f.tpd.value, min_reward_to_cost: +f.rr.value, gap: +f.gap.value / 100, kill_switch: f.killall.checked } },
+    'Bot ayarları kaydedildi, bir dakika içinde devreye girer.'); });
+$('pwForm').addEventListener('submit', async e => { e.preventDefault();
+  const { error } = await sb.rpc('tb_change_password', { p_token: token, p_old: $('pwOld').value, p_new: $('pwNew').value });
+  $('pwMsg').textContent = error ? error.message : 'Şifren değişti. Diğer cihazlardaki oturumların kapatıldı.'; $('pwOld').value = ''; $('pwNew').value = ''; });
+function startApp() { document.body.classList.remove('out'); mcp = true; load(); loadAdmin(); clearInterval(timer); timer = setInterval(load, 15000); }
 function stopApp() { document.body.classList.add('out'); clearInterval(timer); }
 function logout() { if (token) sb.rpc('tb_logout', { p_token: token }); token = null; store(null); stopApp(); }
 $('signup').addEventListener('click', () => {
