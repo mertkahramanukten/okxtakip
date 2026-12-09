@@ -231,7 +231,7 @@ function render() {
   const cand = Object.entries(L).filter(([k]) => !held.has(k)).map(([k, x]) => ({k, x, d: (x.trigger - x.price) / x.price, up: x.price > x.trend}))
     .sort((a, b) => (b.up - a.up) || (a.d - b.d));
   const sc = D.live?.scan;
-  $('scan').textContent = (sc ? `Bot her 15 dakikada OKX'teki ${sc.scanned} coine bakıyor. Günlük hacmi yeterli olan ${sc.liquid} tanesinden en güçlü yükselen ${sc.picks} tanesini izliyor. ` : '')
+  $('scan').textContent = (sc ? `Bot her 15 dakikada OKX'teki ${sc.scanned} coine bakıyor. Günlük hacmi yeterli olan ${sc.liquid} coinden ${sc.picks} tanesini izliyor, her strateji kendi kuralına göre seçiyor. ` : '')
     + `Alıma en yakın olanlar:`;
   $('wait').innerHTML = cand.slice(0, 6).map(({k, x, d, up}) => {
     const fill = Math.max(4, Math.min(100, 100 - d * 2500));
