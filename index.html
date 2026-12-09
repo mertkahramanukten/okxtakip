@@ -137,13 +137,12 @@ select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-
   </div>
   <div class="card" style="margin-top:12px"><h3>Bot ayarları (herkes için)</h3>
     <form id="botForm" class="lf" style="max-width:none"><div class="grid2">
-      <label>Karar aralığı<select name="tf"><option value="5m">5 dakika</option><option value="15m">15 dakika</option><option value="1H">1 saat</option></select></label>
       <label>Tarayıcı: en az günlük hacim ($)<input name="vol" type="number" min="500000" max="100000000" step="500000" required></label>
       <label>İzlenecek coin sayısı<input name="size" type="number" min="5" max="80" required></label>
       <label>Tarama sıklığı (dakika)<input name="every" type="number" min="5" max="60" required></label>
       <label>Hesap başına günlük en fazla alım<input name="tpd" type="number" min="1" max="100" required></label>
       <label>Beklenen kâr en az kaç kat komisyon<input name="rr" type="number" min="1" max="10" step="0.5" required></label>
-      <label>Altcoinlerde ani düşüş payı (%)<input name="gap" type="number" min="10" max="50" required></label>
+      <label>Altcoinlerde ani düşüş payı (%)<input name="gap" type="number" min="5" max="50" required></label>
       <label style="align-content:end"><span><input name="killall" type="checkbox" style="width:20px;height:20px;vertical-align:-4px"> Tüm botu durdur</span></label>
     </div><button style="justify-self:start">Kaydet</button></form>
     <p class="note">Zarar kuralı sabit: her hesap bir haftada kasasının en fazla %10'unu kaybedebilir. Bu buradan değiştirilemez.</p>
@@ -212,9 +211,7 @@ function render() {
   for (const t of D.recent || []) {
     if (t.exit_reason === 'cancelled') continue;
     ev.push({t: t.opened_at, h: `<b>${esc(coin(t.symbol))}</b> aldı · <span class="num">${money(t.qty * t.entry_price)}</span>'lık`});
-    if (t.closed_at) ev.push({t: t.closed_at, h: t.exit_reason === 'target'
-      ? `<b>${esc(coin(t.symbol))}</b> kârla sattı: <span class="num pos">${usd(+t.net_pnl)}</span>`
-      : `<b>${esc(coin(t.symbol))}</b> zararı kesip sattı: <span class="num ${cls(+t.net_pnl)}">${usd(+t.net_pnl)}</span>`});
+    if (t.closed_at) ev.push({t: t.closed_at, h: `<b>${esc(coin(t.symbol))}</b> ${exitTxt(t)}: <span class="num ${cls(+t.net_pnl)}">${usd(+t.net_pnl)}</span>`});
   }
   for (const r of D.rejects || []) ev.push({t: r.at, h: `<b>${esc(coin(r.symbol))}</b> almak istedi ama almadı: ${esc(why(r.reason))}`});
   ev.sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
@@ -249,11 +246,22 @@ function render() {
 }
 
 const PROF = {temkinli: 'temkinli', dengeli: 'dengeli', cesur: 'cesur'};
+const STRAT = {
+  klasik: ['🧱 Klasik', 'Eski bot: 5 dakikalık zirve kırılımında alır. Kıyas için yarışta.'],
+  sabirli: ['🐢 Sabırlı', '15 dakikalık kırılımda, hacim artıyorsa ve BTC iyiyse alır. Kâra geçince stopu alış fiyatına çeker.'],
+  kosucu: ['🏃 Koşucu', 'Güçlü hacimli kırılımda alır, kâr hedefi yok: fiyat çıktıkça stopu peşinden çeker.'],
+  dipci: ['🎣 Dipçi', 'Yükselen bir coin sert düşünce ilk toparlanmada alır, en fazla 2 saat tutar.'],
+  hacimci: ['💥 Hacimci', 'Hacim 3 katına fırlayınca atlar, en fazla 1 saat tutar.'],
+};
+const sname = k => (STRAT[k] || [k])[0];
+const exitTxt = t => t.exit_reason === 'target' ? 'kârla sattı'
+  : t.exit_reason === 'trail' ? (+t.net_pnl > 0 ? 'stopu yukarı çekmişti, kârla sattı' : 'başa baş çıktı')
+  : t.exit_reason === 'time' ? 'süresi doldu, sattı' : 'zararı kesip sattı';
 function renderBoard() {
   const b = D.board || [];
   $('boardSec').style.display = b.length ? '' : 'none';
   $('board').innerHTML = b.map((r, i) => `<li style="grid-template-columns:2em 1fr auto"><b>${i + 1}.</b>`
-    + `<span><b>${esc(r.username)}</b>${r.username === D.me ? ' (sen)' : ''} <span class="mute">· ${money(+r.capital)} kasa · ${esc(PROF[r.profile] || r.profile)} · ${r.open} açık</span></span>`
+    + `<span><b>${esc(r.username)}</b>${r.username === D.me ? ' (sen)' : ''} <span class="mute">· ${money(+r.capital)} kasa · ${r.open} açık</span><br><span style="font-size:13px"><b>${esc(sname(r.strategy))}</b> <span class="mute">${esc((STRAT[r.strategy] || ['', ''])[1])}</span></span></span>`
     + `<span class="num ${cls(+r.pnl)}">${usd(+r.pnl)} (%${nf(+r.pct * 100, 1)})</span></li>`).join('');
 }
 
@@ -289,12 +297,12 @@ async function loadAdmin() {
 function renderAdmin() {
   $('users').innerHTML = (A.users || []).map(u => { const n = esc(u.username);
     return `<li><span><b>${n}</b>${u.is_admin ? ' (yönetici)' : ''} <span class="mute">· ${money(+u.capital)} · ${esc(u.profile)} · ${STATUS(u)} · ${u.trades} işlem ·</span> <span class="num ${cls(+u.pnl)}">${usd(+u.pnl)}</span></span>
-    <span class="ctl" style="margin:0"><select data-act="profile" data-u="${n}" aria-label="Risk tarzı">${['temkinli', 'dengeli', 'cesur'].map(p => `<option${p === u.profile ? ' selected' : ''}>${p}</option>`).join('')}</select>
+    <span class="ctl" style="margin:0"><select data-act="strategy" data-u="${n}" aria-label="Strateji">${Object.keys(STRAT).map(k => `<option value="${k}"${k === u.strategy ? ' selected' : ''}>${STRAT[k][0]}</option>`).join('')}</select><select data-act="profile" data-u="${n}" aria-label="Risk tarzı">${['temkinli', 'dengeli', 'cesur'].map(p => `<option${p === u.profile ? ' selected' : ''}>${p}</option>`).join('')}</select>
     <button data-act="kill" data-u="${n}">${u.kill_switch ? 'Başlat' : 'Durdur'}</button>
     ${u.has_password && !u.is_admin ? `<button data-act="reset" data-u="${n}">Şifreyi sıfırla</button>` : ''}
     ${+u.trades === 0 && !u.is_admin ? `<button data-act="delete" data-u="${n}">Sil</button>` : ''}</span></li>`; }).join('');
   const s = A.settings, f = $('botForm').elements;
-  f.tf.value = s.timeframe; f.vol.value = s.scanner.minVolume; f.size.value = s.scanner.size; f.every.value = s.scanner.everyMin;
+  f.vol.value = s.scanner.minVolume; f.size.value = s.scanner.size; f.every.value = s.scanner.everyMin;
   f.tpd.value = s.max_trades_per_day; f.rr.value = s.min_reward_to_cost; f.gap.value = Math.round(s.symbol_gap.default * 100); f.killall.checked = s.kill_switch;
 }
 async function adminCall(fn, args, okMsg) {
@@ -314,11 +322,13 @@ $('users').addEventListener('click', e => {
   if (act === 'delete') adminCall('tb_admin_delete_user', { p_username: u }, `${u} silindi.`);
 });
 $('users').addEventListener('change', e => { const sel = e.target.closest('select[data-act="profile"]');
-  if (sel) adminCall('tb_admin_update_user', { p_username: sel.dataset.u, p_profile: sel.value, p_kill: null, p_reset_password: false }, 'Risk tarzı güncellendi.'); });
+  if (sel) adminCall('tb_admin_update_user', { p_username: sel.dataset.u, p_profile: sel.value, p_kill: null, p_reset_password: false }, 'Risk tarzı güncellendi.');
+  const ss = e.target.closest('select[data-act="strategy"]');
+  if (ss) adminCall('tb_admin_update_user', { p_username: ss.dataset.u, p_profile: null, p_kill: null, p_reset_password: false, p_strategy: ss.value }, 'Strateji değişti, yeni alımlar buna göre yapılacak.'); });
 $('addUser').addEventListener('submit', e => { e.preventDefault();
   adminCall('tb_admin_add_user', { p_username: $('newUser').value.trim().toLowerCase() }, 'Kullanıcı eklendi. Adresi ve kullanıcı adını ona gönder.'); $('newUser').value = ''; });
 $('botForm').addEventListener('submit', e => { e.preventDefault(); const f = e.target.elements;
-  adminCall('tb_admin_update_settings', { p: { timeframe: f.tf.value, scanner: { minVolume: +f.vol.value, size: +f.size.value, everyMin: +f.every.value },
+  adminCall('tb_admin_update_settings', { p: { scanner: { minVolume: +f.vol.value, size: +f.size.value, everyMin: +f.every.value },
     max_trades_per_day: +f.tpd.value, min_reward_to_cost: +f.rr.value, gap: +f.gap.value / 100, kill_switch: f.killall.checked } },
     'Bot ayarları kaydedildi, bir dakika içinde devreye girer.'); });
 $('pwForm').addEventListener('submit', async e => { e.preventDefault();
