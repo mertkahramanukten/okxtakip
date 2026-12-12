@@ -104,6 +104,31 @@ body:not(.out) #login{display:none}
 </section>
 
 <style>
+.ushead{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+.usfigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-top:14px}
+.usfigs div{font-size:14px;color:var(--mute)}
+.usfigs .big{display:block;font-size:clamp(20px,5vw,26px);color:var(--ink);margin-top:2px;white-space:normal}
+.usform{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.usform label{font-size:14px}
+.usform input{font:16px Inter,sans-serif;min-height:44px;width:140px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.uschart{width:100%;height:auto;display:block;margin-top:8px}
+.uschart polyline{fill:none;stroke-width:1.6;stroke-linejoin:round}
+.uslegend{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--mute);margin-top:6px}
+.uslegend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:3px;margin-right:6px}
+.uswrap{overflow-x:auto}
+.ustable{width:100%;border-collapse:collapse;font-size:14.5px}
+.ustable th,.ustable td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+.ustable th{color:var(--mute);font-weight:600}
+.ustable td.num,.ustable th.num{text-align:right}
+.usrep{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.usrep h4{margin:14px 0 4px;font:600 14px Inter,sans-serif;color:var(--mute)}
+details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--mute);max-height:340px;overflow:auto}
+</style>
+<section class="band" id="usSec"><h2>ABD Botu</h2>
+  <div id="usBody"><div class="card mute">Yükleniyor…</div></div>
+</section>
+
+<style>
 dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mute);font-size:15px}
 summary{cursor:pointer;font-size:17px}
 </style>
@@ -252,6 +277,11 @@ const STRAT = {
   kosucu: ['🏃 Koşucu', 'Güçlü hacimli kırılımda alır, kâr hedefi yok: fiyat çıktıkça stopu peşinden çeker.'],
   dipci: ['🎣 Dipçi', 'Yükselen bir coin sert düşünce ilk toparlanmada alır, en fazla 2 saat tutar.'],
   hacimci: ['💥 Hacimci', 'Hacim 3 katına fırlayınca atlar, en fazla 1 saat tutar.'],
+  klasik_seyrek: ['🧱 Klasik (seyrek)', 'Klasik ile aynı alım kuralı ama saatlik, az işlem: daha az alıp daha uzun tutar.'],
+  sabirli_seyrek: ['🐢 Sabırlı (seyrek)', 'Sabırlı ile aynı kural ama saatlik, az işlem: komisyonu ezmemek için nadir girer.'],
+  kosucu_seyrek: ['🏃 Koşucu (seyrek)', 'Koşucu ile aynı kural ama saatlik, az işlem: güçlü kırılımı bekler, stopu peşinden çeker.'],
+  dipci_seyrek: ['🎣 Dipçi (seyrek)', 'Dipçi ile aynı kural ama saatlik, az işlem: sert düşüş sonrası toparlanmayı bekler.'],
+  hacimci_seyrek: ['💥 Hacimci (seyrek)', 'Hacimci ile aynı kural ama saatlik, az işlem: hacim patlamasında nadiren atlar.'],
 };
 const sname = k => (STRAT[k] || [k])[0];
 const exitTxt = t => t.exit_reason === 'target' ? 'kârla sattı'
@@ -271,6 +301,152 @@ function tick() {
 }
 setInterval(tick, 1000); tick();
 
+// ---- ABD Botu (US radar) ---------------------------------------------------
+const arr = v => Array.isArray(v) ? v : [];
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+const num = v => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+const dt = t => { const d = new Date(t); return isNaN(d) ? '—' : d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Istanbul' }); };
+const dtime = t => { const d = new Date(t); return isNaN(d) ? '—' : dt(t) + ' ' + tm(t); };
+const flow = v => { const n = num(v); return n == null ? '—' : (n > 0.004 ? '+' : n < -0.004 ? '−' : '') + nf(Math.abs(n)) + ' $'; };
+const emptyCard = (msg) => `<div class="card mute">${esc(msg)}</div>`;
+const US_EMPTY = 'Henüz veri yok — ilk senkron bekleniyor';
+
+function usTable(cols, rows, emptyText) {
+  if (!rows.length) return `<p class="note">${esc(emptyText || US_EMPTY)}</p>`;
+  const head = cols.map(c => `<th${c.num ? ' class="num"' : ''}>${esc(c.label)}</th>`).join('');
+  const body = rows.map(r => '<tr>' + cols.map(c => `<td${c.num ? ' class="num"' : ''}>${r[c.key] ?? '—'}</td>`).join('') + '</tr>').join('');
+  return `<div class="uswrap"><table class="ustable"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function usChart(equity) {
+  const pts = arr(equity).map(e => ({ day: e?.day, eq: num(e?.equity), spy: num(e?.spy_close) })).filter(p => p.eq != null);
+  if (pts.length < 2) return `<p class="note">Grafik için en az iki günlük veri gerekiyor (şu an ${pts.length} gün).</p>`;
+  const spyOk = pts[0].spy != null && pts.some(p => p.spy != null);
+  const base = { eq: pts[0].eq, spy: spyOk ? pts[0].spy : null };
+  const series = pts.map(p => ({ eq: p.eq / base.eq, spy: spyOk && p.spy != null ? p.spy / base.spy : null }));
+  const vals = series.flatMap(s => [s.eq, s.spy]).filter(v => v != null && Number.isFinite(v));
+  const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.08 || 0.01;
+  const min = lo - pad, max = hi + pad;
+  const W = 640, H = 220, P = 8;
+  const X = i => P + i * (W - 2 * P) / Math.max(1, series.length - 1);
+  const Y = v => H - P - (v - min) / (max - min) * (H - 2 * P);
+  const line = f => series.map((s, i) => s[f] == null || !Number.isFinite(s[f]) ? null : `${X(i).toFixed(1)},${Y(s[f]).toFixed(1)}`).filter(Boolean).join(' ');
+  const eqLine = line('eq'), spyLine = spyOk ? line('spy') : '';
+  return `<svg class="uschart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Özkaynak ve SPY grafiği">
+    <polyline points="${eqLine}" stroke="var(--mint)"/>${spyLine ? `<polyline points="${spyLine}" stroke="var(--dusk)" stroke-dasharray="4 4"/>` : ''}
+    <text x="${P}" y="${H - 1}" fill="var(--mute)" font-size="10">${esc(dt(pts[0].day))}</text>
+    <text x="${W - P}" y="${H - 1}" fill="var(--mute)" font-size="10" text-anchor="end">${esc(dt(pts[pts.length - 1].day))}</text>
+  </svg>
+  <div class="uslegend"><span><i style="background:var(--mint)"></i>Senin özkaynağın</span>${spyLine ? '<span><i style="background:var(--dusk)"></i>SPY (aynı başlangıca göre)</span>' : '<span>SPY fiyatı yok, sadece özkaynak çizildi</span>'}</div>`;
+}
+
+function usCell(v) {
+  if (v == null) return '—';
+  if (Array.isArray(v)) return `<span class="mute">${v.length} satır</span>`;
+  if (typeof v === 'object') return '<span class="mute">nesne</span>';
+  const s = String(v);
+  return s.length > 60 ? esc(s.slice(0, 60)) + '…' : esc(s);
+}
+
+function usReportValue(value) {
+  if (Array.isArray(value)) {
+    const first = value[0];
+    const cols = Object.keys(obj(first));
+    if (!cols.length) return `<p class="note">${value.length} kayıt (özet).</p>`;
+    const rows = value.slice(0, 200).map(r => Object.fromEntries(cols.map(c => [c, usCell(obj(r)[c])])));
+    return usTable(cols.map(c => ({ key: c, label: c, num: typeof obj(first)[c] === 'number' })), rows) + (value.length > 200 ? `<p class="note">İlk 200 kayıt gösteriliyor.</p>` : '');
+  }
+  const o = obj(value);
+  const keys = Object.keys(o);
+  if (!keys.length) return `<p class="note">${esc(value == null ? 'Değer yok' : String(value))}</p>`;
+  const parts = [];
+  if (o.source) parts.push(`<p class="note" style="margin:0 0 6px">Kaynak: ${esc(o.source)}</p>`);
+  if (Array.isArray(o.tables)) {
+    for (const t of o.tables) {
+      const rows = arr(t?.rows), head = Object.keys(obj(rows[0]));
+      parts.push(`<h4>${esc(t?.heading || 'Tablo')}</h4>` + usTable(head.map(c => ({ key: c, label: c })), rows.map(r => Object.fromEntries(head.map(c => [c, usCell(obj(r)[c])])))));
+    }
+  }
+  if (Array.isArray(o.series)) {
+    const rows = arr(o.series), head = Object.keys(obj(rows[0]));
+    parts.push('<h4>Seri</h4>' + usTable(head.map(c => ({ key: c, label: c, num: typeof obj(rows[0])[c] === 'number' })), rows.map(r => Object.fromEntries(head.map(c => [c, usCell(obj(r)[c])])))));
+  }
+  if (o.variants) {
+    const rows = Array.isArray(o.variants) ? o.variants : Object.entries(obj(o.variants)).map(([k, v]) => ({ key: k, value: v }));
+    const head = Object.keys(obj(rows[0]));
+    parts.push('<h4>Varyantlar</h4>' + usTable(head.map(c => ({ key: c, label: c, num: typeof obj(rows[0])[c] === 'number' })), rows.map(r => Object.fromEntries(head.map(c => [c, usCell(obj(r)[c])])))));
+  }
+  const rest = keys.filter(k => !['source', 'tables', 'series', 'variants'].includes(k));
+  if (rest.length) parts.push(`<p class="note">Diğer: ${rest.map(k => esc(k) + ': ' + usCell(o[k])).join(' · ')}</p>`);
+  return parts.join('') || `<p class="note">${keys.length} alan.</p>`;
+}
+
+function usReports(reports) {
+  const r = obj(reports), keys = Object.keys(r);
+  if (!keys.length) return `<p class="note">${US_EMPTY}</p>`;
+  const NAMES = { backtest_summary: 'ABD backtest varyantları', bm017: 'BM-017 işlem sıklığı çalışması', bm017b_midas_esik: 'BM-017b Midas eşiği', kripto_bm018b: 'Kripto backtest özeti', live_shadow: 'Canlı gölge defteri' };
+  return keys.map(k => `<div class="usrep"><h4>${esc(NAMES[k] || k)}</h4>${usReportValue(r[k])}</div>`).join('');
+}
+
+function renderUS(u) {
+  u = obj(u); const acct = obj(u.account), midas = obj(u.midas), equity = arr(u.equity);
+  if (!Object.keys(acct).length && !equity.length) { $('usBody').innerHTML = emptyCard(US_EMPTY); return; }
+  const cap = num(acct.capital) ?? 1000;
+  const last = equity.length ? num(equity[equity.length - 1]?.equity) : null;
+  const ret = last != null && cap ? (last / cap - 1) * 100 : null;
+  const head = `<div class="card"><div class="ushead"><div>
+      <div class="mute" style="font-size:14px">Merhaba <b style="color:var(--ink)">${esc(acct.username || '')}</b>${acct.is_admin ? ' (yönetici)' : ''} · başlangıç ${acct.started_at ? dt(acct.started_at) : '—'}</div>
+      <div class="usfigs">
+        <div>Sanal sermaye<span class="big num">${money(cap)}</span></div>
+        <div>Son özkaynak<span class="big num">${last == null ? '—' : money(last)}</span></div>
+        <div>Başlangıçtan beri<span class="big num ${ret == null ? '' : ret >= 0 ? 'pos' : 'neg'}">${ret == null ? '—' : (ret >= 0 ? '+' : '−') + nf(Math.abs(ret), 1) + '%'}</span></div>
+      </div></div></div>
+    <form class="usform" id="usCapForm"><label>Sanal sermayeyi değiştir ($)</label>
+      <input id="usCap" type="number" min="100" max="100000" step="100" value="${Math.round(cap)}" required><button>Sermayeyi kaydet</button></form>
+    <p class="note" id="usCapMsg" style="margin:8px 0 0">Paper (sanal) hesap — gerçek para değil. Bot 1.000 $'lık sanal bütçeyle çalışır, rakamlar senin sermayene ölçeklenir.</p>
+  </div>`;
+  const chart = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Özkaynak</h3>${usChart(equity)}</div>`;
+  const pos = arr(u.positions).map(p => { const o = obj(p); return {
+    symbol: esc(o.symbol || '—'), qty: num(o.qty) == null ? '—' : nf(o.qty, 4),
+    price: num(o.price) == null ? '—' : money(o.price), amount: num(o.amount) == null ? '—' : money(o.amount),
+    mv: num(o.market_value) == null ? (num(o.notional) == null ? '—' : money(o.notional)) : money(o.market_value),
+    reason: esc(String(o.reason || '').slice(0, 70)) }; });
+  const positions = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Elimizdeki hisseler</h3>
+    ${usTable([{ key: 'symbol', label: 'Hisse' }, { key: 'qty', label: 'Adet', num: true }, { key: 'price', label: 'Fiyat', num: true }, { key: 'amount', label: 'Tutar', num: true }, { key: 'mv', label: 'Değer', num: true }, { key: 'reason', label: 'Gerekçe' }], pos, US_EMPTY)}</div>`;
+  const orders = arr(u.orders).slice(0, 50).map(o => { const r = obj(o); return {
+    run_at: esc(dtime(r.run_at)), symbol: esc(r.symbol || '—'), side: r.side === 'buy' ? 'Al' : r.side === 'sell' ? 'Sat' : esc(String(r.side || '')),
+    qty: num(r.qty) == null ? '—' : nf(r.qty, 4), notional: num(r.notional) == null ? '—' : money(r.notional), status: esc(r.status || '') }; });
+  const ordersCard = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Son emirler</h3>
+    ${usTable([{ key: 'run_at', label: 'Zaman' }, { key: 'symbol', label: 'Hisse' }, { key: 'side', label: 'İşlem' }, { key: 'qty', label: 'Adet', num: true }, { key: 'notional', label: 'Tutar', num: true }, { key: 'status', label: 'Durum' }], orders, US_EMPTY)}</div>`;
+  const mitems = arr(midas.items).map(i => { const o = obj(i); return {
+    action: esc(o.action || ''), symbol: esc(o.symbol || ''),
+    amount: num(o.amount) == null ? '—' : money(o.amount), qty: num(o.qty) == null ? '—' : nf(o.qty, 4),
+    reason: esc(String(o.reason || '').slice(0, 60)), fee: num(o.fee) == null ? '—' : money(o.fee) }; });
+  const midasCard = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Bu ayın Midas listesi</h3>
+    ${midas.month ? `<p class="note" style="margin:0 0 6px">Ay: ${esc(midas.month)}${midas.updated_at ? ' · güncelleme ' + dt(midas.updated_at) : ''}${num(midas.scale) ? ' · ölçek ×' + nf(midas.scale, 2) : ''}</p>` : ''}
+    ${usTable([{ key: 'action', label: 'İşlem' }, { key: 'symbol', label: 'Sembol' }, { key: 'amount', label: 'Tutar', num: true }, { key: 'qty', label: 'Adet', num: true }, { key: 'reason', label: 'Gerekçe' }, { key: 'fee', label: 'Ücret', num: true }], mitems, US_EMPTY)}
+    ${midas.markdown ? `<details class="usmd" style="margin-top:8px"><summary>Tam liste (kanonik metin)</summary><pre>${esc(midas.markdown)}</pre></details>` : ''}</div>`;
+  const analyses = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Analizler</h3>${usReports(u.reports)}</div>`;
+  const users = acct.is_admin && arr(u.users).length ? `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Kullanıcılar (yönetici)</h3>
+    ${usTable([{ key: 'username', label: 'Kullanıcı' }, { key: 'capital', label: 'Sermaye', num: true }, { key: 'latest_equity', label: 'Son özkaynak', num: true }],
+      arr(u.users).map(x => { const o = obj(x); return { username: esc(o.username || '—'), capital: num(o.capital) == null ? '—' : money(o.capital), latest_equity: num(o.latest_equity) == null ? '—' : money(o.latest_equity) }; }))}</div>` : '';
+  $('usBody').innerHTML = head + chart + positions + ordersCard + midasCard + analyses + users;
+  $('usCapForm').addEventListener('submit', async e => {
+    e.preventDefault(); $('usCapMsg').textContent = 'Kaydediliyor…';
+    const { error } = await sb.rpc('us_set_capital', { p_token: token, p_capital: Number($('usCap').value) });
+    $('usCapMsg').textContent = error ? 'Olmadı: ' + error.message
+      : 'Sermaye kaydedildi. Rakamlar yeni sermayene göre ölçeklenir.';
+    if (!error) loadUS();
+  });
+}
+
+async function loadUS() {
+  if (!sb || !token) return;
+  const { data, error } = await sb.rpc('us_overview', { p_token: token });
+  if (error) { $('usBody').innerHTML = emptyCard(/Oturum/.test(error.message) ? error.message : 'ABD Botu verisi alınamadı: ' + error.message); return; }
+  try { renderUS(data); } catch (e) { $('usBody').innerHTML = emptyCard('ABD Botu verisi geldi ama gösterilemedi: ' + (e && e.message)); }
+}
+
 function banner(msg, raw) {
   $('banner').style.display = msg ? 'block' : 'none'; $('banner').textContent = msg || '';
   $('dbgBox').style.display = msg && raw ? 'block' : 'none'; $('dbg').textContent = raw ? String(raw).slice(0, 600) : '';
@@ -286,6 +462,7 @@ async function load() {
   const { data, error } = await sb.rpc('tb_dashboard', { p_token: token });
   if (error) { if (/Oturum/.test(error.message)) { logout(); $('lmsg').textContent = error.message; } else banner('Veri alınamadı: ' + error.message); return; }
   onData(data);
+  loadUS();
 }
 let A = null, armed = null;
 const STATUS = u => !u.has_password ? 'şifre bekleniyor' : u.kill_switch ? 'durduruldu' : 'aktif';
