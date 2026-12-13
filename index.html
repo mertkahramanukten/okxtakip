@@ -71,6 +71,67 @@ body.out .tabbar,body.out .tabpanel{display:none}
 .tab:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 .tab[hidden]{display:none}
 .tabpanel[hidden]{display:none}
+@keyframes tabIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.tabpanel:not([hidden]){animation:tabIn .28s ease both}
+.chartcard{padding:14px 16px}
+.chartlegend{display:flex;flex-wrap:wrap;gap:6px 10px;margin:10px 0 6px}
+.chartlegend button{font:500 13px Inter,sans-serif;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;min-height:30px}
+.chartlegend button:hover{color:var(--ink);border-color:rgba(255,143,163,.45)}
+.chartlegend button[aria-pressed="false"]{opacity:.42;text-decoration:line-through}
+.chartlegend i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.chartbox{position:relative;width:100%}
+.chartbox svg{display:block;width:100%;height:auto;overflow:visible}
+.charttip{position:absolute;pointer-events:none;background:rgba(20,12,26,.97);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.45;color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transition:opacity .12s;z-index:5;white-space:nowrap;min-width:130px}
+.charttip.on{opacity:1}
+.charttip .cli{display:flex;justify-content:space-between;gap:14px;align-items:baseline}
+.chartempty{display:grid;place-items:center;min-height:170px;text-align:center;color:var(--mute);font-size:15px;padding:24px;border:1px dashed var(--line);border-radius:12px}
+.feeload{display:grid;gap:12px}
+.felegend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:0 0 12px}
+.felegend i{display:inline-block;width:12px;height:8px;border-radius:3px;margin-right:5px}
+.feebar{display:grid;gap:5px}
+.feetop{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:13.5px}
+.feetop .nm{display:inline-flex;align-items:center;gap:6px;font-weight:500;overflow-wrap:anywhere}
+.feetop .nm i{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.feetracks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.feetracks .t{position:relative;height:12px;border-radius:6px;background:var(--card);overflow:hidden}
+.feetracks .t::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.22)}
+.feetracks .t i{position:absolute;top:0;bottom:0;border-radius:6px}
+.feeval{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.panichead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:baseline;font-size:13.5px;color:var(--mute);margin-bottom:6px}
+.therm{position:relative;height:14px;border-radius:7px;margin:20px 0 26px;background:linear-gradient(90deg,rgba(155,232,200,.3),rgba(255,143,163,.35) 45%,rgba(255,143,163,.72))}
+.therm i{position:absolute;top:-5px;width:4px;height:24px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.6)}
+.therm b,.therm s{position:absolute;top:19px;font:400 11.5px Inter,sans-serif;color:var(--mute);text-decoration:none;transform:translateX(-50%);white-space:nowrap}
+.prows{display:grid;gap:10px}
+.prow{display:grid;grid-template-columns:5.2em 1fr auto;gap:8px 10px;align-items:center;font-size:14px}
+.prow b{overflow-wrap:anywhere}
+.ptrack{position:relative;height:12px;border-radius:6px;background:var(--card);overflow:hidden}
+.ptrack i{position:absolute;top:0;bottom:0;left:0;border-radius:6px;background:linear-gradient(90deg,rgba(180,140,255,.55),rgba(255,143,163,.9))}
+.ptrack s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--rose);text-decoration:none}
+.pstatus{display:grid;gap:6px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px}
+.pstatus span{display:inline-flex;align-items:center;gap:6px}
+.pstatus i{width:9px;height:9px;border-radius:50%}
+.spark{display:block;margin-left:auto;opacity:.95}
+.tur1{font-size:11.5px;color:var(--mute);white-space:nowrap}
+.bval{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+@media (min-width:1024px){
+  .band{max-width:1440px;padding:clamp(20px,2.2vw,36px) clamp(24px,3vw,48px)}
+  .tablist{max-width:1440px}
+  .tabpanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2vw,28px);max-width:1440px;margin:0 auto;padding:clamp(16px,2vw,28px) clamp(24px,3vw,48px) clamp(36px,4vw,64px);align-items:start}
+  .tabpanel>.band{max-width:none;margin:0;padding:0}
+  .tabpanel>.band.wide{grid-column:1/-1}
+  #usBody{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  #usBody>.card{margin-top:0!important}
+  #usBody>.card:first-child,#usBody>.card:only-child{grid-column:1/-1}
+  .figs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+}
+@media (min-width:1600px){
+  body{font-size:clamp(16.5px,1.05vw,19px)}
+  h2{font-size:30px}
+}
+@media (hover:hover) and (min-width:1024px){
+  .card{transition:border-color .18s ease,background-color .18s ease}
+  .card:hover{border-color:rgba(255,143,163,.34);background:rgba(255,255,255,.06)}
+}
 </style>
 <nav class="tabbar" aria-label="Panel bölümleri">
   <div class="tablist" id="tablist" role="tablist" aria-label="Bölümler">
@@ -93,7 +154,23 @@ body.out .tabbar,body.out .tabpanel{display:none}
 .track s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--dusk);text-decoration:none}
 .legend{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:13.5px}
 </style>
-<section class="band" id="boardSec"><h2>Yarış</h2><div id="board" class="feed"></div><p class="note">Herkes aynı botu, kendi kasasıyla kullanıyor. Sıralama kasaya göre yüzde kazanca göre.</p></section>
+<section class="band wide" id="boardSec"><h2>Yarış</h2><div id="board" class="feed"></div><p class="note">Herkes aynı botu, kendi kasasıyla kullanıyor. Sıralama kasaya göre yüzde kazanca göre.</p></section>
+
+<section class="band wide" id="raceChartSec" hidden><h2>Yarış grafiği</h2>
+  <div class="card chartcard">
+    <p class="note" style="margin:0 0 2px">Tur başından beri gerçekleşen kâr (komisyonlar düşülmüş). İsme basınca çizgiyi gizleyip gösterebilirsin.</p>
+    <div class="chartlegend" id="raceLegend" aria-label="Yarış çizgileri"></div>
+    <div class="chartbox" id="raceLine"></div>
+  </div>
+</section>
+
+<section class="band" id="feesSec" hidden><h2>Komisyon yükü</h2>
+  <div class="card">
+    <p class="note" style="margin:0 0 10px">Net kâr ile ödenen komisyon yan yana. Hızlı stratejiler çok işlem yapar; komisyon kârı yer.</p>
+    <div class="felegend"><span><i style="background:var(--mint)"></i>Net kâr</span><span><i style="background:var(--rose)"></i>Zarar</span><span><i style="background:#ffcf7a"></i>Komisyon</span></div>
+    <div class="feeload" id="feeChart"></div>
+  </div>
+</section>
 
 <style>
 .bar{position:relative;height:16px;border-radius:8px;margin:14px 0 30px;background:var(--card)}
@@ -108,7 +185,11 @@ body.out .tabbar,body.out .tabpanel{display:none}
 </div>
 
 <div class="tabpanel" id="panel-kripto" role="tabpanel" aria-labelledby="tab-kripto" hidden>
-<section class="band"><h2>Elimizdeki coinler</h2><div class="holds" id="holds"><div class="card mute">Yükleniyor…</div></div></section>
+<section class="band wide"><h2>Elimizdeki coinler</h2><div class="holds" id="holds"><div class="card mute">Yükleniyor…</div></div></section>
+
+<section class="band" id="panicSec" hidden><h2>Panik radarı</h2>
+  <div class="card"><div id="panicBody"><div class="card mute">Yükleniyor…</div></div></div>
+</section>
 
 <style>
 .wait{display:grid;gap:10px}
@@ -162,7 +243,7 @@ body.out .tabbar,body.out .tabpanel{display:none}
 .usrep h4{margin:14px 0 4px;font:600 14px Inter,sans-serif;color:var(--mute)}
 details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--mute);max-height:340px;overflow:auto}
 </style>
-<section class="band" id="usSec"><h2>ABD Botu</h2>
+<section class="band wide" id="usSec"><h2>ABD Botu</h2>
   <div id="usBody"><div class="card mute">Yükleniyor…</div></div>
 </section>
 </div>
@@ -201,7 +282,7 @@ select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
 .grid2 label{font-size:14px;color:var(--mute);display:grid;gap:6px}
 </style>
-<section class="band" id="adminSec" style="display:none"><h2>Yönetim</h2>
+<section class="band wide" id="adminSec" style="display:none"><h2>Yönetim</h2>
   <div class="card"><h3>Kullanıcılar</h3>
     <ul class="feed" id="users"></ul>
     <form id="addUser" class="ctl lf" style="display:flex"><input id="newUser" autocapitalize="none" placeholder="yeni kullanıcı adı" required pattern="[a-z0-9_]{3,20}" style="flex:1 1 180px"><button>Ekle</button></form>
@@ -240,7 +321,8 @@ const WHY = {'max open positions reached': 'aynı anda tutabileceğimiz coin say
   'max trades per day reached': 'bugünkü alım hakkı doldu', 'loss budget exhausted': 'zarar koruması devrede, risk payı kalmadı',
   'one lot does not fit the risk budget': 'kalan risk payı bu alıma yetmedi', 'position too small': 'risk payına göre alım 10 doların altında kalıyordu', 'kill switch is on': 'sen durdurmuştun'};
 const why = r => String(r).startsWith('reward') ? 'beklenen kâr, komisyonu karşılamaya yetmedi' : (WHY[r] || 'sinyal geçersizdi');
-let D = null, mcp = null, LAST_US = null;
+let D = null, mcp = null, LAST_US = null, RACE = null;
+const RACE_HIDDEN = new Set();
 
 function render() {
   const s = D.settings, L = D.live?.symbols || {}, open = D.open || [], cap = +s.capital;
@@ -318,16 +400,232 @@ const STRAT = {
   dipci_seyrek: ['🎣 Dipçi (seyrek)', 'Dipçi ile aynı kural ama saatlik, az işlem: sert düşüş sonrası toparlanmayı bekler.'],
   hacimci_seyrek: ['💥 Hacimci (seyrek)', 'Hacimci ile aynı kural ama saatlik, az işlem: hacim patlamasında nadiren atlar.'],
 };
-const sname = k => (STRAT[k] || [k])[0];
+const EXTRA_STRAT = {
+  panik_1g: ['Panik 1 gün', 'Sert düşen coini 1 günlük ufukta toplar; sadece panik alıcıları girer.'],
+  panik_3g: ['Panik 3 gün', 'Sert düşen coini 3 günlük ufukta toplar; sadece panik alıcıları girer.'],
+};
+const SCOLOR = {
+  klasik: '#ff8fa3', sabirli: '#ffb27a', kosucu: '#ffd47a', dipci: '#ff9f7a', hacimci: '#ff7fb0',
+  klasik_seyrek: '#8fd4ff', sabirli_seyrek: '#7ad9c4', kosucu_seyrek: '#9be8c8', dipci_seyrek: '#6fb8e8', hacimci_seyrek: '#a9c8ff',
+  panik_1g: '#b48cff', panik_3g: '#8f6bff',
+};
+const scol = k => SCOLOR[k] || '#8f7aa8';
+const sname = k => (STRAT[k] || EXTRA_STRAT[k] || [k])[0];
+const sdesc = k => (STRAT[k] || EXTRA_STRAT[k] || ['', ''])[1];
 const exitTxt = t => t.exit_reason === 'target' ? 'kârla sattı'
   : t.exit_reason === 'trail' ? (+t.net_pnl > 0 ? 'stopu yukarı çekmişti, kârla sattı' : 'başa baş çıktı')
   : t.exit_reason === 'time' ? 'süresi doldu, sattı' : 'zararı kesip sattı';
+const raceAcc = () => (RACE && Array.isArray(RACE.accounts)) ? RACE.accounts : [];
+const raceByUser = () => { const m = {}; for (const a of raceAcc()) if (a && a.username != null) m[a.username] = a; return m; };
+function seriesPoints(a) {
+  const out = [];
+  for (const p of (a && Array.isArray(a.series) ? a.series : [])) {
+    if (!Array.isArray(p) || p.length < 2) continue;
+    const t = Number(p[0]), v = Number(p[1]);
+    if (Number.isFinite(t) && Number.isFinite(v)) out.push([t, v]);
+  }
+  out.sort((x, y) => x[0] - y[0]);
+  return out;
+}
+function sparkline(a, color) {
+  const pts = seriesPoints(a);
+  if (pts.length < 2) return '';
+  const W = 74, H = 22, P = 2;
+  const ts = pts.map(p => p[0]), vs = pts.map(p => p[1]);
+  const minT = Math.min(...ts), maxT = Math.max(...ts);
+  const minV = Math.min(0, ...vs), maxV = Math.max(0, ...vs);
+  const spanT = maxT - minT || 1, spanV = maxV - minV || 1;
+  const X = t => P + (t - minT) / spanT * (W - 2 * P);
+  const Y = v => H - P - (v - minV) / spanV * (H - 2 * P);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
 function renderBoard() {
   const b = D.board || [];
+  const acc = raceByUser();
+  const tur = {};
+  if (RACE && RACE.tur_1 && Array.isArray(RACE.tur_1.results)) for (const r of RACE.tur_1.results) if (r && r.username != null) tur[r.username] = r;
   $('boardSec').style.display = b.length ? '' : 'none';
-  $('board').innerHTML = b.map((r, i) => `<li style="grid-template-columns:2em 1fr auto"><b>${i + 1}.</b>`
-    + `<span><b>${esc(r.username)}</b>${r.username === D.me ? ' (sen)' : ''} <span class="mute">· ${money(+r.capital)} kasa · ${r.open} açık</span><br><span style="font-size:13px"><b>${esc(sname(r.strategy))}</b> <span class="mute">${esc((STRAT[r.strategy] || ['', ''])[1])}</span></span></span>`
-    + `<span class="num ${cls(+r.pnl)}">${usd(+r.pnl)} (%${nf(+r.pct * 100, 1)})</span></li>`).join('');
+  $('board').innerHTML = b.map((r, i) => {
+    const a = acc[r.username];
+    const color = scol(r.strategy || (a && a.strategy));
+    const spark = a ? sparkline(a, color) : '';
+    const t1 = tur[r.username], tp = t1 ? (Number(t1.pnl) || 0) : 0;
+    const turHtml = t1 ? `<span class="tur1" title="Tur 1: ${usd(tp)} · ${t1.trades ?? 0} işlem${t1.win_pct != null ? ' · %' + nf(+t1.win_pct * 100, 0) + ' kârlı' : ''}">Tur 1: <b class="${cls(tp)}">${usd(tp)}</b></span>` : '';
+    return `<li style="grid-template-columns:2em 1fr auto"><b>${i + 1}.</b>`
+      + `<span><b>${esc(r.username)}</b>${r.username === D.me ? ' (sen)' : ''} <span class="mute">· ${money(+r.capital)} kasa · ${r.open} açık</span><br><span style="font-size:13px"><b>${esc(sname(r.strategy))}</b> <span class="mute">${esc(sdesc(r.strategy))}</span></span></span>`
+      + `<span class="bval"><span class="num ${cls(+r.pnl)}">${usd(+r.pnl)} (%${nf(+r.pct * 100, 1)})</span>${spark}${turHtml}</span></li>`;
+  }).join('');
+}
+
+const fmtHour = t => { const d = new Date(t * 1000); return isNaN(d) ? '—' : d.toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul'}); };
+const scanTime = t => { if (t == null) return '—'; const d = typeof t === 'number' ? new Date(t < 1e12 ? t * 1000 : t) : new Date(t); return isNaN(d) ? '—' : d.toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul'}); };
+const RACE_EMPTY = 'Yeni tur başladı — ilk işlemler kapanınca çizgiler burada belirecek';
+const raceUsable = () => !!(RACE && typeof RACE === 'object' && !Array.isArray(RACE));
+
+function renderRaceChart() {
+  const sec = $('raceChartSec'), box = $('raceLine'), legend = $('raceLegend');
+  if (!sec || !box) return;
+  if (!raceUsable()) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const accts = raceAcc();
+  if (legend) legend.innerHTML = accts.map(a => `<button type="button" data-u="${esc(a.username)}" aria-pressed="${RACE_HIDDEN.has(a.username) ? 'false' : 'true'}"><i style="background:${scol(a.strategy)}"></i>${esc(a.username)}</button>`).join('');
+  const ptsByAcc = new Map(accts.map(a => [a.username, seriesPoints(a)]));
+  const all = [];
+  for (const pts of ptsByAcc.values()) for (const p of pts) all.push(p);
+  if (!all.length) { box.innerHTML = `<div class="chartempty">${RACE_EMPTY}</div>`; return; }
+  const W = Math.round(box.clientWidth || 0);
+  if (W < 80) return;
+  const H = Math.max(220, Math.min(340, Math.round(W * 0.36)));
+  const L = 46, R = 14, T = 14, B = 26;
+  let minT = Math.min(...all.map(p => p[0])), maxT = Math.max(...all.map(p => p[0]));
+  if (maxT - minT < 1) { minT -= 60; maxT += 60; }
+  const vs = all.map(p => p[1]);
+  let minV = Math.min(0, ...vs), maxV = Math.max(0, ...vs);
+  if (maxV - minV < 0.01) { minV -= 1; maxV += 1; }
+  const padV = (maxV - minV) * 0.1; minV -= padV; maxV += padV;
+  const X = t => L + (t - minT) / (maxT - minT) * (W - L - R);
+  const Y = v => T + (maxV - v) / (maxV - minV) * (H - T - B);
+
+  let grid = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = minV + (maxV - minV) * i / 4, y = Y(v);
+    grid += `<line x1="${L}" y1="${y.toFixed(1)}" x2="${W - R}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)"/>`;
+    if (i === 0 || i === 4) grid += `<text x="${L - 6}" y="${(y + 3.5).toFixed(1)}" fill="var(--mute)" font-size="10" text-anchor="end">${nf(v, 0)}</text>`;
+  }
+  if (minV <= 0 && maxV >= 0) {
+    const y0 = Y(0);
+    grid += `<line x1="${L}" y1="${y0.toFixed(1)}" x2="${W - R}" y2="${y0.toFixed(1)}" stroke="rgba(255,255,255,.46)" stroke-width="1.5"/>`
+      + `<text x="${L - 6}" y="${(y0 + 3.5).toFixed(1)}" fill="var(--ink)" font-size="10" text-anchor="end">0</text>`;
+  }
+  grid += `<text x="${L}" y="${H - 8}" fill="var(--mute)" font-size="10">${fmtHour(minT)}</text>`
+    + `<text x="${W - R}" y="${H - 8}" fill="var(--mute)" font-size="10" text-anchor="end">${fmtHour(maxT)}</text>`;
+
+  const visible = accts.filter(a => !RACE_HIDDEN.has(a.username));
+  let lines = '';
+  for (const a of visible) {
+    const pts = ptsByAcc.get(a.username) || [];
+    if (!pts.length) continue;
+    const color = scol(a.strategy);
+    if (pts.length === 1) {
+      const [t, v] = pts[0];
+      lines += `<circle cx="${X(t).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3" fill="${color}" stroke="rgba(26,15,31,.9)" stroke-width="1.5"/>`;
+      continue;
+    }
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' ');
+    lines += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity=".92"/>`;
+  }
+
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Yarış: tur başından beri gerçekleşen kâr">`
+    + grid + lines
+    + `<line id="rCross" x1="0" y1="${T}" x2="0" y2="${H - B}" stroke="rgba(255,255,255,.4)" stroke-dasharray="3 4" style="display:none"/>`
+    + `<rect id="rHit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" style="cursor:crosshair"/></svg>`
+    + `<div class="charttip" id="rTip"></div>`;
+
+  const svg = box.querySelector('svg'), hit = box.querySelector('#rHit'), cross = box.querySelector('#rCross'), tip = box.querySelector('#rTip');
+  if (!svg || !hit || !cross || !tip) return;
+  hit.addEventListener('pointermove', e => {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const x = (e.clientX - rect.left) / rect.width * W;
+    if (x < L || x > W - R) { cross.style.display = 'none'; tip.classList.remove('on'); return; }
+    const t = minT + (x - L) / (W - L - R) * (maxT - minT);
+    cross.setAttribute('x1', x.toFixed(1)); cross.setAttribute('x2', x.toFixed(1)); cross.style.display = '';
+    const rows = [];
+    for (const a of visible) {
+      const pts = ptsByAcc.get(a.username) || [];
+      if (!pts.length) continue;
+      let best = pts[0];
+      for (const p of pts) if (Math.abs(p[0] - t) < Math.abs(best[0] - t)) best = p;
+      rows.push({ a, v: best[1] });
+    }
+    rows.sort((p, q) => q.v - p.v);
+    tip.innerHTML = `<div class="mute" style="margin-bottom:5px">${fmtHour(t)}</div>`
+      + (rows.length ? rows.map(r => `<div class="cli"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${scol(r.a.strategy)};margin-right:6px"></i>${esc(r.a.username)}</span><b class="num ${cls(r.v)}">${usd(r.v)}</b></div>`).join('')
+        : '<div class="mute">Bu anda kapanan işlem yok</div>');
+    tip.classList.add('on');
+    const bx = box.getBoundingClientRect();
+    let left = (e.clientX - bx.left) + 14, top = (e.clientY - bx.top) + 14;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    if (left + tw > bx.width) left = (e.clientX - bx.left) - tw - 14;
+    if (top + th > bx.height) top = Math.max(0, (e.clientY - bx.top) - th - 14);
+    tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, top) + 'px';
+  });
+  hit.addEventListener('pointerleave', () => { cross.style.display = 'none'; tip.classList.remove('on'); });
+}
+
+function renderFeeChart() {
+  const sec = $('feesSec'), box = $('feeChart');
+  if (!sec || !box) return;
+  if (!raceUsable()) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const accts = raceAcc();
+  if (!accts.length) { box.innerHTML = '<p class="note">Yarış verisi gelince burada görünecek.</p>'; return; }
+  const maxAbs = Math.max(1, ...accts.map(a => Math.abs(Number(a.pnl) || 0)), ...accts.map(a => Math.abs(Number(a.fees) || 0)));
+  box.innerHTML = accts.map(a => {
+    const pnl = Number(a.pnl) || 0, fee = Math.abs(Number(a.fees) || 0);
+    const w = Math.abs(pnl) / maxAbs * 50, fw = fee / maxAbs * 50;
+    const left = pnl >= 0 ? 50 : 50 - w;
+    const col = pnl >= 0 ? 'var(--mint)' : 'var(--rose)';
+    return `<div class="feebar"><div class="feetop"><span class="nm"><i style="background:${scol(a.strategy)}"></i>${esc(a.username)} <span class="mute">· ${esc(sname(a.strategy))}</span></span>`
+      + `<span class="feeval"><b class="num ${cls(pnl)}">${usd(pnl)}</b> · komisyon ${money(fee)}</span></div>`
+      + `<div class="feetracks"><div class="t"><i style="left:${left.toFixed(1)}%;width:${w.toFixed(1)}%;background:${col}"></i></div>`
+      + `<div class="t"><i style="left:50%;width:${fw.toFixed(1)}%;background:#ffcf7a"></i></div></div></div>`;
+  }).join('');
+}
+
+function renderPanic() {
+  const sec = $('panicSec'), box = $('panicBody');
+  if (!sec || !box) return;
+  if (!raceUsable()) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const crashed = Array.isArray(RACE.crashed) ? RACE.crashed : [];
+  const dropOf = c => { const raw = Number(c && c.change); if (!Number.isFinite(raw)) return 0; return Math.abs(Math.abs(raw) <= 1.5 ? raw * 100 : raw); };
+  const status = ['panik_1g', 'panik_3g'].map(k => {
+    const a = raceAcc().find(x => x && x.strategy === k);
+    return `<span><i style="background:${scol(k)}"></i><b>${esc(sname(k))}</b> <span class="mute">${a ? `${a.open ?? 0} açık · ${a.trades ?? 0} işlem` : 'hesap yok'}</span></span>`;
+  }).join('');
+  if (!crashed.length) {
+    box.innerHTML = `<p class="note" style="margin:0">Piyasa sakin — panik alıcıları bekliyor 😌</p>`
+      + `<div class="panichead" style="margin-top:12px"><span>Son tarama ${scanTime(RACE.watch_at)}</span></div>`
+      + `<div class="pstatus">${status}</div>`;
+    return;
+  }
+  const drops = crashed.map(dropOf);
+  const maxDrop = Math.max(15, ...drops);
+  const scale = Math.max(20, Math.ceil((maxDrop + 4) / 10) * 10);
+  const rows = crashed.slice().sort((a, b) => dropOf(b) - dropOf(a)).map(c => {
+    const d = dropOf(c), vol = Number(c.vol);
+    const volTxt = Number.isFinite(vol) ? ` <span class="mute" style="font-size:12px">· hacim ${nf(vol, 0)} $</span>` : '';
+    return `<div class="prow"><b>${esc(coin(c.symbol))}</b>`
+      + `<div class="ptrack" title="${esc(c.symbol)}${volTxt ? ' · hacim ' + nf(vol, 0) + ' $' : ''}"><i style="width:${Math.min(100, d / scale * 100).toFixed(1)}%"></i><s style="left:${(15 / scale * 100).toFixed(1)}%"></s></div>`
+      + `<span class="num neg">−%${nf(d, 1)}</span></div>`;
+  }).join('');
+  box.innerHTML = `<div class="panichead"><span>Son tarama ${scanTime(RACE.watch_at)}</span><span>${crashed.length} coin −15% altında</span></div>`
+    + `<div class="therm" aria-hidden="true"><i style="left:${(maxDrop / scale * 100).toFixed(1)}%"></i><s style="left:${(15 / scale * 100).toFixed(1)}%">−15%</s></div>`
+    + `<div class="prows">${rows}</div><div class="pstatus">${status}</div>`;
+}
+
+function renderCharts(tab) {
+  if (!raceUsable()) return;
+  try {
+    if (tab === 'ozet' && $('panel-ozet') && !$('panel-ozet').hidden) { renderRaceChart(); renderFeeChart(); }
+    else if (tab === 'kripto' && $('panel-kripto') && !$('panel-kripto').hidden) { renderPanic(); }
+  } catch (e) { /* grafikler süs; sayfayı bozma */ }
+}
+function renderRaceUI() {
+  const ok = raceUsable();
+  for (const id of ['raceChartSec', 'feesSec', 'panicSec']) { const el = $(id); if (el) el.hidden = !ok; }
+  if (D) { try { renderBoard(); } catch (e) {} }
+  if (ok) renderCharts(activeTab);
+}
+async function loadRace() {
+  if (!sb || !token) return;
+  let data = null, error = null;
+  try { const r = await sb.rpc('tb_race', { p_token: token }); data = r && r.data; error = r && r.error; }
+  catch (e) { error = { message: (e && e.message) || 'hata' }; }
+  RACE = (!error && data && typeof data === 'object' && !Array.isArray(data)) ? data : null;
+  renderRaceUI();
 }
 
 function tick() {
@@ -527,6 +825,7 @@ function selectTab(id, opts) {
     try { history.replaceState(null, '', '#' + usable); } catch (e) { location.hash = usable; }
   }
   if (usable === 'abd' && LAST_US) { try { renderUS(LAST_US); } catch (e) {} }
+  if (usable === 'ozet' || usable === 'kripto') requestAnimationFrame(() => renderCharts(usable));
 }
 function setAdminTab(show) {
   const t = tabEl('yonetim');
@@ -566,11 +865,27 @@ function initTabs() {
   });
 }
 initTabs();
+{
+  const rl = $('raceLegend');
+  if (rl) rl.addEventListener('click', e => {
+    const b = e.target.closest('button[data-u]');
+    if (!b) return;
+    const u = b.dataset.u;
+    if (RACE_HIDDEN.has(u)) RACE_HIDDEN.delete(u); else RACE_HIDDEN.add(u);
+    try { renderRaceChart(); } catch (err) {}
+  });
+  let rzTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rzTimer);
+    rzTimer = setTimeout(() => { if (activeTab) renderCharts(activeTab); }, 150);
+  });
+}
 async function load() {
   const { data, error } = await sb.rpc('tb_dashboard', { p_token: token });
   if (error) { if (/Oturum/.test(error.message)) { logout(); $('lmsg').textContent = error.message; } else banner('Veri alınamadı: ' + error.message); return; }
   onData(data);
   loadUS();
+  loadRace();
 }
 let A = null, armed = null;
 const STATUS = u => !u.has_password ? 'şifre bekleniyor' : u.kill_switch ? 'durduruldu' : 'aktif';
