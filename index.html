@@ -158,7 +158,19 @@ body.out .tabbar,body.out .tabpanel{display:none}
 .track i{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 14px rgba(255,255,255,.5)}
 .track s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--dusk);text-decoration:none}
 .legend{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:13.5px}
+.macrogrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.mcell{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.mcell small{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+.mcell b{display:block;font-size:17px;line-height:1.25}
+.mcell span{display:block;font-size:12.5px;color:var(--mute);margin-top:3px}
 </style>
+<section class="band wide" id="macroSec"><h2>Piyasa havası</h2>
+  <div class="card">
+    <div class="macrogrid" id="macroGrid"><div class="mute">Piyasa verisi yükleniyor…</div></div>
+    <p class="note" id="macroNote" style="margin:10px 0 0">Trend stratejileri BTC 50 günlük ortalamanın üstündeyken alır; altındayken nakitte bekler.</p>
+  </div>
+</section>
+
 <section class="band wide" id="boardSec"><h2>Yarış</h2><div id="board" class="feed"></div><p class="note">Herkes aynı botu, kendi kasasıyla kullanıyor. Sıralama kasaya göre yüzde kazanca göre.</p></section>
 
 <section class="band wide" id="raceChartSec" hidden><h2>Yarış grafiği</h2>
@@ -404,6 +416,8 @@ const STRAT = {
   kosucu_seyrek: ['🏃 Koşucu (seyrek)', 'Koşucu ile aynı kural ama saatlik, az işlem: güçlü kırılımı bekler, stopu peşinden çeker.'],
   dipci_seyrek: ['🎣 Dipçi (seyrek)', 'Dipçi ile aynı kural ama saatlik, az işlem: sert düşüş sonrası toparlanmayı bekler.'],
   hacimci_seyrek: ['💥 Hacimci (seyrek)', 'Hacimci ile aynı kural ama saatlik, az işlem: hacim patlamasında nadiren atlar.'],
+  major_trend: ['🛡️ Majör Trend', 'Sadece BTC ve ETH: 50 günlük trendin üstündeyken alır, düşüşte nakitte bekler; oynaklığa göre boyutu ayarlar.'],
+  lider_rotasyon: ['🚀 Lider Rotasyon', 'Haftada 1 kez en güçlü 3 coini seçer; BTC 50 günlük ortalamanın altına inince %100 nakde kaçar.'],
 };
 const EXTRA_STRAT = {
   panik_1g: ['Panik 1 gün', 'Sert düşen coini 1 günlük ufukta toplar; sadece panik alıcıları girer.'],
@@ -412,6 +426,7 @@ const EXTRA_STRAT = {
 const SCOLOR = {
   klasik: '#ff8fa3', sabirli: '#ffb27a', kosucu: '#ffd47a', dipci: '#ff9f7a', hacimci: '#ff7fb0',
   klasik_seyrek: '#8fd4ff', sabirli_seyrek: '#7ad9c4', kosucu_seyrek: '#9be8c8', dipci_seyrek: '#6fb8e8', hacimci_seyrek: '#a9c8ff',
+  major_trend: '#5ef2b6', lider_rotasyon: '#68d5ff',
   panik_1g: '#b48cff', panik_3g: '#8f6bff',
 };
 const scol = k => SCOLOR[k] || '#8f7aa8';
@@ -419,6 +434,7 @@ const sname = k => (STRAT[k] || EXTRA_STRAT[k] || [k])[0];
 const sdesc = k => (STRAT[k] || EXTRA_STRAT[k] || ['', ''])[1];
 const exitTxt = t => t.exit_reason === 'target' ? 'kârla sattı'
   : t.exit_reason === 'trail' ? (+t.net_pnl > 0 ? 'stopu yukarı çekmişti, kârla sattı' : 'başa baş çıktı')
+  : t.exit_reason === 'regime' ? 'trend bozuldu, nakde geçti'
   : t.exit_reason === 'time' ? 'süresi doldu, sattı' : 'zararı kesip sattı';
 const raceAcc = () => (RACE && Array.isArray(RACE.accounts)) ? RACE.accounts : [];
 const raceByUser = () => { const m = {}; for (const a of raceAcc()) if (a && a.username != null) m[a.username] = a; return m; };
@@ -885,12 +901,64 @@ initTabs();
     rzTimer = setTimeout(() => { if (activeTab) renderCharts(activeTab); }, 150);
   });
 }
+let macroAt = 0;
+function fgTr(v) {
+  if (v <= 20) return ['Aşırı Korku', 'neg'];
+  if (v <= 40) return ['Korku', 'neg'];
+  if (v <= 60) return ['Nötr', ''];
+  if (v <= 80) return ['Açgözlülük', 'pos'];
+  return ['Aşırı Açgözlülük', 'pos'];
+}
+async function loadMacro() {
+  const box = $('macroGrid');
+  if (!box || Date.now() - macroAt < 600_000) return;
+  macroAt = Date.now();
+  const safeJson = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [cRes, fgRes, frRes] = await Promise.all([
+    safeJson('https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar=1Dutc&limit=55'),
+    safeJson('https://api.alternative.me/fng/?limit=1'),
+    safeJson('https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP'),
+  ]);
+  const cells = [];
+  const rows = cRes && cRes.code === '0' && Array.isArray(cRes.data)
+    ? cRes.data.filter(d => d[8] === '1').map(d => +d[4]).reverse() : [];
+  if (rows.length >= 50) {
+    const last = rows[rows.length - 1];
+    const sma50 = rows.slice(-50).reduce((a, b) => a + b, 0) / 50;
+    const sma20 = rows.slice(-20).reduce((a, b) => a + b, 0) / 20;
+    const diff = (last / sma50 - 1) * 100;
+    const up = last > sma50;
+    const strong = up && sma20 > sma50;
+    cells.push(`<div class="mcell"><small>BTC 50g trendi</small><b class="${up ? 'pos' : 'neg'}">${strong ? 'Yükseliş (Alım açık)' : up ? 'Toparlanma' : 'Düşüş (Nakitte bekle)'}</b><span>50g ort. ${money(sma50)} (${diff >= 0 ? '+' : ''}${nf(diff, 1)}%)</span></div>`);
+    const rets = [];
+    for (let i = rows.length - 20; i < rows.length; i++) if (rows[i - 1] > 0) rets.push(rows[i] / rows[i - 1] - 1);
+    const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
+    const vol = Math.sqrt(rets.reduce((a, r) => a + (r - mean) ** 2, 0) / Math.max(rets.length - 1, 1) * 365) * 100;
+    const calm = vol < 55;
+    cells.push(`<div class="mcell"><small>BTC 20g oynaklık</small><b class="${calm ? 'pos' : 'neg'}">%${nf(vol, 0)} yıllık</b><span>${calm ? 'Sakin — normal boyut' : 'Sert — boyut küçülür'}</span></div>`);
+  }
+  const fgRow = fgRes && Array.isArray(fgRes.data) && fgRes.data[0];
+  if (fgRow && Number.isFinite(+fgRow.value)) {
+    const v = +fgRow.value;
+    const [lbl, c] = fgTr(v);
+    cells.push(`<div class="mcell"><small>Korku & Açgözlülük</small><b class="${c}">${v} / 100 · ${lbl}</b><span>${v <= 20 ? 'Panik bölgesi (dikkatli ol)' : v >= 75 ? 'Aşırı coşku (temkinli ol)' : 'Normal piyasa duygusu'}</span></div>`);
+  }
+  const frRow = frRes && frRes.code === '0' && Array.isArray(frRes.data) && frRes.data[0];
+  if (frRow && Number.isFinite(+frRow.fundingRate)) {
+    const bps = +frRow.fundingRate * 100;
+    const lbl = bps > 0.03 ? 'Long kalabalık' : bps < -0.01 ? 'Short baskısı' : 'Dengeli';
+    cells.push(`<div class="mcell"><small>Vadeli fonlama (8s)</small><b>${bps >= 0 ? '+' : ''}${nf(bps, 4)}%</b><span>${lbl}</span></div>`);
+  }
+  if (cells.length) box.innerHTML = cells.join('');
+  else box.innerHTML = '<div class="mute">Piyasa verisi şu an alınamadı.</div>';
+}
 async function load() {
   const { data, error } = await sb.rpc('tb_dashboard', { p_token: token });
   if (error) { if (/Oturum/.test(error.message)) { logout(); $('lmsg').textContent = error.message; } else banner('Veri alınamadı: ' + error.message); return; }
   onData(data);
   loadUS();
   loadRace();
+  loadMacro();
 }
 let A = null, armed = null;
 const STATUS = u => !u.has_password ? 'şifre bekleniyor' : u.kill_switch ? 'durduruldu' : 'aktif';
