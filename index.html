@@ -902,7 +902,7 @@ async function loadAdmin() {
 function renderAdmin() {
   $('users').innerHTML = (A.users || []).map(u => { const n = esc(u.username);
     return `<li><span><b>${n}</b>${u.is_admin ? ' (yönetici)' : ''} <span class="mute">· ${money(+u.capital)} · ${esc(u.profile)} · ${STATUS(u)} · ${u.trades} işlem ·</span> <span class="num ${cls(+u.pnl)}">${usd(+u.pnl)}</span></span>
-    <span class="ctl" style="margin:0"><select data-act="strategy" data-u="${n}" aria-label="Strateji">${Object.keys(STRAT).map(k => `<option value="${k}"${k === u.strategy ? ' selected' : ''}>${STRAT[k][0]}</option>`).join('')}</select><select data-act="profile" data-u="${n}" aria-label="Risk tarzı">${['temkinli', 'dengeli', 'cesur'].map(p => `<option${p === u.profile ? ' selected' : ''}>${p}</option>`).join('')}</select>
+    <span class="ctl" style="margin:0"><select data-act="strategy" data-u="${n}" aria-label="Strateji">${Object.entries({...STRAT, ...EXTRA_STRAT}).map(([k, v]) => `<option value="${k}"${k === u.strategy ? ' selected' : ''}>${v[0]}</option>`).join('')}</select><select data-act="profile" data-u="${n}" aria-label="Risk tarzı">${['temkinli', 'dengeli', 'cesur'].map(p => `<option${p === u.profile ? ' selected' : ''}>${p}</option>`).join('')}</select>
     <button data-act="kill" data-u="${n}">${u.kill_switch ? 'Başlat' : 'Durdur'}</button>
     ${u.has_password && !u.is_admin ? `<button data-act="reset" data-u="${n}">Şifreyi sıfırla</button>` : ''}
     ${+u.trades === 0 && !u.is_admin ? `<button data-act="delete" data-u="${n}">Sil</button>` : ''}</span></li>`; }).join('');
