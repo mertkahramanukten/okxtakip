@@ -744,6 +744,10 @@ function usReports(reports) {
   if (!keys.length) return `<p class="note">${US_EMPTY}</p>`;
   const NAMES = {
     us_etf_kalkan: '🛡️ ABD ETF Kalkan (Midas $1,50 uyumlu · Güncel Sinyal & 12 Yıl)',
+    us_macro_vix: '🌡️ ABD Piyasa Havası (Cboe VIX Eğrisi + FRED Makro)',
+    kripto_intel: '📊 Kripto Türev (OKX Top-20 OI/Fonlama + CFTC CME BTC)',
+    bm039_alt_strategies: '🧪 Alternatif Strateji & Boyutlandırma (All Weather · VRP · 2N)',
+    kronos_shadow: '🤖 Kronos İzole Gölge Tahmin (2025-09+ OOS)',
     live_shadow: 'Canlı gölge defteri',
     bm017b_midas_esik: 'BM-017b Midas eşiği',
     backtest_summary: 'ABD backtest varyantları (eski)',
@@ -954,10 +958,11 @@ async function loadMacro() {
   if (!box || Date.now() - macroAt < 600_000) return;
   macroAt = Date.now();
   const safeJson = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [cRes, fgRes, frRes] = await Promise.all([
+  const [cRes, fgRes, frRes, oiRes] = await Promise.all([
     safeJson('https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar=1Dutc&limit=95'),
     safeJson('https://api.alternative.me/fng/?limit=1'),
     safeJson('https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP'),
+    safeJson('https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP'),
   ]);
   const cells = [];
   const rows = cRes && cRes.code === '0' && Array.isArray(cRes.data)
@@ -997,6 +1002,11 @@ async function loadMacro() {
     const bps = +frRow.fundingRate * 100;
     const lbl = bps > 0.03 ? 'Long kalabalık' : bps < -0.01 ? 'Short baskısı' : 'Dengeli';
     cells.push(`<div class="mcell"><small>Vadeli fonlama (8s)</small><b>${bps >= 0 ? '+' : ''}${nf(bps, 4)}%</b><span>${lbl}</span></div>`);
+  }
+  const oiRow = oiRes && oiRes.code === '0' && Array.isArray(oiRes.data) && oiRes.data[0];
+  if (oiRow && Number.isFinite(+oiRow.oiUsd)) {
+    const oiB = +oiRow.oiUsd / 1e9;
+    cells.push(`<div class="mcell"><small>BTC Açık Pozisyon (OI)</small><b>$${nf(oiB, 2)}B</b><span>OKX BTC-USDT vadeli büyüklüğü</span></div>`);
   }
   if (cells.length) box.innerHTML = cells.join('');
   else box.innerHTML = '<div class="mute">Piyasa verisi şu an alınamadı.</div>';
