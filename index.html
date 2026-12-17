@@ -412,21 +412,22 @@ const STRAT = {
   dipci: ['🎣 Dipçi', 'Yükselen bir coin sert düşünce ilk toparlanmada alır, en fazla 2 saat tutar.'],
   hacimci: ['💥 Hacimci', 'Hacim 3 katına fırlayınca atlar, en fazla 1 saat tutar.'],
   klasik_seyrek: ['🧱 Klasik (seyrek)', 'Klasik ile aynı alım kuralı ama saatlik, az işlem: daha az alıp daha uzun tutar.'],
-  sabirli_seyrek: ['🐢 Sabırlı (seyrek)', 'Sabırlı ile aynı kural ama saatlik, az işlem: komisyonu ezmemek için nadir girer.'],
+  sabirli_seyrek: ['🦉 Sabırlı (seyrek)', 'Sabırlı ile aynı kural ama saatlik, az işlem: komisyonu ezmemek için nadir girer.'],
   kosucu_seyrek: ['🏃 Koşucu (seyrek)', 'Koşucu ile aynı kural ama saatlik, az işlem: güçlü kırılımı bekler, stopu peşinden çeker.'],
   dipci_seyrek: ['🎣 Dipçi (seyrek)', 'Dipçi ile aynı kural ama saatlik, az işlem: sert düşüş sonrası toparlanmayı bekler.'],
   hacimci_seyrek: ['💥 Hacimci (seyrek)', 'Hacimci ile aynı kural ama saatlik, az işlem: hacim patlamasında nadiren atlar.'],
+  kaplumbaga: ['🐢 Kaplumbağa (30/15)', 'Sadece BTC ve ETH: 30 günlük tepeyi kırınca alır, 15 günlük dibe inince nakde geçer; çok az işlem yapar.'],
   major_trend: ['🛡️ Majör Trend', 'Sadece BTC ve ETH: 50 günlük trendin üstündeyken alır, düşüşte nakitte bekler; oynaklığa göre boyutu ayarlar.'],
   lider_rotasyon: ['🚀 Lider Rotasyon', 'Haftada 1 kez en güçlü 3 coini seçer; BTC 50 günlük ortalamanın altına inince %100 nakde kaçar.'],
 };
 const EXTRA_STRAT = {
-  panik_1g: ['Panik 1 gün', 'Sert düşen coini 1 günlük ufukta toplar; sadece panik alıcıları girer.'],
-  panik_3g: ['Panik 3 gün', 'Sert düşen coini 3 günlük ufukta toplar; sadece panik alıcıları girer.'],
+  panik_1g: ['⚡ Panik 1 gün', 'Sert düşen coini 1 günlük ufukta toplar; sadece panik alıcıları girer.'],
+  panik_3g: ['⚡ Panik 3 gün', 'Sert düşen coini 3 günlük ufukta toplar; sadece panik alıcıları girer.'],
 };
 const SCOLOR = {
   klasik: '#ff8fa3', sabirli: '#ffb27a', kosucu: '#ffd47a', dipci: '#ff9f7a', hacimci: '#ff7fb0',
   klasik_seyrek: '#8fd4ff', sabirli_seyrek: '#7ad9c4', kosucu_seyrek: '#9be8c8', dipci_seyrek: '#6fb8e8', hacimci_seyrek: '#a9c8ff',
-  major_trend: '#5ef2b6', lider_rotasyon: '#68d5ff',
+  kaplumbaga: '#4ee6a3', major_trend: '#5ef2b6', lider_rotasyon: '#68d5ff',
   panik_1g: '#b48cff', panik_3g: '#8f6bff',
 };
 const scol = k => SCOLOR[k] || '#8f7aa8';
@@ -465,14 +466,17 @@ function renderBoard() {
   const b = D.board || [];
   const acc = raceByUser();
   const tur = {};
-  if (RACE && RACE.tur_1 && Array.isArray(RACE.tur_1.results)) for (const r of RACE.tur_1.results) if (r && r.username != null) tur[r.username] = r;
+  const prevObj = RACE && (RACE.tur_2 || RACE.tur_1);
+  const prevLbl = RACE && RACE.tur_2 ? 'Tur 2' : 'Tur 1';
+  if (prevObj && Array.isArray(prevObj.results)) for (const r of prevObj.results) if (r && r.username != null) tur[r.username] = r;
   $('boardSec').style.display = b.length ? '' : 'none';
   $('board').innerHTML = b.map((r, i) => {
     const a = acc[r.username];
     const color = scol(r.strategy || (a && a.strategy));
     const spark = a ? sparkline(a, color) : '';
     const t1 = tur[r.username], tp = t1 ? (Number(t1.pnl) || 0) : 0;
-    const turHtml = t1 ? `<span class="tur1" title="Tur 1: ${usd(tp)} · ${t1.trades ?? 0} işlem${t1.win_pct != null ? ' · %' + nf(+t1.win_pct * 100, 0) + ' kârlı' : ''}">Tur 1: <b class="${cls(tp)}">${usd(tp)}</b></span>` : '';
+    const wp = t1 && t1.win_pct != null ? (+t1.win_pct <= 1 ? +t1.win_pct * 100 : +t1.win_pct) : null;
+    const turHtml = t1 ? `<span class="tur1" title="${prevLbl}: ${usd(tp)} · ${t1.trades ?? 0} işlem${wp != null ? ' · %' + nf(wp, 0) + ' kârlı' : ''}">${prevLbl}: <b class="${cls(tp)}">${usd(tp)}</b></span>` : '';
     return `<li style="grid-template-columns:2em 1fr auto"><b>${i + 1}.</b>`
       + `<span><b>${esc(r.username)}</b>${r.username === D.me ? ' (sen)' : ''} <span class="mute">· ${money(+r.capital)} kasa · ${r.open} açık</span><br><span style="font-size:13px"><b>${esc(sname(r.strategy))}</b> <span class="mute">${esc(sdesc(r.strategy))}</span></span></span>`
       + `<span class="bval"><span class="num ${cls(+r.pnl)}">${usd(+r.pnl)} (%${nf(+r.pct * 100, 1)})</span>${spark}${turHtml}</span></li>`;
