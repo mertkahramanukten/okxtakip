@@ -124,9 +124,6 @@ body.out .tabbar,body.out .tabpanel{display:none}
   .tabpanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2vw,28px);max-width:1440px;margin:0 auto;padding:clamp(16px,2vw,28px) clamp(24px,3vw,48px) clamp(36px,4vw,64px);align-items:start}
   .tabpanel>.band{max-width:none;margin:0;padding:0}
   .tabpanel>.band.wide{grid-column:1/-1}
-  #usBody{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
-  #usBody>.card{margin-top:0!important}
-  #usBody>.card:first-child,#usBody>.card:only-child{grid-column:1/-1}
   .figs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 }
 @media (min-width:1600px){
@@ -240,25 +237,83 @@ body.out .tabbar,body.out .tabpanel{display:none}
 
 <div class="tabpanel" id="panel-abd" role="tabpanel" aria-labelledby="tab-abd" hidden>
 <style>
-.ushead{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
-.usfigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-top:14px}
-.usfigs div{font-size:14px;color:var(--mute)}
-.usfigs .big{display:block;font-size:clamp(20px,5vw,26px);color:var(--ink);margin-top:2px;white-space:normal}
-.usform{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
-.usform label{font-size:14px}
-.usform input{font:16px Inter,sans-serif;min-height:44px;width:140px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.uschart{width:100%;height:auto;display:block;margin-top:8px}
-.uschart polyline{fill:none;stroke-width:1.6;stroke-linejoin:round}
-.uslegend{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--mute);margin-top:6px}
-.uslegend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:3px;margin-right:6px}
-.uswrap{overflow-x:auto}
-.ustable{width:100%;border-collapse:collapse;font-size:14.5px}
-.ustable th,.ustable td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
-.ustable th{color:var(--mute);font-weight:600}
+.us-shell{display:grid;gap:14px}
+.us-hero{background:linear-gradient(135deg,rgba(155,232,200,.065),rgba(255,143,163,.045) 55%,rgba(143,122,168,.09));border:1px solid rgba(255,255,255,.15)}
+.ushead{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;justify-content:space-between}
+.us-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.us-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink)}
+.us-pill.mint{border-color:rgba(155,232,200,.45);background:rgba(155,232,200,.12);color:var(--mint)}
+.us-pill.rose{border-color:rgba(255,143,163,.45);background:rgba(255,143,163,.12);color:var(--rose)}
+.us-pill.gold{border-color:rgba(245,200,115,.5);background:rgba(245,200,115,.14);color:#f7d58b}
+.usfigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:12px 16px;margin-top:14px}
+.usfigs div{font-size:13px;color:var(--mute)}
+.usfigs .big{display:block;font-size:clamp(19px,4vw,25px);color:var(--ink);margin-top:2px;white-space:normal}
+.usform{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.usform label{font-size:13.5px;color:var(--mute)}
+.usform input{font:15px Inter,sans-serif;min-height:40px;width:126px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.22);color:var(--ink)}
+.usform button{min-height:40px;padding:0 16px;font-size:14px}
+.us-subtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);padding-bottom:2px}
+.us-subtabs::-webkit-scrollbar{display:none}
+.us-subtab{position:relative;flex:0 0 auto;min-height:40px;padding:0 16px;border-radius:12px 12px 0 0;border:0;background:transparent;color:var(--mute);font:600 14.5px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.us-subtab:hover{color:var(--ink)}
+.us-subtab[aria-selected="true"]{color:var(--ink)}
+.us-subtab[aria-selected="true"]::after{content:"";position:absolute;inset:auto 8px 0;border-block-end:3px solid var(--mint);border-radius:3px}
+.us-subtab:focus-visible{outline:2px solid var(--rose);outline-offset:-2px}
+.us-pane[hidden]{display:none}
+.us-pane-in{display:grid;gap:14px}
+.us-3d-grid{display:grid;gap:14px;grid-template-columns:1fr}
+.us-2col{display:grid;gap:14px;grid-template-columns:1fr}
+@media (min-width:960px){
+  .us-3d-grid{grid-template-columns:1.25fr 1fr}
+  .us-2col{grid-template-columns:1fr 1fr}
+}
+.us-stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,rgba(165,120,255,.11),rgba(20,11,28,.82) 68%);border:1px solid rgba(255,255,255,.14);content-visibility:auto;contain-intrinsic-size:auto none auto 380px}
+.us-stage-top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.us-stage-top h3{margin:0;font:600 16px Inter,sans-serif}
+.us-modes{display:flex;flex-wrap:wrap;gap:6px}
+.us-mode{min-height:30px;padding:0 11px;border-radius:999px;font:600 12.5px Inter,sans-serif;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mute);cursor:pointer}
+.us-mode[aria-pressed="true"]{border-color:var(--mint);background:rgba(155,232,200,.14);color:var(--mint)}
+.us-canvas-wrap{position:relative;width:100%;height:310px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 62%,rgba(143,122,168,.12),rgba(13,7,18,.68));cursor:grab;touch-action:none}
+.us-canvas-wrap:active{cursor:grabbing}
+.us-canvas-wrap canvas{display:block;width:100%;height:100%}
+.us-3d-hint{position:absolute;left:10px;bottom:8px;font-size:11.5px;color:rgba(188,172,203,.72);pointer-events:none;background:rgba(18,10,24,.62);padding:2px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.08)}
+.us-3d-tip{position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;background:rgba(18,10,25,.95);border:1px solid rgba(155,232,200,.4);border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.45;color:var(--ink);box-shadow:0 10px 26px rgba(0,0,0,.55);z-index:6;white-space:nowrap;max-width:260px}
+.us-3d-tip.on{opacity:1}
+.us-alloc{display:grid;gap:9px;margin-top:8px}
+.us-alloc-row{display:grid;gap:4px}
+.us-alloc-top{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
+.us-alloc-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+.us-alloc-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--mint),#b48cff)}
+.us-kalkan-mini{display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.us-kcell{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.us-kcell.pick{border-color:rgba(245,200,115,.55);background:rgba(245,200,115,.08)}
+.us-kcell small{display:block;font-size:12px;color:var(--mute)}
+.us-kcell b{display:block;font-size:16px;margin-top:2px}
+.us-kcell span{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.uswrap{overflow:auto;max-height:380px;border-radius:10px;border:1px solid rgba(255,255,255,.07)}
+.ustable{width:100%;border-collapse:collapse;font-size:13.5px}
+.ustable th,.ustable td{text-align:left;padding:8px 9px;border-top:1px solid var(--line);vertical-align:top}
+.ustable thead th{position:sticky;top:0;z-index:2;background:#24162c;color:var(--mute);font-weight:600;border-top:0}
 .ustable td.num,.ustable th.num{text-align:right}
-.usrep{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
-.usrep h4{margin:14px 0 4px;font:600 14px Inter,sans-serif;color:var(--mute)}
-details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--mute);max-height:340px;overflow:auto}
+.us-rep-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.us-rep-search{flex:1 1 200px;min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.22);color:var(--ink);font:14px Inter,sans-serif}
+.us-rep-bar button{min-height:38px;padding:0 14px;font-size:13.5px}
+.us-acc-list{display:grid;gap:8px}
+details.us-acc{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);overflow:clip;content-visibility:auto;contain-intrinsic-size:auto none auto 56px}
+details.us-acc[open]{border-color:rgba(155,232,200,.32);background:rgba(255,255,255,.045)}
+details.us-acc>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;font:600 14.5px Inter,sans-serif;color:var(--ink);user-select:none}
+details.us-acc>summary::-webkit-details-marker{display:none}
+details.us-acc>summary::before{content:"▾";display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:0 0 auto;color:var(--mint);transform:rotate(-90deg)}
+details.us-acc[open]>summary::before{transform:rotate(0deg)}
+@media (prefers-reduced-motion:no-preference){
+  details.us-acc>summary::before{transition:transform .2s ease}
+  details.us-acc::details-content{interpolate-size:allow-keywords;overflow:clip;contain:layout;transition:block-size .26s ease,content-visibility .26s ease allow-discrete}
+  details.us-acc:not([open])::details-content{block-size:0}
+}
+.us-acc-meta{margin-left:auto;font:500 12px Inter,sans-serif;color:var(--mute);white-space:nowrap}
+.us-acc-body{padding:0 14px 14px;border-top:1px solid rgba(255,255,255,.07)}
+.us-acc-body h4{margin:12px 0 6px;font:600 13.5px Inter,sans-serif;color:var(--mint)}
+details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;color:var(--mute);max-height:300px;overflow:auto}
 </style>
 <section class="band wide" id="usSec"><h2>ABD Botu</h2>
   <div id="usBody"><div class="card mute">Yükleniyor…</div></div>
@@ -676,34 +731,22 @@ function usTable(cols, rows, emptyText) {
   return `<div class="uswrap"><table class="ustable"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
-function usChart(equity) {
-  const pts = arr(equity).map(e => ({ day: e?.day, eq: num(e?.equity), spy: num(e?.spy_close) })).filter(p => p.eq != null);
-  if (pts.length < 2) return `<p class="note">Grafik için en az iki günlük veri gerekiyor (şu an ${pts.length} gün).</p>`;
-  const spyOk = pts[0].spy != null && pts.some(p => p.spy != null);
-  const base = { eq: pts[0].eq, spy: spyOk ? pts[0].spy : null };
-  const series = pts.map(p => ({ eq: p.eq / base.eq, spy: spyOk && p.spy != null ? p.spy / base.spy : null }));
-  const vals = series.flatMap(s => [s.eq, s.spy]).filter(v => v != null && Number.isFinite(v));
-  const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.08 || 0.01;
-  const min = lo - pad, max = hi + pad;
-  const W = 640, H = 220, P = 8;
-  const X = i => P + i * (W - 2 * P) / Math.max(1, series.length - 1);
-  const Y = v => H - P - (v - min) / (max - min) * (H - 2 * P);
-  const line = f => series.map((s, i) => s[f] == null || !Number.isFinite(s[f]) ? null : `${X(i).toFixed(1)},${Y(s[f]).toFixed(1)}`).filter(Boolean).join(' ');
-  const eqLine = line('eq'), spyLine = spyOk ? line('spy') : '';
-  return `<svg class="uschart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Özkaynak ve SPY grafiği">
-    <polyline points="${eqLine}" stroke="var(--mint)"/>${spyLine ? `<polyline points="${spyLine}" stroke="var(--dusk)" stroke-dasharray="4 4"/>` : ''}
-    <text x="${P}" y="${H - 1}" fill="var(--mute)" font-size="10">${esc(dt(pts[0].day))}</text>
-    <text x="${W - P}" y="${H - 1}" fill="var(--mute)" font-size="10" text-anchor="end">${esc(dt(pts[pts.length - 1].day))}</text>
-  </svg>
-  <div class="uslegend"><span><i style="background:var(--mint)"></i>Senin özkaynağın</span>${spyLine ? '<span><i style="background:var(--dusk)"></i>SPY (aynı başlangıca göre)</span>' : '<span>SPY fiyatı yok, sadece özkaynak çizildi</span>'}</div>`;
-}
-
 function usCell(v) {
   if (v == null) return '—';
   if (Array.isArray(v)) return `<span class="mute">${v.length} satır</span>`;
   if (typeof v === 'object') return '<span class="mute">nesne</span>';
   const s = String(v);
   return s.length > 60 ? esc(s.slice(0, 60)) + '…' : esc(s);
+}
+
+function parsePct(v) {
+  if (v == null) return null;
+  let s = String(v).replace(/[%$\s+]/g, '').replace(/−/g, '-');
+  if (!s || s === '-' || s === '—') return null;
+  if (s.includes(',') && !s.includes('.')) s = s.replace(',', '.');
+  else s = s.replace(/,/g, '');
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
 }
 
 function usReportValue(value) {
@@ -718,7 +761,7 @@ function usReportValue(value) {
   const keys = Object.keys(o);
   if (!keys.length) return `<p class="note">${esc(value == null ? 'Değer yok' : String(value))}</p>`;
   const parts = [];
-  if (o.source) parts.push(`<p class="note" style="margin:0 0 6px">Kaynak: ${esc(o.source)}</p>`);
+  if (o.source) parts.push(`<p class="note" style="margin:8px 0 6px">Kaynak: ${esc(o.source)}</p>`);
   if (Array.isArray(o.tables)) {
     for (const t of o.tables) {
       const rows = arr(t?.rows), head = Object.keys(obj(rows[0]));
@@ -739,76 +782,807 @@ function usReportValue(value) {
   return parts.join('') || `<p class="note">${keys.length} alan.</p>`;
 }
 
-function usReports(reports) {
-  const r = obj(reports), keys = Object.keys(r);
-  if (!keys.length) return `<p class="note">${US_EMPTY}</p>`;
-  const NAMES = {
-    us_etf_kalkan: '🛡️ ABD ETF Kalkan (Midas $1,50 uyumlu · Güncel Sinyal & 12 Yıl)',
-    us_macro_vix: '🌡️ ABD Piyasa Havası (Cboe VIX Eğrisi + FRED Makro)',
-    kripto_intel: '📊 Kripto Türev (OKX Top-20 OI/Fonlama + CFTC CME BTC)',
-    bm039_alt_strategies: '🧪 Alternatif Strateji & Boyutlandırma (All Weather · VRP · 2N)',
-    kronos_shadow: '🤖 Kronos İzole Gölge Tahmin (2025-09+ OOS)',
-    live_shadow: 'Canlı gölge defteri',
-    bm017b_midas_esik: 'BM-017b Midas eşiği',
-    backtest_summary: 'ABD backtest varyantları (eski)',
-    bm017: 'BM-017 işlem sıklığı çalışması',
-    kripto_bm018b: 'Kripto backtest özeti',
-  };
-  const order = Object.keys(NAMES);
-  keys.sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)));
-  return keys.map(k => `<div class="usrep"><h4>${esc(NAMES[k] || k)}</h4>${usReportValue(r[k])}</div>`).join('');
+const US_REPORT_NAMES = {
+  us_etf_kalkan: '🛡️ ABD ETF Kalkan (Midas $1,50 uyumlu · Güncel Sinyal & 12 Yıl)',
+  us_macro_vix: '🌡️ ABD Piyasa Havası (Cboe VIX Eğrisi + FRED Makro)',
+  kripto_intel: '📊 Kripto Türev (OKX Top-20 OI/Fonlama + CFTC CME BTC)',
+  bm039_alt_strategies: '🧪 Alternatif Strateji & Boyutlandırma (All Weather · VRP · 2N)',
+  kronos_shadow: '🤖 Kronos İzole Gölge Tahmin (2025-09+ OOS)',
+  live_shadow: '💸 Canlı Midas Gölge Defteri',
+  bm017b_midas_esik: '📏 BM-017b Midas Sermaye Eşiği',
+  backtest_summary: '📁 ABD Backtest Varyantları (Eski)',
+  bm017: '⏱️ BM-017 İşlem Sıklığı Çalışması',
+  kripto_bm018b: '🪙 Kripto Backtest Özeti',
+};
+
+function usReportMeta(v) {
+  const o = obj(v);
+  if (Array.isArray(o.tables)) {
+    const rows = o.tables.reduce((s, t) => s + arr(t?.rows).length, 0);
+    return `${o.tables.length} tablo · ${rows} satır`;
+  }
+  if (Array.isArray(o.series)) return `${o.series.length} gün`;
+  if (Array.isArray(o.variants)) return `${o.variants.length} varyant`;
+  if (Array.isArray(v)) return `${v.length} satır`;
+  return 'Özet';
 }
 
-function renderUS(u) {
-  u = obj(u); LAST_US = u; const acct = obj(u.account), midas = obj(u.midas), equity = arr(u.equity);
-  if (!Object.keys(acct).length && !equity.length) { $('usBody').innerHTML = emptyCard(US_EMPTY); return; }
+function usExtractKalkan(reports) {
+  const rep = obj(obj(reports).us_etf_kalkan);
+  const t0 = arr(rep.tables)[0];
+  const rows = arr(t0?.rows).map(r => {
+    const o = obj(r);
+    return {
+      etf: String(o.ETF || o.etf || '').trim(),
+      m3: parsePct(o['3 Ay']),
+      m6: parsePct(o['6 Ay']),
+      m12: parsePct(o['12 Ay']),
+      score: parsePct(o.Skor),
+      above: /evet|true|yes/i.test(String(o['200g Üstü'] || '')),
+      eligible: /evet|true|yes/i.test(String(o.Uygun || '')),
+      close: parsePct(o['Kapanış ($)']),
+    };
+  }).filter(x => x.etf);
+  const eligible = rows.filter(x => x.eligible && x.etf !== 'BIL').sort((a, b) => (b.score ?? -999) - (a.score ?? -999));
+  const pick = eligible.length ? eligible[0].etf : (rows.some(x => x.etf === 'BIL') ? 'BIL' : (rows[0]?.etf || 'BIL'));
+  return { heading: t0?.heading || '', rows, pick };
+}
+
+function usExtractMacro(reports) {
+  const rep = obj(obj(reports).us_macro_vix);
+  const tables = arr(rep.tables);
+  const tVix = arr(tables[0]?.rows);
+  const tFred = arr(tables[1]?.rows);
+  const vixRow = tVix.find(r => /VIX\s*\(30g\)/i.test(String(r?.['Gösterge'] || '')));
+  const ratioRow = tVix.find(r => /VIX\s*\/\s*VIX3M/i.test(String(r?.['Gösterge'] || '')));
+  const reds = tFred.filter(r => /kırmızı|stres|uyarı/i.test(String(r?.Durum || '') + ' ' + String(r?.Bayrak || ''))).length;
+  return {
+    vix: vixRow ? String(vixRow['Değer'] || '—') : null,
+    ratio: ratioRow ? String(ratioRow['Değer'] || '—') : null,
+    curveNote: ratioRow ? String(ratioRow.Yorum || '') : '',
+    reds,
+    totalFred: tFred.length,
+  };
+}
+
+function usExtractStrats3D(reports) {
+  const r = obj(reports);
+  const tBm = arr(obj(r.bm039_alt_strategies).tables)[0];
+  const tKal = arr(obj(r.us_etf_kalkan).tables)[1];
+  const rows = arr(tBm?.rows).length ? arr(tBm.rows) : arr(tKal?.rows);
+  return rows.map(row => {
+    const o = obj(row);
+    const name = String(o.Strateji || o.Varyant || '').trim();
+    const full = parsePct(o.FULL ?? o['FULL (15–26)'] ?? o['Toplam Getiri']);
+    const dd = parsePct(o['Max DD']);
+    const sharpe = parsePct(o.Sharpe);
+    const test = parsePct(o['TEST (22–26)'] ?? o.TEST);
+    return { name, full, dd, sharpe, test, highlight: /kalkan/i.test(name) };
+  }).filter(x => x.name && x.full != null && x.dd != null && x.sharpe != null);
+}
+
+// Persistent state across 15s live polls so 3D camera, subtab and accordions never jump
+let LAST_US_SIG = '';
+let usSubTab = 'kokpit';
+let us3dMode = 'kalkan';
+const usOpenReports = new Set(['us_etf_kalkan']);
+const us3dCam = {
+  main: { yaw: -0.58, pitch: 0.42, auto: true },
+  eq: { yaw: -0.36, pitch: 0.32, auto: false },
+};
+let us3dStops = [];
+
+function stopUs3D() {
+  for (const fn of us3dStops) { try { fn(); } catch (e) {} }
+  us3dStops = [];
+}
+
+function mountUs3DCanvas(wrapId, camKey, drawFn) {
+  const wrap = $(wrapId);
+  if (!wrap) return;
+  const canvas = wrap.querySelector('canvas');
+  const tip = wrap.querySelector('.us-3d-tip');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cam = us3dCam[camKey];
+  let dragging = false, lx = 0, ly = 0, mx = -999, my = -999, hov = null;
+  let rafId = 0, visible = true, alive = true, lastT = performance.now();
+
+  function resize() {
+    const r = wrap.getBoundingClientRect();
+    const w = Math.max(260, Math.round(r.width));
+    const h = Math.max(240, Math.round(r.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w, h };
+  }
+
+  function proj(x, y, z, w, h, scale) {
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+    const fov = 5.4;
+    const p = fov / Math.max(1.2, fov + z2);
+    return { sx: w * 0.5 + x1 * scale * p, sy: h * 0.56 - y2 * scale * p, depth: z2, p };
+  }
+
+  function renderFrame(now) {
+    if (!alive) return;
+    const dtSec = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    if (cam.auto && !dragging && !reduced && mx < -100) cam.yaw += dtSec * 0.22;
+    const { w, h } = resize();
+    ctx.clearRect(0, 0, w, h);
+    const scale = Math.min(w, h) * 0.29;
+    const res = drawFn({ ctx, w, h, scale, proj: (x, y, z) => proj(x, y, z, w, h, scale), mx, my, now, cam });
+    hov = res && res.hit ? res.hit : null;
+    if (tip) {
+      if (hov) {
+        tip.innerHTML = hov.html;
+        tip.classList.add('on');
+        const tx = Math.min(w - 190, Math.max(10, mx + 14));
+        const ty = Math.min(h - 74, Math.max(10, my - 18));
+        tip.style.left = tx + 'px';
+        tip.style.top = ty + 'px';
+      } else {
+        tip.classList.remove('on');
+      }
+    }
+    if (!reduced && visible && !document.hidden && activeTab === 'abd' && usSubTab === 'kokpit' && (cam.auto || dragging)) {
+      rafId = requestAnimationFrame(renderFrame);
+    } else {
+      rafId = 0;
+    }
+  }
+
+  function kick() {
+    if (!alive || rafId) return;
+    lastT = performance.now();
+    rafId = requestAnimationFrame(renderFrame);
+  }
+  function pause() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  const onDown = e => {
+    dragging = true; lx = e.clientX; ly = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    kick();
+  };
+  const onMove = e => {
+    const r = wrap.getBoundingClientRect();
+    mx = e.clientX - r.left; my = e.clientY - r.top;
+    if (dragging) {
+      cam.yaw += (e.clientX - lx) * 0.0085;
+      cam.pitch = Math.max(-0.25, Math.min(1.18, cam.pitch + (e.clientY - ly) * 0.0075));
+      lx = e.clientX; ly = e.clientY;
+    }
+    kick();
+  };
+  const onUp = () => { dragging = false; kick(); };
+  const onLeave = () => { dragging = false; mx = -999; my = -999; kick(); };
+  const onVis = () => { if (document.hidden) pause(); else if (visible && activeTab === 'abd' && usSubTab === 'kokpit') kick(); };
+
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onUp);
+  canvas.addEventListener('pointerleave', onLeave);
+  document.addEventListener('visibilitychange', onVis);
+
+  const stageCard = wrap.closest('.us-stage') || wrap;
+  let io = null;
+  const onCv = e => { visible = !e.skipped; if (visible) kick(); else pause(); };
+  if ('contentVisibility' in document.documentElement.style) {
+    stageCard.addEventListener('contentvisibilityautostatechange', onCv);
+  } else if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver(entries => {
+      visible = entries.some(en => en.isIntersecting);
+      if (visible) kick(); else pause();
+    }, { rootMargin: '150px' });
+    io.observe(stageCard);
+  }
+
+  kick();
+  us3dStops.push(() => {
+    alive = false; pause();
+    canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerup', onUp);
+    canvas.removeEventListener('pointercancel', onUp);
+    canvas.removeEventListener('pointerleave', onLeave);
+    document.removeEventListener('visibilitychange', onVis);
+    stageCard.removeEventListener('contentvisibilityautostatechange', onCv);
+    if (io) io.disconnect();
+  });
+}
+
+function draw3DFloor(ctx, proj, minX, maxX, minZ, maxZ, steps) {
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(180,140,255,0.14)';
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = minX + (maxX - minX) * t;
+    const z = minZ + (maxZ - minZ) * t;
+    const a = proj(x, 0, minZ), b = proj(x, 0, maxZ);
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+    const c = proj(minX, 0, z), d = proj(maxX, 0, z);
+    ctx.beginPath(); ctx.moveTo(c.sx, c.sy); ctx.lineTo(d.sx, d.sy); ctx.stroke();
+  }
+}
+
+function draw3DBox(ctx, proj, x, z, bw, bd, y0, y1, colors) {
+  const x0 = x - bw / 2, x1 = x + bw / 2, z0 = z - bd / 2, z1 = z + bd / 2;
+  const lo = Math.min(y0, y1), hi = Math.max(y0, y1);
+  const v = [
+    proj(x0, lo, z0), proj(x1, lo, z0), proj(x1, lo, z1), proj(x0, lo, z1),
+    proj(x0, hi, z0), proj(x1, hi, z0), proj(x1, hi, z1), proj(x0, hi, z1),
+  ];
+  const faces = [
+    { pts: [v[4], v[5], v[6], v[7]], col: colors.top },
+    { pts: [v[0], v[1], v[5], v[4]], col: colors.front },
+    { pts: [v[1], v[2], v[6], v[5]], col: colors.side },
+    { pts: [v[2], v[3], v[7], v[6]], col: colors.front },
+    { pts: [v[3], v[0], v[4], v[7]], col: colors.side },
+  ];
+  faces.sort((a, b) => {
+    const da = (a.pts[0].depth + a.pts[1].depth + a.pts[2].depth + a.pts[3].depth) / 4;
+    const db = (b.pts[0].depth + b.pts[1].depth + b.pts[2].depth + b.pts[3].depth) / 4;
+    return db - da;
+  });
+  for (const f of faces) {
+    ctx.beginPath();
+    ctx.moveTo(f.pts[0].sx, f.pts[0].sy);
+    for (let i = 1; i < 4; i++) ctx.lineTo(f.pts[i].sx, f.pts[i].sy);
+    ctx.closePath();
+    ctx.fillStyle = f.col;
+    ctx.fill();
+    ctx.strokeStyle = colors.stroke || 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+  const topC = proj(x, hi, z);
+  const botC = proj(x, lo, z);
+  return { cx: topC.sx, cy: (topC.sy + botC.sy) / 2, topY: topC.sy, r: Math.max(16, bw * 70 * topC.p) };
+}
+
+function mountAllUs3D(u) {
+  stopUs3D();
+  if (activeTab !== 'abd' || usSubTab !== 'kokpit') return;
+  const kalkan = usExtractKalkan(u.reports);
+  const strats3d = usExtractStrats3D(u.reports);
+  const posRaw = arr(u.positions);
+  const eqArr = arr(u.equity);
+  const lastCash = eqArr.length ? (num(eqArr[eqArr.length - 1]?.cash) ?? 0) : 0;
+  const shadowSeries = arr(obj(obj(u.reports).live_shadow).series);
+
+  mountUs3DCanvas('us3dMainWrap', 'main', ({ ctx, w, h, proj, mx, my }) => {
+    let hit = null, bestD = 34;
+    if (us3dMode === 'kalkan') {
+      draw3DFloor(ctx, proj, -1.8, 1.8, -1.1, 1.1, 6);
+      const rows = kalkan.rows;
+      if (!rows.length) {
+        ctx.fillStyle = '#bcaccb'; ctx.font = '14px Inter,sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Kalkan raporu bekleniyor…', w / 2, h / 2);
+        return {};
+      }
+      const metrics = [
+        { k: 'm3', label: '3 Ay', z: -0.62 },
+        { k: 'm6', label: '6 Ay', z: -0.2 },
+        { k: 'm12', label: '12 Ay', z: 0.22 },
+        { k: 'score', label: 'Skor', z: 0.66 },
+      ];
+      const maxAbs = Math.max(10, ...rows.flatMap(r => metrics.map(m => Math.abs(r[m.k] ?? 0))));
+      const items = [];
+      rows.forEach((r, idx) => {
+        const x = (idx - (rows.length - 1) / 2) * 0.88;
+        const isPick = r.etf === kalkan.pick;
+        metrics.forEach(m => {
+          const val = r[m.k] ?? 0;
+          const yH = (val / maxAbs) * 1.15;
+          const c = proj(x, yH / 2, m.z);
+          items.push({ r, m, val, x, z: m.z, yH, isPick, depth: c.depth });
+        });
+      });
+      items.sort((a, b) => b.depth - a.depth);
+      for (const it of items) {
+        const isPos = it.val >= 0;
+        const isScore = it.m.k === 'score';
+        const palette = it.isPick && isScore
+          ? { top: '#ffe49e', front: '#e8b954', side: '#b88b2e', stroke: 'rgba(255,240,180,0.6)' }
+          : isPos
+            ? { top: '#a7f3d0', front: '#58c99d', side: '#358e6d', stroke: 'rgba(155,232,200,0.45)' }
+            : { top: '#ff9eb1', front: '#d9607c', side: '#943a51', stroke: 'rgba(255,143,163,0.45)' };
+        const box = draw3DBox(ctx, proj, it.x, it.z, isScore ? 0.34 : 0.25, isScore ? 0.34 : 0.24, 0, Math.abs(it.yH) < 0.04 ? (isPos ? 0.04 : -0.04) : it.yH, palette);
+        const d = Math.hypot(mx - box.cx, my - box.cy);
+        if (d < bestD) {
+          bestD = d;
+          hit = {
+            html: `<b>${esc(it.r.etf)}${it.isPick ? ' 🛡️ (Aktif Seçim)' : ''}</b><br>${esc(it.m.label)}: <b class="${isPos ? 'pos' : 'neg'}">${it.val >= 0 ? '+' : ''}${nf(it.val, 1)}%</b><br>SMA200 üstü: ${it.r.above ? 'Evet' : 'Hayır'} · Kapanış: ${it.r.close != null ? money(it.r.close) : '—'}`,
+          };
+        }
+      }
+      // Floating ETF labels on front edge
+      rows.forEach((r, idx) => {
+        const x = (idx - (rows.length - 1) / 2) * 0.88;
+        const lbl = proj(x, -0.08, 1.05);
+        const isPick = r.etf === kalkan.pick;
+        ctx.font = (isPick ? '700 13px' : '600 12px') + ' Inter,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isPick ? '#ffe49e' : '#e6dcf0';
+        ctx.fillText(isPick ? `★ ${r.etf}` : r.etf, lbl.sx, lbl.sy);
+      });
+    } else if (us3dMode === 'risk3d') {
+      draw3DFloor(ctx, proj, -1.6, 1.6, -1.3, 1.3, 6);
+      if (!strats3d.length) {
+        ctx.fillStyle = '#bcaccb'; ctx.font = '14px Inter,sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Strateji karşılaştırma verisi bekleniyor…', w / 2, h / 2);
+        return {};
+      }
+      const maxFull = Math.max(50, ...strats3d.map(s => Math.abs(s.full)));
+      const maxDd = Math.max(25, ...strats3d.map(s => Math.abs(s.dd)));
+      const maxSh = Math.max(1.0, ...strats3d.map(s => Math.abs(s.sharpe)));
+      const pts = strats3d.map(s => {
+        // X: safer (smaller DD) -> right; Y: higher FULL return -> up; Z: higher Sharpe -> forward
+        const x = 1.25 - (Math.abs(s.dd) / maxDd) * 2.5;
+        const y = Math.max(0.08, (s.full / maxFull) * 1.45);
+        const z = ((s.sharpe / maxSh) - 0.5) * 2.0;
+        const pTop = proj(x, y, z), pBase = proj(x, 0, z);
+        return { s, x, y, z, pTop, pBase, depth: pTop.depth };
+      }).sort((a, b) => b.depth - a.depth);
+      for (const it of pts) {
+        ctx.strokeStyle = it.s.highlight ? 'rgba(155,232,200,0.75)' : 'rgba(180,140,255,0.35)';
+        ctx.lineWidth = it.s.highlight ? 2.4 : 1.3;
+        ctx.beginPath(); ctx.moveTo(it.pBase.sx, it.pBase.sy); ctx.lineTo(it.pTop.sx, it.pTop.sy); ctx.stroke();
+        const rad = (it.s.highlight ? 13 : 9) * it.pTop.p;
+        const grad = ctx.createRadialGradient(it.pTop.sx - rad * 0.3, it.pTop.sy - rad * 0.3, 1, it.pTop.sx, it.pTop.sy, rad);
+        if (it.s.highlight) {
+          grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.35, '#9be8c8'); grad.addColorStop(1, '#26795a');
+        } else {
+          grad.addColorStop(0, '#ffd1dc'); grad.addColorStop(0.45, '#b48cff'); grad.addColorStop(1, '#4b336b');
+        }
+        ctx.beginPath(); ctx.arc(it.pTop.sx, it.pTop.sy, rad, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+        ctx.font = (it.s.highlight ? '700 11.5px' : '500 10.5px') + ' Inter,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = it.s.highlight ? '#9be8c8' : 'rgba(235,225,245,0.84)';
+        const shortNm = it.s.name.length > 20 ? it.s.name.slice(0, 19) + '…' : it.s.name;
+        ctx.fillText(shortNm, it.pTop.sx, it.pTop.sy - rad - 5);
+        const d = Math.hypot(mx - it.pTop.sx, my - it.pTop.sy);
+        if (d < Math.max(24, rad + 12) && d < bestD) {
+          bestD = d;
+          hit = {
+            html: `<b>${esc(it.s.name)}</b><br>12 Yıl FULL: <b class="pos">${it.s.full >= 0 ? '+' : ''}${nf(it.s.full, 1)}%</b>${it.s.test != null ? ` · TEST: <b>${it.s.test >= 0 ? '+' : ''}${nf(it.s.test, 1)}%</b>` : ''}<br>Max DD: <b class="neg">${nf(it.s.dd, 1)}%</b> · Sharpe: <b>${nf(it.s.sharpe, 2)}</b>`,
+          };
+        }
+      }
+      // Axis hints
+      const axX = proj(1.5, 0, 1.3), axY = proj(-1.55, 1.35, -1.2), axZ = proj(-1.5, 0, 1.3);
+      ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.75)'; ctx.textAlign = 'left';
+      ctx.fillText('← Yüksek DD | Düşük DD →', Math.max(10, axX.sx - 120), Math.min(h - 26, axX.sy + 14));
+      ctx.fillText('↑ Getiri (FULL %)', Math.max(10, axY.sx), Math.max(18, axY.sy));
+      ctx.fillText('↗ Sharpe', Math.max(10, axZ.sx), Math.min(h - 26, axZ.sy + 14));
+    } else {
+      // 3D Extruded Donut Ring of live positions + cash
+      const slices = posRaw.map(p => {
+        const o = obj(p);
+        return { label: String(o.symbol || '—'), val: num(o.market_value) ?? num(o.amount) ?? num(o.notional) ?? 0 };
+      }).filter(s => s.val > 0);
+      if (lastCash > 0.5) slices.push({ label: 'Nakit ($)', val: lastCash });
+      const total = slices.reduce((a, b) => a + b.val, 0);
+      if (!(total > 0)) {
+        ctx.fillStyle = '#bcaccb'; ctx.font = '14px Inter,sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Henüz açık pozisyon yok.', w / 2, h / 2);
+        return {};
+      }
+      const pal = [
+        { top: '#9be8c8', side: '#3d9976' },
+        { top: '#b48cff', side: '#6546a8' },
+        { top: '#ff8fa3', side: '#a64459' },
+        { top: '#7bd4f8', side: '#2f7ca1' },
+        { top: '#f7d58b', side: '#ad8734' },
+        { top: '#8f7aa8', side: '#524166' },
+      ];
+      const R = 1.28, rIn = 0.62, thick = 0.34, segsTotal = 64;
+      let a0 = 0;
+      const quads = [];
+      const labels = [];
+      slices.forEach((sl, idx) => {
+        const frac = sl.val / total;
+        const a1 = a0 + frac * Math.PI * 2;
+        const aMid = (a0 + a1) / 2;
+        const col = pal[idx % pal.length];
+        const nSeg = Math.max(3, Math.round(frac * segsTotal));
+        const pMid = proj(Math.cos(aMid) * ((R + rIn) / 2), thick, Math.sin(aMid) * ((R + rIn) / 2));
+        const hoverDist = Math.hypot(mx - pMid.sx, my - pMid.sy);
+        const pop = hoverDist < 42 ? 0.14 : 0;
+        const ox = Math.cos(aMid) * pop, oz = Math.sin(aMid) * pop;
+        if (hoverDist < 42 && hoverDist < bestD + 16) {
+          bestD = hoverDist;
+          hit = { html: `<b>${esc(sl.label)}</b><br>Değer: <b>${money(sl.val)}</b><br>Pay: <b class="pos">%${nf(frac * 100, 1)}</b>` };
+        }
+        for (let i = 0; i < nSeg; i++) {
+          const t0 = a0 + (a1 - a0) * (i / nSeg);
+          const t1 = a0 + (a1 - a0) * ((i + 1) / nSeg);
+          const c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+          const outB0 = proj(ox + c0 * R, 0, oz + s0 * R), outB1 = proj(ox + c1 * R, 0, oz + s1 * R);
+          const outT0 = proj(ox + c0 * R, thick, oz + s0 * R), outT1 = proj(ox + c1 * R, thick, oz + s1 * R);
+          const inT0 = proj(ox + c0 * rIn, thick, oz + s0 * rIn), inT1 = proj(ox + c1 * rIn, thick, oz + s1 * rIn);
+          quads.push({ pts: [outB0, outB1, outT1, outT0], col: col.side, depth: (outB0.depth + outB1.depth + outT0.depth + outT1.depth) / 4 });
+          quads.push({ pts: [inT0, inT1, outT1, outT0], col: col.top, depth: (inT0.depth + inT1.depth + outT0.depth + outT1.depth) / 4 - 0.02 });
+        }
+        const pLbl = proj(ox + Math.cos(aMid) * (R + 0.32), thick + 0.05, oz + Math.sin(aMid) * (R + 0.32));
+        labels.push({ text: `${sl.label} %${nf(frac * 100, 0)}`, x: pLbl.sx, y: pLbl.sy, col: col.top });
+        a0 = a1;
+      });
+      quads.sort((a, b) => b.depth - a.depth);
+      for (const q of quads) {
+        ctx.beginPath();
+        ctx.moveTo(q.pts[0].sx, q.pts[0].sy);
+        for (let i = 1; i < 4; i++) ctx.lineTo(q.pts[i].sx, q.pts[i].sy);
+        ctx.closePath();
+        ctx.fillStyle = q.col;
+        ctx.fill();
+      }
+      ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center';
+      for (const l of labels) { ctx.fillStyle = l.col; ctx.fillText(l.text, l.x, l.y); }
+    }
+    return { hit };
+  });
+
+  // Right 3D Stage: 3D Extruded Equity Ribbon (Your Equity vs SPY vs Midas Shadow)
+  mountUs3DCanvas('us3dEqWrap', 'eq', ({ ctx, w, h, proj, mx, my }) => {
+    const pts = eqArr.map(e => ({ day: e?.day, eq: num(e?.equity), spy: num(e?.spy_close) })).filter(p => p.eq != null);
+    if (pts.length < 2) {
+      ctx.fillStyle = '#bcaccb'; ctx.font = '14px Inter,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`3D özkaynak için en az 2 gün gerekli (${pts.length} gün).`, w / 2, h / 2);
+      return {};
+    }
+    const spyOk = pts[0].spy != null && pts.some(p => p.spy != null);
+    const shadowMap = new Map(shadowSeries.map(r => [String(r?.day || ''), num(r?.shadow_equity)]));
+    const baseEq = pts[0].eq, baseSpy = spyOk ? pts[0].spy : null;
+    const baseSh = shadowMap.get(String(pts[0].day || '')) ?? null;
+    const rows = pts.map(p => {
+      const sh = shadowMap.get(String(p.day || ''));
+      return {
+        day: p.day, eqRaw: p.eq,
+        eqPct: (p.eq / baseEq - 1) * 100,
+        spyPct: spyOk && p.spy != null ? (p.spy / baseSpy - 1) * 100 : null,
+        shRaw: sh ?? null,
+        shPct: sh != null && baseSh ? (sh / baseSh - 1) * 100 : null,
+      };
+    });
+    const allPcts = rows.flatMap(r => [r.eqPct, r.spyPct, r.shPct]).filter(v => v != null && Number.isFinite(v));
+    const minP = Math.min(-1, ...allPcts), maxP = Math.max(1, ...allPcts);
+    const span = Math.max(1.5, maxP - minP);
+    const yOf = pct => ((pct - minP) / span) * 1.25 + 0.1;
+    const xOf = i => -1.45 + (i / (rows.length - 1)) * 2.9;
+
+    draw3DFloor(ctx, proj, -1.55, 1.55, -0.75, 0.75, 5);
+
+    const ribbons = [
+      { key: 'shPct', z: 0.45, fill: 'rgba(255,143,163,0.22)', stroke: '#ff8fa3', label: 'Midas Gölge' },
+      { key: 'spyPct', z: 0.02, fill: 'rgba(180,140,255,0.22)', stroke: '#b48cff', label: 'SPY' },
+      { key: 'eqPct', z: -0.42, fill: 'rgba(155,232,200,0.28)', stroke: '#9be8c8', label: 'Özkaynak' },
+    ];
+    for (const rb of ribbons) {
+      const valid = rows.map((r, i) => r[rb.key] == null ? null : { i, x: xOf(i), y: yOf(r[rb.key]), pTop: proj(xOf(i), yOf(r[rb.key]), rb.z), pBot: proj(xOf(i), 0, rb.z) }).filter(Boolean);
+      if (valid.length < 2) continue;
+      // Translucent extruded ribbon wall
+      ctx.beginPath();
+      ctx.moveTo(valid[0].pBot.sx, valid[0].pBot.sy);
+      for (const v of valid) ctx.lineTo(v.pTop.sx, v.pTop.sy);
+      for (let i = valid.length - 1; i >= 0; i--) ctx.lineTo(valid[i].pBot.sx, valid[i].pBot.sy);
+      ctx.closePath();
+      ctx.fillStyle = rb.fill;
+      ctx.fill();
+      // Top glowing ridge
+      ctx.beginPath();
+      ctx.moveTo(valid[0].pTop.sx, valid[0].pTop.sy);
+      for (let i = 1; i < valid.length; i++) ctx.lineTo(valid[i].pTop.sx, valid[i].pTop.sy);
+      ctx.strokeStyle = rb.stroke;
+      ctx.lineWidth = rb.key === 'eqPct' ? 2.6 : 1.8;
+      ctx.stroke();
+      for (const v of valid) {
+        ctx.beginPath(); ctx.arc(v.pTop.sx, v.pTop.sy, rb.key === 'eqPct' ? 3.5 : 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = rb.stroke; ctx.fill();
+      }
+    }
+
+    // Hover crosshair across days
+    let hit = null, bestDx = 48, bestIdx = -1;
+    rows.forEach((r, i) => {
+      const p = proj(xOf(i), yOf(r.eqPct), -0.42);
+      const dx = Math.abs(mx - p.sx);
+      if (mx > 0 && dx < bestDx) { bestDx = dx; bestIdx = i; }
+    });
+    if (bestIdx >= 0) {
+      const r = rows[bestIdx];
+      const pTop = proj(xOf(bestIdx), yOf(r.eqPct), -0.42);
+      const pBot = proj(xOf(bestIdx), 0, -0.42);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pBot.sx, pBot.sy); ctx.lineTo(pTop.sx, pTop.sy); ctx.stroke();
+      ctx.beginPath(); ctx.arc(pTop.sx, pTop.sy, 6, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+      hit = {
+        html: `<b>${esc(dt(r.day))}</b><br>Özkaynak: <b class="pos">${money(r.eqRaw)} (${r.eqPct >= 0 ? '+' : ''}${nf(r.eqPct, 2)}%)</b>${r.spyPct != null ? `<br>SPY: <b>${r.spyPct >= 0 ? '+' : ''}${nf(r.spyPct, 2)}%</b>` : ''}${r.shRaw != null ? `<br>Midas Gölge: <b class="neg">${money(r.shRaw)}</b>` : ''}`,
+      };
+    }
+    // Date anchors
+    const pFirst = proj(-1.45, 0, -0.78), pLast = proj(1.45, 0, -0.78);
+    ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.8)';
+    ctx.textAlign = 'left'; ctx.fillText(dt(rows[0].day), Math.max(10, pFirst.sx), Math.min(h - 26, pFirst.sy + 14));
+    ctx.textAlign = 'right'; ctx.fillText(dt(rows[rows.length - 1].day), Math.min(w - 10, pLast.sx), Math.min(h - 26, pLast.sy + 14));
+    return { hit };
+  });
+}
+
+function usReportsAccordion(reports) {
+  const r = obj(reports), keys = Object.keys(r);
+  if (!keys.length) return `<p class="note">${US_EMPTY}</p>`;
+  const order = Object.keys(US_REPORT_NAMES);
+  keys.sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)));
+  const allOpen = keys.every(k => usOpenReports.has(k));
+  const items = keys.map(k => {
+    const title = US_REPORT_NAMES[k] || k;
+    const meta = usReportMeta(r[k]);
+    const isOpen = usOpenReports.has(k);
+    return `<details class="us-acc" data-rep="${esc(k)}"${isOpen ? ' open' : ''}>
+      <summary><span>${esc(title)}</span><span class="us-acc-meta">${esc(meta)}</span></summary>
+      <div class="us-acc-body">${usReportValue(r[k])}</div>
+    </details>`;
+  }).join('');
+  return `<div class="us-rep-bar">
+      <input class="us-rep-search" id="usRepSearch" type="search" placeholder="Raporlarda filtrele (ör. VIX, Kalkan, CFTC)…" aria-label="Raporlarda filtrele">
+      <button type="button" id="usRepToggleAll" aria-expanded="${allOpen ? 'true' : 'false'}">${allOpen ? 'Tümünü Kapat' : 'Tümünü Aç'}</button>
+    </div>
+    <div class="us-acc-list" id="usAccList">${items}</div>`;
+}
+
+function renderUS(u, force) {
+  u = obj(u); LAST_US = u;
+  const sig = JSON.stringify(u);
+  if (!force && sig === LAST_US_SIG && $('usBody')?.querySelector('.us-shell')) {
+    if (activeTab === 'abd' && usSubTab === 'kokpit' && !us3dStops.length) mountAllUs3D(u);
+    return;
+  }
+  LAST_US_SIG = sig;
+  const acct = obj(u.account), midas = obj(u.midas), equity = arr(u.equity);
+  if (!Object.keys(acct).length && !equity.length) { stopUs3D(); $('usBody').innerHTML = emptyCard(US_EMPTY); return; }
+
   const cap = num(acct.capital) ?? 1000;
-  const last = equity.length ? num(equity[equity.length - 1]?.equity) : null;
+  const lastRow = equity.length ? equity[equity.length - 1] : null;
+  const last = lastRow ? num(lastRow.equity) : null;
+  const cash = lastRow ? num(lastRow.cash) : null;
   const ret = last != null && cap ? (last / cap - 1) * 100 : null;
-  const head = `<div class="card"><div class="ushead"><div>
-      <div class="mute" style="font-size:14px">Merhaba <b style="color:var(--ink)">${esc(acct.username || '')}</b>${acct.is_admin ? ' (yönetici)' : ''} · başlangıç ${acct.started_at ? dt(acct.started_at) : '—'}</div>
-      <div class="usfigs">
-        <div>Sanal sermaye<span class="big num">${money(cap)}</span></div>
-        <div>Son özkaynak<span class="big num">${last == null ? '—' : money(last)}</span></div>
-        <div>Başlangıçtan beri<span class="big num ${ret == null ? '' : ret >= 0 ? 'pos' : 'neg'}">${ret == null ? '—' : (ret >= 0 ? '+' : '−') + nf(Math.abs(ret), 1) + '%'}</span></div>
-      </div></div></div>
-    <form class="usform" id="usCapForm"><label>Sanal sermayeyi değiştir ($)</label>
-      <input id="usCap" type="number" min="100" max="100000" step="100" value="${Math.round(cap)}" required><button>Sermayeyi kaydet</button></form>
-    <p class="note" id="usCapMsg" style="margin:8px 0 0">Paper (sanal) hesap — gerçek para değil. Bot 1.000 $'lık sanal bütçeyle çalışır, rakamlar senin sermayene ölçeklenir.</p>
+  const kalkan = usExtractKalkan(u.reports);
+  const macro = usExtractMacro(u.reports);
+  const repCount = Object.keys(obj(u.reports)).length;
+  const posArr = arr(u.positions);
+  const totalPosVal = posArr.reduce((s, p) => s + (num(obj(p).market_value) ?? num(obj(p).amount) ?? 0), 0) + (cash ?? 0);
+
+  const hero = `<div class="card us-hero">
+    <div class="ushead">
+      <div>
+        <div class="mute" style="font-size:13.5px">Merhaba <b style="color:var(--ink)">${esc(acct.username || '')}</b>${acct.is_admin ? ' (yönetici)' : ''} · başlangıç ${acct.started_at ? dt(acct.started_at) : '—'} · sanal (paper) hesap</div>
+        <div class="us-badges">
+          <span class="us-pill gold">🛡️ Aktif Kalkan Sinyali: ${esc(kalkan.pick)}</span>
+          ${macro.vix ? `<span class="us-pill ${macro.reds >= 4 ? 'rose' : 'mint'}">🌡️ VIX ${esc(macro.vix)} · ${macro.reds}/${macro.totalFred} kırmızı</span>` : ''}
+          <span class="us-pill">📦 ${posArr.length} pozisyon · ${repCount} rapor</span>
+        </div>
+      </div>
+    </div>
+    <div class="usfigs">
+      <div>Sanal sermaye<span class="big num">${money(cap)}</span></div>
+      <div>Son özkaynak<span class="big num">${last == null ? '—' : money(last)}</span></div>
+      <div>Başlangıçtan beri<span class="big num ${ret == null ? '' : ret >= 0 ? 'pos' : 'neg'}">${ret == null ? '—' : (ret >= 0 ? '+' : '−') + nf(Math.abs(ret), 1) + '%'}</span></div>
+      <div>Nakit<span class="big num">${cash == null ? '—' : money(cash)}</span></div>
+    </div>
+    <form class="usform" id="usCapForm"><label for="usCap">Sanal sermaye ($)</label>
+      <input id="usCap" type="number" min="100" max="100000" step="100" value="${Math.round(cap)}" required>
+      <button type="submit">Kaydet</button>
+      <span class="note" id="usCapMsg" style="margin:0">Bot 1.000 $ baz alır, rakamlar senin sermayene ölçeklenir.</span>
+    </form>
   </div>`;
-  const chart = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Özkaynak</h3>${usChart(equity)}</div>`;
-  const pos = arr(u.positions).map(p => { const o = obj(p); return {
-    symbol: esc(o.symbol || '—'), qty: num(o.qty) == null ? '—' : nf(o.qty, 4),
-    price: num(o.price) == null ? '—' : money(o.price), amount: num(o.amount) == null ? '—' : money(o.amount),
-    mv: num(o.market_value) == null ? (num(o.notional) == null ? '—' : money(o.notional)) : money(o.market_value),
-    reason: esc(String(o.reason || '').slice(0, 70)) }; });
-  const positions = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Elimizdeki hisseler</h3>
-    ${usTable([{ key: 'symbol', label: 'Hisse' }, { key: 'qty', label: 'Adet', num: true }, { key: 'price', label: 'Fiyat', num: true }, { key: 'amount', label: 'Tutar', num: true }, { key: 'mv', label: 'Değer', num: true }, { key: 'reason', label: 'Gerekçe' }], pos, US_EMPTY)}</div>`;
+
+  const subtabs = `<div class="us-subtabs" id="usSubTabs" role="tablist" aria-label="ABD Botu görünümleri">
+    <button type="button" class="us-subtab" role="tab" data-sub="kokpit" aria-selected="${usSubTab === 'kokpit'}">⚡ Kokpit &amp; 3D</button>
+    <button type="button" class="us-subtab" role="tab" data-sub="islemler" aria-selected="${usSubTab === 'islemler'}">📋 Emirler &amp; Midas (${arr(u.orders).length})</button>
+    <button type="button" class="us-subtab" role="tab" data-sub="analizler" aria-selected="${usSubTab === 'analizler'}">🔬 Analizler (${repCount})</button>
+  </div>`;
+
+  const allocRows = posArr.map(p => {
+    const o = obj(p);
+    const val = num(o.market_value) ?? num(o.amount) ?? 0;
+    const share = totalPosVal > 0 ? (val / totalPosVal) * 100 : 0;
+    return `<div class="us-alloc-row">
+      <div class="us-alloc-top"><span><b>${esc(o.symbol || '—')}</b> <span class="mute">· ${num(o.qty) == null ? '—' : nf(o.qty, 2)} adet @ ${num(o.price) == null ? '—' : money(o.price)}</span></span><span class="num"><b>${money(val)}</b> <span class="mute">(%${nf(share, 1)})</span></span></div>
+      <div class="us-alloc-bar"><i style="width:${Math.min(100, share).toFixed(1)}%"></i></div>
+    </div>`;
+  }).join('') || `<p class="note">${US_EMPTY}</p>`;
+
+  const kalkanCards = kalkan.rows.map(r => `<div class="us-kcell${r.etf === kalkan.pick ? ' pick' : ''}">
+    <small>${esc(r.etf)}${r.etf === kalkan.pick ? ' ★' : ''}</small>
+    <b class="${(r.score ?? 0) >= 0 ? 'pos' : 'neg'}">${r.score == null ? '—' : (r.score >= 0 ? '+' : '') + nf(r.score, 1) + '%'}</b>
+    <span>200g: ${r.above ? 'Üstünde' : 'Altında'} · ${r.close != null ? money(r.close) : '—'}</span>
+  </div>`).join('');
+
+  const kokpitPane = `<div class="us-pane" data-pane="kokpit"${usSubTab === 'kokpit' ? '' : ' hidden'}><div class="us-pane-in">
+    <div class="us-3d-grid">
+      <div class="card us-stage">
+        <div class="us-stage-top">
+          <h3>3D İnteraktif Sahne</h3>
+          <div class="us-modes" id="us3dModes">
+            <button type="button" class="us-mode" data-mode="kalkan" aria-pressed="${us3dMode === 'kalkan'}">🛡️ Kalkan ETF</button>
+            <button type="button" class="us-mode" data-mode="risk3d" aria-pressed="${us3dMode === 'risk3d'}">⚖️ Risk–Getiri</button>
+            <button type="button" class="us-mode" data-mode="donut" aria-pressed="${us3dMode === 'donut'}">🥧 Portföy</button>
+            <button type="button" class="us-mode" id="us3dOrbitBtn" aria-pressed="${us3dCam.main.auto}">↻ Döndür</button>
+          </div>
+        </div>
+        <div class="us-canvas-wrap" id="us3dMainWrap">
+          <canvas aria-label="3D etkileşimli ABD strateji ve portföy grafiği"></canvas>
+          <div class="us-3d-tip"></div>
+          <div class="us-3d-hint">Sürükle: 3D döndür · Üzerine gel: detay</div>
+        </div>
+      </div>
+      <div class="card us-stage">
+        <div class="us-stage-top">
+          <h3>3D Özkaynak Şeridi</h3>
+          <div class="uslegend" style="margin:0;font-size:12px">
+            <span><i style="background:var(--mint);width:10px"></i>Özkaynak</span>
+            <span><i style="background:#b48cff;width:10px"></i>SPY</span>
+            <span><i style="background:var(--rose);width:10px"></i>Midas Gölge</span>
+          </div>
+        </div>
+        <div class="us-canvas-wrap" id="us3dEqWrap">
+          <canvas aria-label="3D özkaynak, SPY ve Midas gölge grafiği"></canvas>
+          <div class="us-3d-tip"></div>
+          <div class="us-3d-hint">Sürükle: açı değiştir · Üzerine gel: günlük karşılaştırma</div>
+        </div>
+      </div>
+    </div>
+    <div class="us-2col">
+      <div class="card">
+        <h3 style="margin:0 0 6px;font:600 16px Inter,sans-serif">Elimizdeki Hisseler</h3>
+        <div class="us-alloc">${allocRows}</div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+          <h3 style="margin:0;font:600 16px Inter,sans-serif">ETF Kalkan Özeti</h3>
+          <button type="button" class="us-mode" id="usJumpReports">Tüm raporlar →</button>
+        </div>
+        <p class="note" style="margin:0 0 8px">${esc(kalkan.heading || 'Güncel aylık momentum & 200g SMA sinyali')}</p>
+        <div class="us-kalkan-mini">${kalkanCards || `<div class="mute">${US_EMPTY}</div>`}</div>
+      </div>
+    </div>
+  </div></div>`;
+
   const orders = arr(u.orders).slice(0, 50).map(o => { const r = obj(o); return {
     run_at: esc(dtime(r.run_at)), symbol: esc(r.symbol || '—'), side: r.side === 'buy' ? 'Al' : r.side === 'sell' ? 'Sat' : esc(String(r.side || '')),
     qty: num(r.qty) == null ? '—' : nf(r.qty, 4), notional: num(r.notional) == null ? '—' : money(r.notional), status: esc(r.status || '') }; });
-  const ordersCard = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Son emirler</h3>
-    ${usTable([{ key: 'run_at', label: 'Zaman' }, { key: 'symbol', label: 'Hisse' }, { key: 'side', label: 'İşlem' }, { key: 'qty', label: 'Adet', num: true }, { key: 'notional', label: 'Tutar', num: true }, { key: 'status', label: 'Durum' }], orders, US_EMPTY)}</div>`;
   const mitems = arr(midas.items).map(i => { const o = obj(i); return {
     action: esc(o.action || ''), symbol: esc(o.symbol || ''),
     amount: num(o.amount) == null ? '—' : money(o.amount), qty: num(o.qty) == null ? '—' : nf(o.qty, 4),
     reason: esc(String(o.reason || '').slice(0, 60)), fee: num(o.fee) == null ? '—' : money(o.fee) }; });
-  const midasCard = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Bu ayın Midas listesi</h3>
-    ${midas.month ? `<p class="note" style="margin:0 0 6px">Ay: ${esc(midas.month)}${midas.updated_at ? ' · güncelleme ' + dt(midas.updated_at) : ''}${num(midas.scale) ? ' · ölçek ×' + nf(midas.scale, 2) : ''}</p>` : ''}
-    ${usTable([{ key: 'action', label: 'İşlem' }, { key: 'symbol', label: 'Sembol' }, { key: 'amount', label: 'Tutar', num: true }, { key: 'qty', label: 'Adet', num: true }, { key: 'reason', label: 'Gerekçe' }, { key: 'fee', label: 'Ücret', num: true }], mitems, US_EMPTY)}
-    ${midas.markdown ? `<details class="usmd" style="margin-top:8px"><summary>Tam liste (kanonik metin)</summary><pre>${esc(midas.markdown)}</pre></details>` : ''}</div>`;
-  const analyses = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Analizler</h3>${usReports(u.reports)}</div>`;
-  const users = acct.is_admin && arr(u.users).length ? `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font:600 17px Inter,sans-serif">Kullanıcılar (yönetici)</h3>
+  const adminUsers = acct.is_admin && arr(u.users).length ? `<div class="card"><h3 style="margin:0 0 8px;font:600 16px Inter,sans-serif">Kullanıcılar (yönetici)</h3>
     ${usTable([{ key: 'username', label: 'Kullanıcı' }, { key: 'capital', label: 'Sermaye', num: true }, { key: 'latest_equity', label: 'Son özkaynak', num: true }],
       arr(u.users).map(x => { const o = obj(x); return { username: esc(o.username || '—'), capital: num(o.capital) == null ? '—' : money(o.capital), latest_equity: num(o.latest_equity) == null ? '—' : money(o.latest_equity) }; }))}</div>` : '';
-  $('usBody').innerHTML = head + chart + positions + ordersCard + midasCard + analyses + users;
+
+  const islemlerPane = `<div class="us-pane" data-pane="islemler"${usSubTab === 'islemler' ? '' : ' hidden'}><div class="us-pane-in">
+    <div class="us-2col">
+      <div class="card"><h3 style="margin:0 0 8px;font:600 16px Inter,sans-serif">Bu Ayın Midas Listesi</h3>
+        ${midas.month ? `<p class="note" style="margin:0 0 8px">Ay: ${esc(midas.month)}${midas.updated_at ? ' · güncelleme ' + dt(midas.updated_at) : ''}${num(midas.scale) ? ' · ölçek ×' + nf(midas.scale, 2) : ''}</p>` : ''}
+        ${usTable([{ key: 'action', label: 'İşlem' }, { key: 'symbol', label: 'Sembol' }, { key: 'amount', label: 'Tutar', num: true }, { key: 'qty', label: 'Adet', num: true }, { key: 'reason', label: 'Gerekçe' }, { key: 'fee', label: 'Ücret', num: true }], mitems, US_EMPTY)}
+        ${midas.markdown ? `<details class="usmd" style="margin-top:8px"><summary>Tam liste (kanonik metin)</summary><pre>${esc(midas.markdown)}</pre></details>` : ''}
+      </div>
+      <div class="card"><h3 style="margin:0 0 8px;font:600 16px Inter,sans-serif">Son Emirler</h3>
+        ${usTable([{ key: 'run_at', label: 'Zaman' }, { key: 'symbol', label: 'Hisse' }, { key: 'side', label: 'İşlem' }, { key: 'qty', label: 'Adet', num: true }, { key: 'notional', label: 'Tutar', num: true }, { key: 'status', label: 'Durum' }], orders, US_EMPTY)}
+      </div>
+    </div>
+    ${adminUsers}
+  </div></div>`;
+
+  const analizPane = `<div class="us-pane" data-pane="analizler"${usSubTab === 'analizler' ? '' : ' hidden'}><div class="us-pane-in">
+    <div class="card">
+      <h3 style="margin:0 0 8px;font:600 16px Inter,sans-serif">Analizler ve Araştırma Raporları</h3>
+      <p class="note" style="margin:0 0 10px">Sayfayı uzatmamak için yalnızca ana rapor açık gelir; diğerlerine başlığından tıklayıp açabilirsin.</p>
+      ${usReportsAccordion(u.reports)}
+    </div>
+  </div></div>`;
+
+  $('usBody').innerHTML = `<div class="us-shell">${hero}${subtabs}${kokpitPane}${islemlerPane}${analizPane}</div>`;
+
+  // Wire subtabs
+  const switchUsSub = next => {
+    usSubTab = next;
+    $('usSubTabs').querySelectorAll('[data-sub]').forEach(b => b.setAttribute('aria-selected', b.dataset.sub === next ? 'true' : 'false'));
+    $('usBody').querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== next; });
+    if (next === 'kokpit') requestAnimationFrame(() => mountAllUs3D(u));
+    else stopUs3D();
+  };
+  $('usSubTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-sub]');
+    if (b) switchUsSub(b.dataset.sub);
+  });
+  const jumpBtn = $('usJumpReports');
+  if (jumpBtn) jumpBtn.addEventListener('click', () => switchUsSub('analizler'));
+
+  // Wire 3D mode & orbit toggle
+  const modes = $('us3dModes');
+  if (modes) modes.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'us3dOrbitBtn') {
+      us3dCam.main.auto = !us3dCam.main.auto;
+      b.setAttribute('aria-pressed', us3dCam.main.auto ? 'true' : 'false');
+      mountAllUs3D(u);
+      return;
+    }
+    if (b.dataset.mode) {
+      us3dMode = b.dataset.mode;
+      modes.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === us3dMode ? 'true' : 'false'));
+      mountAllUs3D(u);
+    }
+  });
+
+  // Wire accordion state tracking, search filter & expand/collapse all
+  const accList = $('usAccList');
+  const toggleAllBtn = $('usRepToggleAll');
+  const syncToggleAll = () => {
+    if (!accList || !toggleAllBtn) return;
+    const vis = [...accList.querySelectorAll('details.us-acc')].filter(d => !d.hidden);
+    const allOpen = vis.length > 0 && vis.every(d => d.open);
+    toggleAllBtn.setAttribute('aria-expanded', allOpen ? 'true' : 'false');
+    toggleAllBtn.textContent = allOpen ? 'Tümünü Kapat' : 'Tümünü Aç';
+  };
+  if (accList) {
+    accList.addEventListener('toggle', e => {
+      const d = e.target;
+      if (!(d instanceof HTMLDetailsElement)) return;
+      const k = d.dataset.rep;
+      if (k) { if (d.open) usOpenReports.add(k); else usOpenReports.delete(k); }
+      syncToggleAll();
+    }, true);
+  }
+  if (toggleAllBtn && accList) {
+    toggleAllBtn.addEventListener('click', () => {
+      const expand = toggleAllBtn.getAttribute('aria-expanded') !== 'true';
+      for (const d of accList.querySelectorAll('details.us-acc')) {
+        if (d.hidden) continue;
+        d.open = expand;
+        if (d.dataset.rep) { if (expand) usOpenReports.add(d.dataset.rep); else usOpenReports.delete(d.dataset.rep); }
+      }
+      syncToggleAll();
+    });
+  }
+  const repSearch = $('usRepSearch');
+  if (repSearch && accList) {
+    repSearch.addEventListener('input', () => {
+      const q = repSearch.value.trim().toLowerCase();
+      for (const d of accList.querySelectorAll('details.us-acc')) {
+        const hay = (d.textContent || '').toLowerCase();
+        d.hidden = !!q && !hay.includes(q);
+      }
+      syncToggleAll();
+    });
+  }
+
+  // Wire capital save form
   $('usCapForm').addEventListener('submit', async e => {
     e.preventDefault(); $('usCapMsg').textContent = 'Kaydediliyor…';
     const { error } = await sb.rpc('us_set_capital', { p_token: token, p_capital: Number($('usCap').value) });
     $('usCapMsg').textContent = error ? 'Olmadı: ' + error.message
       : 'Sermaye kaydedildi. Rakamlar yeni sermayene göre ölçeklenir.';
-    if (!error) loadUS();
+    if (!error) { LAST_US_SIG = ''; loadUS(); }
   });
+
+  if (activeTab === 'abd' && usSubTab === 'kokpit') requestAnimationFrame(() => mountAllUs3D(u));
 }
 
 async function loadUS() {
@@ -863,6 +1637,7 @@ function selectTab(id, opts) {
     try { history.replaceState(null, '', '#' + usable); } catch (e) { location.hash = usable; }
   }
   if (usable === 'abd' && LAST_US) { try { renderUS(LAST_US); } catch (e) {} }
+  else { stopUs3D(); }
   if (usable === 'ozet' || usable === 'kripto') requestAnimationFrame(() => renderCharts(usable));
 }
 function setAdminTab(show) {
@@ -915,7 +1690,10 @@ initTabs();
   let rzTimer = null;
   window.addEventListener('resize', () => {
     clearTimeout(rzTimer);
-    rzTimer = setTimeout(() => { if (activeTab) renderCharts(activeTab); }, 150);
+    rzTimer = setTimeout(() => {
+      if (activeTab === 'abd' && LAST_US && usSubTab === 'kokpit') mountAllUs3D(LAST_US);
+      else if (activeTab) renderCharts(activeTab);
+    }, 150);
   });
 }
 let macroAt = 0;
