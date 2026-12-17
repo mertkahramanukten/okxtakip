@@ -909,13 +909,40 @@ function fgTr(v) {
   if (v <= 80) return ['Açgözlülük', 'pos'];
   return ['Aşırı Açgözlülük', 'pos'];
 }
+function hurstVr(prices) {
+  const n = prices.length, lags = [2, 4, 8, 16];
+  if (n <= 18) return NaN;
+  const lp = prices.map(p => Math.log(p));
+  if (lp.some(x => !Number.isFinite(x))) return NaN;
+  const r1 = [];
+  for (let i = 1; i < n; i++) r1.push(lp[i] - lp[i - 1]);
+  const mu = r1.reduce((a, b) => a + b, 0) / r1.length;
+  const s1 = r1.reduce((a, r) => a + (r - mu) ** 2, 0) / (n - 2);
+  if (!(s1 > 0)) return NaN;
+  const xs = [0], ys = [0];
+  for (const k of lags) {
+    if (k >= n - 1) continue;
+    const m = k * (n - k) * (1 - k / (n - 1));
+    if (!(m > 0)) continue;
+    let ss = 0;
+    for (let i = k; i < n; i++) { const d = (lp[i] - lp[i - k]) - k * mu; ss += d * d; }
+    const vr = (ss / m) / s1;
+    if (vr > 0) { xs.push(Math.log(k)); ys.push(Math.log(vr)); }
+  }
+  if (xs.length < 2) return NaN;
+  const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
+  let num = 0, den = 0;
+  for (let i = 0; i < xs.length; i++) { num += (xs[i] - mx) * (ys[i] - my); den += (xs[i] - mx) ** 2; }
+  if (!(den > 0)) return NaN;
+  return Math.max(0, Math.min(1, 0.5 + (num / den) / 2));
+}
 async function loadMacro() {
   const box = $('macroGrid');
   if (!box || Date.now() - macroAt < 600_000) return;
   macroAt = Date.now();
   const safeJson = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
   const [cRes, fgRes, frRes] = await Promise.all([
-    safeJson('https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar=1Dutc&limit=55'),
+    safeJson('https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar=1Dutc&limit=95'),
     safeJson('https://api.alternative.me/fng/?limit=1'),
     safeJson('https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP'),
   ]);
@@ -936,6 +963,15 @@ async function loadMacro() {
     const vol = Math.sqrt(rets.reduce((a, r) => a + (r - mean) ** 2, 0) / Math.max(rets.length - 1, 1) * 365) * 100;
     const calm = vol < 55;
     cells.push(`<div class="mcell"><small>BTC 20g oynaklık</small><b class="${calm ? 'pos' : 'neg'}">%${nf(vol, 0)} yıllık</b><span>${calm ? 'Sakin — normal boyut' : 'Sert — boyut küçülür'}</span></div>`);
+    if (rows.length >= 90) {
+      const h = hurstVr(rows.slice(-90));
+      if (Number.isFinite(h)) {
+        const cls = h >= 0.55 ? 'pos' : h <= 0.45 ? 'neg' : '';
+        const lbl = h >= 0.55 ? 'Trend güçlü' : h <= 0.45 ? 'Yatay / Testere' : 'Nötr';
+        const sub = h >= 0.55 ? 'Yönlü hareket — trend botları sever' : h <= 0.45 ? 'Kırılımlar zorlanır — sabır dönemi' : 'Karışık piyasa — normal seyir';
+        cells.push(`<div class="mcell"><small>Trend kalitesi (Hurst 90g)</small><b class="${cls}">${lbl} · ${nf(h, 2)}</b><span>${sub}</span></div>`);
+      }
+    }
   }
   const fgRow = fgRes && Array.isArray(fgRes.data) && fgRes.data[0];
   if (fgRow && Number.isFinite(+fgRow.value)) {
