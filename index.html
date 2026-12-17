@@ -141,6 +141,7 @@ body.out .tabbar,body.out .tabpanel{display:none}
     <button class="tab" role="tab" id="tab-kripto" aria-controls="panel-kripto" aria-selected="false" tabindex="-1">Kripto</button>
     <button class="tab" role="tab" id="tab-islemler" aria-controls="panel-islemler" aria-selected="false" tabindex="-1">İşlemler</button>
     <button class="tab" role="tab" id="tab-abd" aria-controls="panel-abd" aria-selected="false" tabindex="-1">ABD Botu</button>
+    <button class="tab" role="tab" id="tab-takip" aria-controls="panel-takip" aria-selected="false" tabindex="-1">📈 Takip</button>
     <button class="tab" role="tab" id="tab-bilgi" aria-controls="panel-bilgi" aria-selected="false" tabindex="-1">Bilgi</button>
     <button class="tab" role="tab" id="tab-yonetim" aria-controls="panel-yonetim" aria-selected="false" tabindex="-1" hidden>Yönetim</button>
   </div>
@@ -317,6 +318,106 @@ details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;co
 </style>
 <section class="band wide" id="usSec"><h2>ABD Botu</h2>
   <div id="usBody"><div class="card mute">Yükleniyor…</div></div>
+</section>
+</div>
+
+<div class="tabpanel" id="panel-takip" role="tabpanel" aria-labelledby="tab-takip" hidden>
+<style>
+.tk-shell{display:grid;gap:14px}
+.tk-search-card{position:relative;background:linear-gradient(135deg,rgba(155,232,200,.06),rgba(180,140,255,.07) 55%,rgba(255,143,163,.05));border:1px solid rgba(255,255,255,.15)}
+.tk-srow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tk-sbox{position:relative;flex:1 1 260px}
+.tk-sbox input{width:100%;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ink);font:15px Inter,sans-serif}
+.tk-sbox input:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+.tk-drop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:25;background:#201228;border:1px solid rgba(155,232,200,.35);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.6);overflow:hidden;display:none}
+.tk-drop.on{display:block}
+.tk-drop button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:10px 14px;border:0;border-top:1px solid rgba(255,255,255,.07);border-radius:0;background:transparent;color:var(--ink);font:500 14px Inter,sans-serif;min-height:42px;cursor:pointer}
+.tk-drop button:first-child{border-top:0}
+.tk-drop button:hover,.tk-drop button:focus-visible{background:rgba(155,232,200,.12)}
+.tk-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tk-chip{min-height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mute);font:600 12.5px Inter,sans-serif;cursor:pointer}
+.tk-chip:hover,.tk-chip[aria-pressed="true"]{border-color:var(--mint);background:rgba(155,232,200,.14);color:var(--mint)}
+.tk-grid{display:grid;gap:14px;grid-template-columns:1fr;align-items:start}
+@media (min-width:980px){.tk-grid{grid-template-columns:1.25fr 1fr}}
+.tk-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px 16px;margin-bottom:10px}
+.tk-sym{font:500 clamp(24px,4vw,32px) "Inter Tight",Inter,sans-serif;line-height:1.1}
+.tk-price{font:300 clamp(26px,4.5vw,36px) "Inter Tight",Inter,sans-serif;line-height:1.05}
+.tk-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tk-cwrap{position:relative;width:100%;height:300px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 60%,rgba(143,122,168,.12),rgba(13,7,18,.72));cursor:crosshair;touch-action:none}
+.tk-cwrap.is3d{cursor:grab}
+.tk-cwrap.is3d:active{cursor:grabbing}
+.tk-cwrap canvas{display:block;width:100%;height:100%}
+.tk-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-top:12px}
+.tk-mcell{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.tk-mcell small{display:block;font-size:11.5px;color:var(--mute)}
+.tk-mcell b{display:block;font-size:14.5px;margin-top:2px}
+.tk-52{margin-top:10px}
+.tk-52-bar{position:relative;height:8px;border-radius:999px;margin:6px 0;background:linear-gradient(90deg,rgba(255,143,163,.4),rgba(180,140,255,.25) 50%,rgba(155,232,200,.5))}
+.tk-52-bar i{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.7)}
+.tk-52-lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.tk-addform{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.tk-addrow{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.tk-addrow label{font-size:12px;color:var(--mute);display:grid;gap:4px}
+.tk-addrow input{min-height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:14px Inter,sans-serif}
+.tk-addbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tk-addbtns button{min-height:38px;padding:0 14px;font-size:13.5px}
+.tk-psum{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:12px}
+.tk-pbox{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.tk-pbox small{display:block;font-size:11.5px;color:var(--mute)}
+.tk-pbox b{display:block;font-size:17px;margin-top:2px}
+.tk-list{display:grid;gap:8px;max-height:560px;overflow:auto;padding-right:2px}
+.tk-item{display:grid;grid-template-columns:1fr auto auto;gap:8px 12px;align-items:center;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer;transition:border-color .16s,background-color .16s}
+.tk-item:hover,.tk-item.active{border-color:rgba(155,232,200,.48);background:rgba(155,232,200,.07)}
+.tk-item-sym{font:600 15px Inter,sans-serif;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tk-item-sub{font-size:12px;color:var(--mute);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.tk-item-hold{font-size:12px;margin-top:4px;color:var(--mute)}
+.tk-item-px{text-align:right}
+.tk-item-px b{display:block;font-size:15px}
+.tk-item-px small{display:block;font-size:12.5px}
+.tk-del{min-height:30px;padding:0 9px;font-size:12px;border-radius:8px;border:1px solid rgba(255,143,163,.35);color:var(--rose);background:transparent}
+.tk-del:hover{background:rgba(255,143,163,.14)}
+.tk-donut-wrap{position:relative;width:100%;height:210px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 60%,rgba(143,122,168,.11),rgba(13,7,18,.65));margin-bottom:12px;cursor:grab;touch-action:none}
+.tk-donut-wrap canvas{display:block;width:100%;height:100%}
+</style>
+<section class="band wide" id="tkSec"><h2>Borsa &amp; Portföy Takip</h2>
+  <div class="tk-shell" id="tkShell">
+    <div class="card tk-search-card">
+      <div class="tk-srow">
+        <div class="tk-sbox">
+          <input id="tkSearch" type="search" autocomplete="off" placeholder="Hisse, ETF veya BIST ara… (ör. Apple, AMZN, NVDA, THYAO.IS)" aria-label="Hisse veya ETF ara">
+          <div class="tk-drop" id="tkDrop" role="listbox" aria-label="Arama sonuçları"></div>
+        </div>
+        <button type="button" id="tkRefreshBtn" style="min-height:44px;padding:0 16px;font-size:14px">↻ Yenile</button>
+      </div>
+      <div class="tk-chips" id="tkChips">
+        <button type="button" class="tk-chip" data-sym="AAPL">AAPL</button>
+        <button type="button" class="tk-chip" data-sym="AMZN">AMZN</button>
+        <button type="button" class="tk-chip" data-sym="NVDA">NVDA</button>
+        <button type="button" class="tk-chip" data-sym="MSFT">MSFT</button>
+        <button type="button" class="tk-chip" data-sym="GOOGL">GOOGL</button>
+        <button type="button" class="tk-chip" data-sym="TSLA">TSLA</button>
+        <button type="button" class="tk-chip" data-sym="SPY">SPY</button>
+        <button type="button" class="tk-chip" data-sym="QQQ">QQQ</button>
+        <button type="button" class="tk-chip" data-sym="GLD">GLD</button>
+        <button type="button" class="tk-chip" data-sym="THYAO.IS">THYAO.IS</button>
+      </div>
+    </div>
+
+    <div class="tk-grid">
+      <div class="card" id="tkInspector">
+        <div class="mute">Hisse seçin veya yukarıdan arayın…</div>
+      </div>
+      <div class="card" id="tkWatchCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+          <h3 style="margin:0;font:600 16px Inter,sans-serif">Portföyüm &amp; İzleme Listem</h3>
+          <span class="mute" id="tkCount" style="font-size:12.5px">Yükleniyor…</span>
+        </div>
+        <div id="tkPortfolioSum"></div>
+        <div id="tkDonutSlot"></div>
+        <div class="tk-list" id="tkList"><div class="mute">Liste yükleniyor…</div></div>
+      </div>
+    </div>
+  </div>
 </section>
 </div>
 
@@ -1592,6 +1693,622 @@ async function loadUS() {
   try { renderUS(data); } catch (e) { $('usBody').innerHTML = emptyCard('ABD Botu verisi geldi ama gösterilemedi: ' + (e && e.message)); }
 }
 
+// ---- Borsa & Portföy Takip (BM-043) ----------------------------------------
+const MARKET_URL = 'https://ctnvxllwkfqiypzowomy.supabase.co/functions/v1/market_quote';
+let tkItems = [];
+let tkQuotes = {};
+let tkLoaded = false;
+let tkSelected = 'AAPL';
+let tkRange = '1y';
+let tkMode3d = true;
+let tkChartData = null;
+let tkSearchTimer = null;
+let tkStops = [];
+const tkCam = { chart: { yaw: -0.32, pitch: 0.28 }, donut: { yaw: -0.5, pitch: 0.45, auto: true } };
+
+function stopTk3D() {
+  for (const fn of tkStops) { try { fn(); } catch (e) {} }
+  tkStops = [];
+}
+
+function fmtCcy(v, ccy) {
+  const n = num(v);
+  if (n == null) return '—';
+  const sym = ccy === 'TRY' ? '₺' : ccy === 'EUR' ? '€' : ccy === 'GBP' ? '£' : '$';
+  const dec = Math.abs(n) < 5 ? 3 : 2;
+  return `${nf(n, dec)} ${sym}`;
+}
+
+function tkSparkSvg(vals, isPos) {
+  const xs = arr(vals).map(Number).filter(Number.isFinite);
+  if (xs.length < 2) return '';
+  const lo = Math.min(...xs), hi = Math.max(...xs), span = hi - lo || 1;
+  const W = 68, H = 24;
+  const pts = xs.map((v, i) => `${(i / (xs.length - 1) * W).toFixed(1)},${(H - 2 - ((v - lo) / span) * (H - 4)).toFixed(1)}`).join(' ');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true" style="display:block"><polyline points="${pts}" fill="none" stroke="${isPos ? 'var(--mint)' : 'var(--rose)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+
+async function fetchMarket(params) {
+  const qs = new URLSearchParams(params).toString();
+  const r = await fetch(`${MARKET_URL}?${qs}`);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+
+async function loadWatchlist() {
+  if (!sb || !token) return;
+  const { data, error } = await sb.rpc('wl_list', { p_token: token });
+  if (error) {
+    $('tkList').innerHTML = `<p class="note">${esc(error.message)}</p>`;
+    return;
+  }
+  tkItems = arr(data);
+  tkLoaded = true;
+  if (tkItems.length && !tkChartData) tkSelected = tkItems[0].symbol;
+  renderTkList();
+  await refreshWatchQuotes();
+}
+
+async function refreshWatchQuotes() {
+  const syms = [...new Set(tkItems.map(x => x.symbol).filter(Boolean))];
+  if (!syms.length) { renderTkList(); return; }
+  try {
+    const res = await fetchMarket({ action: 'quotes', symbols: syms.join(',') });
+    tkQuotes = { ...tkQuotes, ...obj(res.quotes) };
+  } catch (e) {
+    // keep cached quotes if transient error
+  }
+  renderTkList();
+}
+
+function renderTkPortfolioDonut(holdings) {
+  const slot = $('tkDonutSlot');
+  if (!slot) return;
+  if (holdings.length < 2) { slot.innerHTML = ''; return; }
+  slot.innerHTML = `<div class="tk-donut-wrap" id="tkDonutWrap"><canvas aria-label="3D kişisel portföy dağılımı"></canvas><div class="us-3d-tip"></div><div class="us-3d-hint">3D Portföy Dağılımı · Sürükle</div></div>`;
+  const wrap = $('tkDonutWrap');
+  const canvas = wrap.querySelector('canvas');
+  const tip = wrap.querySelector('.us-3d-tip');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cam = tkCam.donut;
+  const total = holdings.reduce((s, h) => s + h.val, 0);
+  const ccy = holdings[0].ccy;
+  const pal = [
+    { top: '#9be8c8', side: '#3d9976' },
+    { top: '#b48cff', side: '#6546a8' },
+    { top: '#ff8fa3', side: '#a64459' },
+    { top: '#7bd4f8', side: '#2f7ca1' },
+    { top: '#f7d58b', side: '#ad8734' },
+    { top: '#8f7aa8', side: '#524166' },
+  ];
+  let dragging = false, lx = 0, ly = 0, mx = -999, my = -999, rafId = 0, alive = true, lastT = performance.now();
+
+  function draw(now) {
+    if (!alive) return;
+    const dtSec = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    if (cam.auto && !dragging && !reduced && mx < -100) cam.yaw += dtSec * 0.24;
+    const r = wrap.getBoundingClientRect();
+    const w = Math.max(220, Math.round(r.width)), h = Math.max(180, Math.round(r.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const scale = Math.min(w, h) * 0.34;
+    const proj = (x, y, z) => {
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+      const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+      const fov = 5.2, p = fov / Math.max(1.2, fov + z2);
+      return { sx: w * 0.5 + x1 * scale * p, sy: h * 0.54 - y2 * scale * p, depth: z2, p };
+    };
+    const R = 1.25, rIn = 0.62, thick = 0.34;
+    let a0 = 0, hit = null, bestD = 42;
+    const quads = [], labels = [];
+    holdings.forEach((sl, idx) => {
+      const frac = sl.val / total, a1 = a0 + frac * Math.PI * 2, aMid = (a0 + a1) / 2;
+      const col = pal[idx % pal.length];
+      const nSeg = Math.max(3, Math.round(frac * 56));
+      const pMid = proj(Math.cos(aMid) * ((R + rIn) / 2), thick, Math.sin(aMid) * ((R + rIn) / 2));
+      const d = Math.hypot(mx - pMid.sx, my - pMid.sy);
+      const pop = d < 36 ? 0.14 : 0;
+      const ox = Math.cos(aMid) * pop, oz = Math.sin(aMid) * pop;
+      if (d < bestD) { bestD = d; hit = { html: `<b>${esc(sl.symbol)}</b><br>Değer: <b>${fmtCcy(sl.val, ccy)}</b><br>Pay: <b class="pos">%${nf(frac * 100, 1)}</b>` }; }
+      for (let i = 0; i < nSeg; i++) {
+        const t0 = a0 + (a1 - a0) * (i / nSeg), t1 = a0 + (a1 - a0) * ((i + 1) / nSeg);
+        const c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+        const oB0 = proj(ox + c0 * R, 0, oz + s0 * R), oB1 = proj(ox + c1 * R, 0, oz + s1 * R);
+        const oT0 = proj(ox + c0 * R, thick, oz + s0 * R), oT1 = proj(ox + c1 * R, thick, oz + s1 * R);
+        const iT0 = proj(ox + c0 * rIn, thick, oz + s0 * rIn), iT1 = proj(ox + c1 * rIn, thick, oz + s1 * rIn);
+        quads.push({ pts: [oB0, oB1, oT1, oT0], col: col.side, depth: (oB0.depth + oB1.depth + oT0.depth + oT1.depth) / 4 });
+        quads.push({ pts: [iT0, iT1, oT1, oT0], col: col.top, depth: (iT0.depth + iT1.depth + oT0.depth + oT1.depth) / 4 - 0.02 });
+      }
+      const pL = proj(ox + Math.cos(aMid) * (R + 0.34), thick + 0.04, oz + Math.sin(aMid) * (R + 0.34));
+      labels.push({ text: `${sl.symbol} %${nf(frac * 100, 0)}`, x: pL.sx, y: pL.sy, col: col.top });
+      a0 = a1;
+    });
+    quads.sort((a, b) => b.depth - a.depth);
+    for (const q of quads) {
+      ctx.beginPath(); ctx.moveTo(q.pts[0].sx, q.pts[0].sy);
+      for (let i = 1; i < 4; i++) ctx.lineTo(q.pts[i].sx, q.pts[i].sy);
+      ctx.closePath(); ctx.fillStyle = q.col; ctx.fill();
+    }
+    ctx.font = '600 11.5px Inter,sans-serif'; ctx.textAlign = 'center';
+    for (const l of labels) { ctx.fillStyle = l.col; ctx.fillText(l.text, l.x, l.y); }
+    if (tip) {
+      if (hit) {
+        tip.innerHTML = hit.html; tip.classList.add('on');
+        tip.style.left = Math.min(w - 170, Math.max(8, mx + 12)) + 'px';
+        tip.style.top = Math.min(h - 68, Math.max(8, my - 16)) + 'px';
+      } else tip.classList.remove('on');
+    }
+    if (!reduced && !document.hidden && activeTab === 'takip' && (cam.auto || dragging)) {
+      rafId = requestAnimationFrame(draw);
+    } else rafId = 0;
+  }
+  const kick = () => { if (!alive || rafId) return; lastT = performance.now(); rafId = requestAnimationFrame(draw); };
+  const onDown = e => { dragging = true; lx = e.clientX; ly = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} kick(); };
+  const onMove = e => {
+    const r = wrap.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top;
+    if (dragging) { cam.yaw += (e.clientX - lx) * 0.009; cam.pitch = Math.max(-0.1, Math.min(1.15, cam.pitch + (e.clientY - ly) * 0.008)); lx = e.clientX; ly = e.clientY; }
+    kick();
+  };
+  const onUp = () => { dragging = false; kick(); };
+  const onLeave = () => { dragging = false; mx = -999; my = -999; kick(); };
+  canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp); canvas.addEventListener('pointerleave', onLeave);
+  kick();
+  tkStops.push(() => {
+    alive = false; if (rafId) cancelAnimationFrame(rafId);
+    canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointerleave', onLeave);
+  });
+}
+
+function renderTkList() {
+  const listEl = $('tkList'), sumEl = $('tkPortfolioSum'), cntEl = $('tkCount');
+  if (!listEl) return;
+  cntEl.textContent = `${tkItems.length} sembol`;
+  if (!tkItems.length) {
+    sumEl.innerHTML = '';
+    $('tkDonutSlot').innerHTML = '';
+    listEl.innerHTML = `<div class="note" style="margin:0">Henüz izlediğin bir hisse yok. Yukarıdan Apple, Amazon, NVDA veya BIST hissesi arayıp ekleyebilirsin.<div style="margin-top:10px"><button type="button" id="tkSeedBtn" style="min-height:38px;font-size:13.5px;padding:0 14px">+ Hızlı Başlat (AAPL, AMZN, NVDA)</button></div></div>`;
+    const sbBtn = $('tkSeedBtn');
+    if (sbBtn) sbBtn.addEventListener('click', async () => {
+      sbBtn.disabled = true; sbBtn.textContent = 'Ekleniyor…';
+      for (const [sym, nm] of [['AAPL', 'Apple Inc.'], ['AMZN', 'Amazon.com, Inc.'], ['NVDA', 'NVIDIA Corporation']]) {
+        await sb.rpc('wl_upsert', { p_token: token, p_symbol: sym, p_label: nm, p_qty: 0, p_avg_cost: 0, p_note: null });
+      }
+      await loadWatchlist();
+      inspectTicker('AAPL');
+    });
+    return;
+  }
+
+  // Group portfolio totals cleanly by currency (USD vs TRY etc.)
+  const byCcy = {};
+  const holdingsByCcy = {};
+  for (const it of tkItems) {
+    const q = obj(tkQuotes[it.symbol]);
+    const qty = num(it.qty) ?? 0, cost = num(it.avg_cost) ?? 0, price = num(q.price);
+    const ccy = String(q.currency || (it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
+    if (qty > 0 && price != null) {
+      const b = byCcy[ccy] || (byCcy[ccy] = { val: 0, cost: 0, dayPnl: 0 });
+      const val = qty * price;
+      b.val += val;
+      b.cost += qty * cost;
+      if (num(q.prevClose) != null) b.dayPnl += qty * (price - num(q.prevClose));
+      (holdingsByCcy[ccy] = holdingsByCcy[ccy] || []).push({ symbol: it.symbol, val, ccy });
+    }
+  }
+  const ccyKeys = Object.keys(byCcy);
+  if (ccyKeys.length) {
+    sumEl.innerHTML = ccyKeys.map(ccy => {
+      const b = byCcy[ccy];
+      const pnl = b.cost > 0 ? b.val - b.cost : null;
+      const pnlPct = b.cost > 0 ? (pnl / b.cost) * 100 : null;
+      return `<div class="tk-psum">
+        <div class="tk-pbox"><small>Portföy Değeri (${esc(ccy)})</small><b class="num">${fmtCcy(b.val, ccy)}</b></div>
+        <div class="tk-pbox"><small>Anlık Kâr / Zarar</small><b class="num ${pnl == null ? '' : pnl >= 0 ? 'pos' : 'neg'}">${pnl == null ? 'Maliyet yok' : (pnl >= 0 ? '+' : '−') + fmtCcy(Math.abs(pnl), ccy) + ' (' + (pnlPct >= 0 ? '+' : '−') + nf(Math.abs(pnlPct), 1) + '%)'}</b></div>
+        <div class="tk-pbox"><small>Bugün</small><b class="num ${b.dayPnl >= 0 ? 'pos' : 'neg'}">${(b.dayPnl >= 0 ? '+' : '−') + fmtCcy(Math.abs(b.dayPnl), ccy)}</b></div>
+      </div>`;
+    }).join('');
+    const primaryCcy = byCcy.USD ? 'USD' : ccyKeys[0];
+    renderTkPortfolioDonut(holdingsByCcy[primaryCcy] || []);
+  } else {
+    sumEl.innerHTML = `<p class="note" style="margin:0 0 10px">İzleme listesi modundasın. Kendi hisselerinin kâr/zararını görmek için bir hisseye tıklayıp <b>Adet</b> ve <b>Ort. Maliyet</b> gir.</p>`;
+    $('tkDonutSlot').innerHTML = '';
+  }
+
+  listEl.innerHTML = tkItems.map(it => {
+    const q = obj(tkQuotes[it.symbol]);
+    const price = num(q.price), chg = num(q.dayChgPct);
+    const ccy = String(q.currency || (it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
+    const qty = num(it.qty) ?? 0, cost = num(it.avg_cost) ?? 0;
+    const holdVal = qty > 0 && price != null ? qty * price : null;
+    const holdPnl = holdVal != null && cost > 0 ? holdVal - qty * cost : null;
+    const holdPct = holdPnl != null && cost > 0 ? (holdPnl / (qty * cost)) * 100 : null;
+    const trendDot = q.above200 === true ? '<span class="us-pill mint" style="padding:1px 7px;font-size:11px">200g ↑</span>'
+      : q.above200 === false ? '<span class="us-pill rose" style="padding:1px 7px;font-size:11px">200g ↓</span>' : '';
+    return `<div class="tk-item${it.symbol === tkSelected ? ' active' : ''}" data-sym="${esc(it.symbol)}">
+      <div>
+        <div class="tk-item-sym"><span>${esc(it.symbol)}</span>${trendDot}</div>
+        <div class="tk-item-sub">${esc(q.name || it.label || 'Yükleniyor…')}${it.note ? ' · ' + esc(it.note) : ''}</div>
+        ${qty > 0 ? `<div class="tk-item-hold num">${nf(qty, qty % 1 === 0 ? 0 : 2)} adet${holdVal != null ? ` · <b>${fmtCcy(holdVal, ccy)}</b>` : ''}${holdPnl != null ? ` · <span class="${holdPnl >= 0 ? 'pos' : 'neg'}">${holdPnl >= 0 ? '+' : '−'}${fmtCcy(Math.abs(holdPnl), ccy)} (${holdPct >= 0 ? '+' : '−'}${nf(Math.abs(holdPct), 1)}%)</span>` : ''}</div>` : ''}
+      </div>
+      <div>${tkSparkSvg(q.spark, (chg ?? 0) >= 0)}</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="tk-item-px num">
+          <b>${price == null ? '…' : fmtCcy(price, ccy)}</b>
+          <small class="${chg == null ? 'mute' : chg >= 0 ? 'pos' : 'neg'}">${chg == null ? '—' : (chg >= 0 ? '+' : '−') + nf(Math.abs(chg), 2) + '%'}</small>
+        </div>
+        <button type="button" class="tk-del" data-del="${esc(it.symbol)}" aria-label="${esc(it.symbol)} sil">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function mountTkChartCanvas(data) {
+  const wrap = $('tkChartWrap');
+  if (!wrap) return;
+  const canvas = wrap.querySelector('canvas');
+  const tip = wrap.querySelector('.us-3d-tip');
+  const ctx = canvas.getContext('2d');
+  const pts = arr(data.points);
+  if (pts.length < 2) return;
+  const ccy = data.currency || 'USD';
+  const vals = pts.flatMap(p => [p.close, p.sma50, p.sma200]).filter(v => v != null && Number.isFinite(v));
+  const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+  const isUp = pts[pts.length - 1].close >= pts[0].close;
+  const cam = tkCam.chart;
+  let dragging = false, lx = 0, ly = 0, mx = -999, my = -999, alive = true;
+
+  function draw() {
+    if (!alive) return;
+    const r = wrap.getBoundingClientRect();
+    const w = Math.max(260, Math.round(r.width)), h = Math.max(240, Math.round(r.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    let hitIdx = -1;
+    if (tkMode3d) {
+      const scale = Math.min(w, h) * 0.30;
+      const proj = (x, y, z) => {
+        const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+        const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+        const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+        const fov = 5.4, p = fov / Math.max(1.2, fov + z2);
+        return { sx: w * 0.5 + x1 * scale * p, sy: h * 0.58 - y2 * scale * p, depth: z2, p };
+      };
+      draw3DFloor(ctx, proj, -1.65, 1.65, -0.65, 0.65, 6);
+      const xOf = i => -1.55 + (i / (pts.length - 1)) * 3.1;
+      const yOf = v => ((v - lo) / span) * 1.25 + 0.1;
+
+      const drawRibbon = (key, z, fillCol, strokeCol, lw) => {
+        const vpts = pts.map((pt, i) => pt[key] == null ? null : { i, pTop: proj(xOf(i), yOf(pt[key]), z), pBot: proj(xOf(i), 0, z) }).filter(Boolean);
+        if (vpts.length < 2) return;
+        if (fillCol) {
+          ctx.beginPath();
+          ctx.moveTo(vpts[0].pBot.sx, vpts[0].pBot.sy);
+          for (const v of vpts) ctx.lineTo(v.pTop.sx, v.pTop.sy);
+          for (let i = vpts.length - 1; i >= 0; i--) ctx.lineTo(vpts[i].pBot.sx, vpts[i].pBot.sy);
+          ctx.closePath(); ctx.fillStyle = fillCol; ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.moveTo(vpts[0].pTop.sx, vpts[0].pTop.sy);
+        for (let i = 1; i < vpts.length; i++) ctx.lineTo(vpts[i].pTop.sx, vpts[i].pTop.sy);
+        ctx.strokeStyle = strokeCol; ctx.lineWidth = lw; ctx.stroke();
+      };
+
+      drawRibbon('sma200', 0.36, 'rgba(247,213,139,0.12)', '#f7d58b', 1.6);
+      drawRibbon('sma50', 0.08, 'rgba(180,140,255,0.14)', '#b48cff', 1.7);
+      drawRibbon('close', -0.28, isUp ? 'rgba(155,232,200,0.28)' : 'rgba(255,143,163,0.26)', isUp ? '#9be8c8' : '#ff8fa3', 2.4);
+
+      if (mx > 0) {
+        let bestDx = 36;
+        pts.forEach((pt, i) => {
+          const p = proj(xOf(i), yOf(pt.close), -0.28);
+          const dx = Math.abs(mx - p.sx);
+          if (dx < bestDx) { bestDx = dx; hitIdx = i; }
+        });
+        if (hitIdx >= 0) {
+          const pt = pts[hitIdx];
+          const pT = proj(xOf(hitIdx), yOf(pt.close), -0.28), pB = proj(xOf(hitIdx), 0, -0.28);
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(pB.sx, pB.sy); ctx.lineTo(pT.sx, pT.sy); ctx.stroke();
+          ctx.beginPath(); ctx.arc(pT.sx, pT.sy, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+        }
+      }
+      const p0 = proj(-1.55, 0, -0.68), p1 = proj(1.55, 0, -0.68);
+      ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.78)';
+      ctx.textAlign = 'left'; ctx.fillText(dt(pts[0].date), Math.max(10, p0.sx), Math.min(h - 24, p0.sy + 14));
+      ctx.textAlign = 'right'; ctx.fillText(dt(pts[pts.length - 1].date), Math.min(w - 10, p1.sx), Math.min(h - 24, p1.sy + 14));
+    } else {
+      // Crisp 2D Area + SMA50 + SMA200
+      const padL = 12, padR = 54, padT = 16, padB = 26;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      const xOf = i => padL + (i / (pts.length - 1)) * cw;
+      const yOf = v => padT + (1 - (v - lo) / span) * ch;
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.75)'; ctx.textAlign = 'left';
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (g / 4) * ch, val = hi - (g / 4) * span;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillText(nf(val, val < 10 ? 2 : 0), w - padR + 6, y + 4);
+      }
+      const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
+      grad.addColorStop(0, isUp ? 'rgba(155,232,200,0.32)' : 'rgba(255,143,163,0.30)');
+      grad.addColorStop(1, 'rgba(26,15,31,0.0)');
+      ctx.beginPath();
+      ctx.moveTo(xOf(0), h - padB);
+      pts.forEach((p, i) => ctx.lineTo(xOf(i), yOf(p.close)));
+      ctx.lineTo(xOf(pts.length - 1), h - padB); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+
+      const drawLine = (key, col, lw) => {
+        ctx.beginPath(); let started = false;
+        pts.forEach((p, i) => {
+          if (p[key] == null) return;
+          if (!started) { ctx.moveTo(xOf(i), yOf(p[key])); started = true; } else ctx.lineTo(xOf(i), yOf(p[key]));
+        });
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+      };
+      drawLine('sma200', '#f7d58b', 1.4);
+      drawLine('sma50', '#b48cff', 1.5);
+      drawLine('close', isUp ? '#9be8c8' : '#ff8fa3', 2.2);
+
+      if (mx >= padL && mx <= w - padR) {
+        hitIdx = Math.max(0, Math.min(pts.length - 1, Math.round(((mx - padL) / cw) * (pts.length - 1))));
+        const cx = xOf(hitIdx), cy = yOf(pts[hitIdx].close);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, h - padB); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+      }
+      ctx.textAlign = 'left'; ctx.fillText(dt(pts[0].date), padL, h - 7);
+      ctx.textAlign = 'right'; ctx.fillText(dt(pts[pts.length - 1].date), w - padR, h - 7);
+    }
+
+    if (tip) {
+      if (hitIdx >= 0) {
+        const pt = pts[hitIdx];
+        tip.innerHTML = `<b>${esc(dt(pt.date))}</b><br>Kapanış: <b class="${isUp ? 'pos' : 'neg'}">${fmtCcy(pt.close, ccy)}</b>${pt.sma50 != null ? `<br>SMA 50: <b>${fmtCcy(pt.sma50, ccy)}</b>` : ''}${pt.sma200 != null ? `<br>SMA 200: <b>${fmtCcy(pt.sma200, ccy)}</b>` : ''}`;
+        tip.classList.add('on');
+        tip.style.left = Math.min(w - 185, Math.max(10, mx + 14)) + 'px';
+        tip.style.top = Math.min(h - 82, Math.max(10, my - 18)) + 'px';
+      } else tip.classList.remove('on');
+    }
+  }
+
+  const onDown = e => { if (!tkMode3d) return; dragging = true; lx = e.clientX; ly = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} draw(); };
+  const onMove = e => {
+    const r = wrap.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top;
+    if (dragging && tkMode3d) {
+      cam.yaw += (e.clientX - lx) * 0.0085;
+      cam.pitch = Math.max(-0.2, Math.min(1.15, cam.pitch + (e.clientY - ly) * 0.0075));
+      lx = e.clientX; ly = e.clientY;
+    }
+    draw();
+  };
+  const onUp = () => { dragging = false; };
+  const onLeave = () => { dragging = false; mx = -999; my = -999; draw(); };
+  canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp); canvas.addEventListener('pointerleave', onLeave);
+  draw();
+  tkStops.push(() => {
+    alive = false;
+    canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointerleave', onLeave);
+  });
+}
+
+function renderTkInspector(d) {
+  const el = $('tkInspector');
+  if (!el) return;
+  const ccy = d.currency || 'USD';
+  const chg = num(d.dayChgPct);
+  const existing = tkItems.find(x => x.symbol === d.symbol);
+  const hi52 = num(d.high52), lo52 = num(d.low52), pxVal = num(d.price);
+  const pos52 = hi52 != null && lo52 != null && hi52 > lo52 && pxVal != null ? Math.max(0, Math.min(100, ((pxVal - lo52) / (hi52 - lo52)) * 100)) : null;
+
+  el.innerHTML = `<div class="tk-head">
+      <div>
+        <div class="tk-sym">${esc(d.symbol)} <span class="us-pill" style="font-size:11.5px;vertical-align:4px">${esc(d.exchange || ccy)}</span></div>
+        <div class="mute" style="font-size:14px;margin-top:2px">${esc(d.name || d.symbol)}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="tk-price num">${fmtCcy(pxVal, ccy)}</div>
+        <div class="num ${chg == null ? 'mute' : chg >= 0 ? 'pos' : 'neg'}" style="font-size:14.5px;font-weight:600">${chg == null ? '—' : (chg >= 0 ? '+' : '−') + nf(Math.abs(chg), 2) + '% bugün'}</div>
+      </div>
+    </div>
+    <div class="tk-controls">
+      <div class="us-modes" id="tkRanges">
+        ${[['1mo', '1A'], ['3mo', '3A'], ['6mo', '6A'], ['1y', '1Y'], ['5y', '5Y']].map(([r, l]) => `<button type="button" class="us-mode" data-range="${r}" aria-pressed="${tkRange === r}">${l}</button>`).join('')}
+      </div>
+      <div class="us-modes">
+        <button type="button" class="us-mode" id="tkDimToggle" aria-pressed="${tkMode3d}">${tkMode3d ? '🧊 3D Şerit' : '📉 2D Grafik'}</button>
+      </div>
+    </div>
+    <div class="uslegend" style="margin:0 0 6px;font-size:12px">
+      <span><i style="background:var(--mint);width:10px"></i>Fiyat</span>
+      <span><i style="background:#b48cff;width:10px"></i>SMA 50</span>
+      <span><i style="background:#f7d58b;width:10px"></i>SMA 200</span>
+    </div>
+    <div class="tk-cwrap${tkMode3d ? ' is3d' : ''}" id="tkChartWrap">
+      <canvas aria-label="${esc(d.symbol)} fiyat grafiği"></canvas>
+      <div class="us-3d-tip"></div>
+      <div class="us-3d-hint">${tkMode3d ? 'Sürükle: 3D döndür · Üzerine gel: tarih/fiyat' : 'Üzerine gel: tarih/fiyat'}</div>
+    </div>
+    ${pos52 != null ? `<div class="tk-52">
+      <div class="tk-52-lbl"><span>52H Dip: ${fmtCcy(lo52, ccy)}</span><span>52H Konum: %${nf(pos52, 0)}</span><span>52H Zirve: ${fmtCcy(hi52, ccy)}</span></div>
+      <div class="tk-52-bar"><i style="left:${pos52.toFixed(1)}%"></i></div>
+    </div>` : ''}
+    <div class="tk-metrics">
+      <div class="tk-mcell"><small>200g Trend</small><b class="${d.above200 === true ? 'pos' : d.above200 === false ? 'neg' : ''}">${d.above200 === true ? 'Üstünde ↑' : d.above200 === false ? 'Altında ↓' : '—'}</b></div>
+      <div class="tk-mcell"><small>SMA 200</small><b class="num">${d.sma200 != null ? fmtCcy(d.sma200, ccy) : '—'}</b></div>
+      <div class="tk-mcell"><small>1 Ay</small><b class="num ${(d.ret1m ?? 0) >= 0 ? 'pos' : 'neg'}">${d.ret1m == null ? '—' : (d.ret1m >= 0 ? '+' : '') + nf(d.ret1m, 1) + '%'}</b></div>
+      <div class="tk-mcell"><small>3 Ay</small><b class="num ${(d.ret3m ?? 0) >= 0 ? 'pos' : 'neg'}">${d.ret3m == null ? '—' : (d.ret3m >= 0 ? '+' : '') + nf(d.ret3m, 1) + '%'}</b></div>
+      <div class="tk-mcell"><small>6 Ay</small><b class="num ${(d.ret6m ?? 0) >= 0 ? 'pos' : 'neg'}">${d.ret6m == null ? '—' : (d.ret6m >= 0 ? '+' : '') + nf(d.ret6m, 1) + '%'}</b></div>
+      <div class="tk-mcell"><small>12 Ay</small><b class="num ${(d.ret12m ?? 0) >= 0 ? 'pos' : 'neg'}">${d.ret12m == null ? '—' : (d.ret12m >= 0 ? '+' : '') + nf(d.ret12m, 1) + '%'}</b></div>
+    </div>
+    <form class="tk-addform" id="tkSaveForm">
+      <div style="font:600 13.5px Inter,sans-serif">${existing ? 'Portföyümde / Takibimde kayıtlı — güncelle' : 'Takibime veya portföyüme ekle'}</div>
+      <div class="tk-addrow">
+        <label>Adet (izleme için 0)<input id="tkQty" type="number" min="0" max="100000000" step="any" value="${existing ? existing.qty : 0}"></label>
+        <label>Ort. Maliyet (${esc(ccy)})<input id="tkCost" type="number" min="0" max="10000000" step="any" value="${existing ? existing.avg_cost : 0}"></label>
+        <label>Kısa not (isteğe bağlı)<input id="tkNote" type="text" maxlength="120" placeholder="ör. Midas uzun vade" value="${esc(existing?.note || '')}"></label>
+      </div>
+      <div class="tk-addbtns">
+        <button type="submit">${existing ? 'Kaydı Güncelle' : '+ Listeme Ekle'}</button>
+        ${existing ? `<button type="button" class="stop" id="tkRemoveBtn">Listeden Çıkar</button>` : ''}
+        <span class="note" id="tkSaveMsg" style="margin:0"></span>
+      </div>
+    </form>`;
+
+  $('tkRanges').addEventListener('click', e => {
+    const b = e.target.closest('[data-range]');
+    if (!b) return;
+    tkRange = b.dataset.range;
+    inspectTicker(d.symbol);
+  });
+  $('tkDimToggle').addEventListener('click', () => {
+    tkMode3d = !tkMode3d;
+    renderTkInspector(d);
+  });
+  $('tkSaveForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('tkSaveMsg').textContent = 'Kaydediliyor…';
+    const qty = Number($('tkQty').value) || 0;
+    const cost = Number($('tkCost').value) || 0;
+    const note = $('tkNote').value.trim() || null;
+    const { data: wl, error } = await sb.rpc('wl_upsert', {
+      p_token: token, p_symbol: d.symbol, p_label: d.name || d.symbol, p_qty: qty, p_avg_cost: cost, p_note: note,
+    });
+    if (error) { $('tkSaveMsg').textContent = 'Olmadı: ' + error.message; return; }
+    tkItems = arr(wl);
+    tkQuotes[d.symbol] = d;
+    $('tkSaveMsg').textContent = 'Kaydedildi.';
+    renderTkList();
+    renderTkInspector(d);
+  });
+  const rmBtn = $('tkRemoveBtn');
+  if (rmBtn) rmBtn.addEventListener('click', async () => {
+    const { data: wl, error } = await sb.rpc('wl_delete', { p_token: token, p_symbol: d.symbol });
+    if (!error) { tkItems = arr(wl); renderTkList(); renderTkInspector(d); }
+  });
+
+  // Update chip active highlight
+  $('tkChips').querySelectorAll('[data-sym]').forEach(c => c.setAttribute('aria-pressed', c.dataset.sym === d.symbol ? 'true' : 'false'));
+  stopTk3D();
+  requestAnimationFrame(() => {
+    mountTkChartCanvas(d);
+    // Re-mount donut if present
+    const byCcy = {}, holdingsByCcy = {};
+    for (const it of tkItems) {
+      const q = obj(tkQuotes[it.symbol]); const qty = num(it.qty) ?? 0, p = num(q.price);
+      const cc = String(q.currency || (it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
+      if (qty > 0 && p != null) { byCcy[cc] = true; (holdingsByCcy[cc] = holdingsByCcy[cc] || []).push({ symbol: it.symbol, val: qty * p, ccy: cc }); }
+    }
+    const keys = Object.keys(byCcy);
+    if (keys.length) renderTkPortfolioDonut(holdingsByCcy[byCcy.USD ? 'USD' : keys[0]] || []);
+  });
+}
+
+async function inspectTicker(symbol) {
+  const sym = String(symbol || '').trim().toUpperCase();
+  if (!sym) return;
+  tkSelected = sym;
+  renderTkList();
+  $('tkInspector').innerHTML = `<div class="mute">${esc(sym)} verileri getiriliyor…</div>`;
+  try {
+    const data = await fetchMarket({ action: 'chart', symbol: sym, range: tkRange });
+    tkChartData = data;
+    tkQuotes[sym] = data;
+    renderTkInspector(data);
+    renderTkList();
+  } catch (e) {
+    $('tkInspector').innerHTML = `<div class="neg">${esc(sym)} alınamadı: ${esc(e && e.message)}</div>`;
+  }
+}
+
+async function ensureTakipLoaded() {
+  if (!tkLoaded) await loadWatchlist();
+  if (!tkChartData) await inspectTicker(tkSelected);
+  else renderTkInspector(tkChartData);
+}
+
+// Wire Takip search, chips, refresh, and list click handlers once
+{
+  const sIn = $('tkSearch'), drop = $('tkDrop');
+  if (sIn && drop) {
+    sIn.addEventListener('input', () => {
+      clearTimeout(tkSearchTimer);
+      const q = sIn.value.trim();
+      if (q.length < 1) { drop.classList.remove('on'); drop.innerHTML = ''; return; }
+      tkSearchTimer = setTimeout(async () => {
+        try {
+          const res = await fetchMarket({ action: 'search', q });
+          const qs = arr(res.quotes);
+          if (!qs.length) {
+            drop.innerHTML = `<button type="button" data-pick="${esc(q.toUpperCase())}"><span><b>${esc(q.toUpperCase())}</b> doğrudan getir</span><span class="mute">Sembol</span></button>`;
+          } else {
+            drop.innerHTML = qs.map(x => `<button type="button" data-pick="${esc(x.symbol)}"><span><b>${esc(x.symbol)}</b> <span class="mute">${esc(x.name)}</span></span><span class="mute" style="font-size:12px">${esc(x.exchange)} · ${esc(x.type)}</span></button>`).join('');
+          }
+          drop.classList.add('on');
+        } catch (e) { drop.classList.remove('on'); }
+      }, 280);
+    });
+    sIn.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const first = drop.querySelector('button[data-pick]');
+        const pick = first ? first.dataset.pick : sIn.value.trim().toUpperCase();
+        if (pick) { drop.classList.remove('on'); sIn.value = ''; inspectTicker(pick); }
+      } else if (e.key === 'Escape') {
+        drop.classList.remove('on');
+      }
+    });
+    drop.addEventListener('click', e => {
+      const b = e.target.closest('button[data-pick]');
+      if (!b) return;
+      drop.classList.remove('on'); sIn.value = '';
+      inspectTicker(b.dataset.pick);
+    });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.tk-sbox')) drop.classList.remove('on');
+    });
+  }
+  const chips = $('tkChips');
+  if (chips) chips.addEventListener('click', e => {
+    const b = e.target.closest('button[data-sym]');
+    if (b) inspectTicker(b.dataset.sym);
+  });
+  const refBtn = $('tkRefreshBtn');
+  if (refBtn) refBtn.addEventListener('click', async () => {
+    refBtn.disabled = true;
+    await Promise.all([refreshWatchQuotes(), inspectTicker(tkSelected)]);
+    refBtn.disabled = false;
+  });
+  const listEl = $('tkList');
+  if (listEl) listEl.addEventListener('click', async e => {
+    const del = e.target.closest('button[data-del]');
+    if (del) {
+      e.stopPropagation();
+      const sym = del.dataset.del;
+      const { data: wl, error } = await sb.rpc('wl_delete', { p_token: token, p_symbol: sym });
+      if (!error) { tkItems = arr(wl); renderTkList(); if (tkChartData && tkChartData.symbol === sym) renderTkInspector(tkChartData); }
+      return;
+    }
+    const row = e.target.closest('.tk-item[data-sym]');
+    if (row) inspectTicker(row.dataset.sym);
+  });
+}
+
 function banner(msg, raw) {
   $('banner').style.display = msg ? 'block' : 'none'; $('banner').textContent = msg || '';
   $('dbgBox').style.display = msg && raw ? 'block' : 'none'; $('dbg').textContent = raw ? String(raw).slice(0, 600) : '';
@@ -1603,7 +2320,7 @@ function onData(d) {
 const sb = window.supabase ? window.supabase.createClient('https://ctnvxllwkfqiypzowomy.supabase.co', 'sb_publishable_9-gWx-BOtvS65vFQS1Fupw_CWW9o7z_', { auth: { persistSession: false } }) : null;
 const store = t => { try { if (t === undefined) return localStorage.getItem('tb_token'); t ? localStorage.setItem('tb_token', t) : localStorage.removeItem('tb_token'); } catch (e) { return null; } };
 let token = store(), timer = null, reg = false;
-const TABS = ['ozet', 'kripto', 'islemler', 'abd', 'bilgi', 'yonetim'];
+const TABS = ['ozet', 'kripto', 'islemler', 'abd', 'takip', 'bilgi', 'yonetim'];
 const TAB_ALIAS = { adminSec: 'yonetim' };
 let activeTab = null, desiredTab = null;
 const tabEl = id => $('tab-' + id);
@@ -1638,6 +2355,8 @@ function selectTab(id, opts) {
   }
   if (usable === 'abd' && LAST_US) { try { renderUS(LAST_US); } catch (e) {} }
   else { stopUs3D(); }
+  if (usable === 'takip') { try { ensureTakipLoaded(); } catch (e) {} }
+  else { stopTk3D(); }
   if (usable === 'ozet' || usable === 'kripto') requestAnimationFrame(() => renderCharts(usable));
 }
 function setAdminTab(show) {
@@ -1692,6 +2411,7 @@ initTabs();
     clearTimeout(rzTimer);
     rzTimer = setTimeout(() => {
       if (activeTab === 'abd' && LAST_US && usSubTab === 'kokpit') mountAllUs3D(LAST_US);
+      else if (activeTab === 'takip' && tkChartData) renderTkInspector(tkChartData);
       else if (activeTab) renderCharts(activeTab);
     }, 150);
   });
@@ -1845,7 +2565,7 @@ $('pwForm').addEventListener('submit', async e => { e.preventDefault();
   const { error } = await sb.rpc('tb_change_password', { p_token: token, p_old: $('pwOld').value, p_new: $('pwNew').value });
   $('pwMsg').textContent = error ? error.message : 'Şifren değişti. Diğer cihazlardaki oturumların kapatıldı.'; $('pwOld').value = ''; $('pwNew').value = ''; });
 function startApp() { document.body.classList.remove('out'); mcp = true; activateTab(); load(); loadAdmin(); clearInterval(timer); timer = setInterval(load, 15000); }
-function stopApp() { document.body.classList.add('out'); clearInterval(timer); }
+function stopApp() { document.body.classList.add('out'); clearInterval(timer); stopUs3D(); stopTk3D(); tkLoaded = false; tkItems = []; tkQuotes = {}; tkChartData = null; LAST_US_SIG = ''; }
 function logout() { if (token) sb.rpc('tb_logout', { p_token: token }); token = null; store(null); stopApp(); }
 $('signup').addEventListener('click', () => {
   reg = !reg; $('regBox').style.display = reg ? 'grid' : 'none';
