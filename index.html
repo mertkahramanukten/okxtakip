@@ -742,7 +742,16 @@ function usReportValue(value) {
 function usReports(reports) {
   const r = obj(reports), keys = Object.keys(r);
   if (!keys.length) return `<p class="note">${US_EMPTY}</p>`;
-  const NAMES = { backtest_summary: 'ABD backtest varyantları', bm017: 'BM-017 işlem sıklığı çalışması', bm017b_midas_esik: 'BM-017b Midas eşiği', kripto_bm018b: 'Kripto backtest özeti', live_shadow: 'Canlı gölge defteri' };
+  const NAMES = {
+    us_etf_kalkan: '🛡️ ABD ETF Kalkan (Midas $1,50 uyumlu · Güncel Sinyal & 12 Yıl)',
+    live_shadow: 'Canlı gölge defteri',
+    bm017b_midas_esik: 'BM-017b Midas eşiği',
+    backtest_summary: 'ABD backtest varyantları (eski)',
+    bm017: 'BM-017 işlem sıklığı çalışması',
+    kripto_bm018b: 'Kripto backtest özeti',
+  };
+  const order = Object.keys(NAMES);
+  keys.sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)));
   return keys.map(k => `<div class="usrep"><h4>${esc(NAMES[k] || k)}</h4>${usReportValue(r[k])}</div>`).join('');
 }
 
