@@ -458,7 +458,7 @@ select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-
 <section class="band wide" id="adminSec" style="display:none"><h2>Yönetim</h2>
   <div class="card"><h3>Kullanıcılar</h3>
     <ul class="feed" id="users"></ul>
-    <form id="addUser" class="ctl lf" style="display:flex"><input id="newUser" autocapitalize="none" placeholder="yeni kullanıcı adı" required pattern="[a-z0-9_]{3,20}" style="flex:1 1 180px"><button>Ekle</button></form>
+    <form id="addUser" class="ctl lf" style="display:flex"><input id="newUser" autocapitalize="none" placeholder="yeni kullanıcı adı" required pattern="[A-Za-z0-9_]{3,20}" title="3-20 karakter: harf, rakam veya _ (otomatik küçük harfe çevrilir)" style="flex:1 1 180px"><button>Ekle</button></form>
     <p class="note">Eklediğin kişi bu sayfada kullanıcı adını yazıp "İlk kez: şifremi belirle"ye basar, parasını ve risk tarzını kendisi seçer.</p>
   </div>
   <div class="card" style="margin-top:12px"><h3>Bot ayarları (herkes için)</h3>
