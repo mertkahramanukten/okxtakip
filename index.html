@@ -2518,7 +2518,9 @@ async function load() {
   loadMacro();
 }
 let A = null, armed = null;
-const STATUS = u => !u.has_password ? 'şifre bekleniyor' : u.kill_switch ? 'durduruldu' : 'aktif';
+const STATUS = u => u.is_bot
+  ? (!u.is_started ? '🤖 emekli bot' : u.kill_switch ? '🤖 durduruldu' : '🤖 aktif bot')
+  : (!u.has_password ? 'şifre bekleniyor' : u.kill_switch ? 'durduruldu' : 'aktif');
 async function loadAdmin() {
   const { data, error } = await sb.rpc('tb_admin_state', { p_token: token });
   if (error) { $('adminSec').style.display = 'none'; $('adminLink').style.display = 'none'; setAdminTab(false); if (desiredTab) selectTab(desiredTab); return; }
@@ -2526,10 +2528,10 @@ async function loadAdmin() {
 }
 function renderAdmin() {
   $('users').innerHTML = (A.users || []).map(u => { const n = esc(u.username);
-    return `<li><span><b>${n}</b>${u.is_admin ? ' (yönetici)' : ''} <span class="mute">· ${money(+u.capital)} · ${esc(u.profile)} · ${STATUS(u)} · ${u.trades} işlem ·</span> <span class="num ${cls(+u.pnl)}">${usd(+u.pnl)}</span></span>
+    return `<li><span><b>${n}</b>${u.is_admin ? ' (yönetici)' : u.is_bot ? ' (bot)' : ''} <span class="mute">· ${money(+u.capital)} · ${esc(u.profile)} · ${STATUS(u)} · ${u.trades} işlem ·</span> <span class="num ${cls(+u.pnl)}">${usd(+u.pnl)}</span></span>
     <span class="ctl" style="margin:0"><select data-act="strategy" data-u="${n}" aria-label="Strateji">${Object.entries({...STRAT, ...EXTRA_STRAT}).map(([k, v]) => `<option value="${k}"${k === u.strategy ? ' selected' : ''}>${v[0]}</option>`).join('')}</select><select data-act="profile" data-u="${n}" aria-label="Risk tarzı">${['temkinli', 'dengeli', 'cesur'].map(p => `<option${p === u.profile ? ' selected' : ''}>${p}</option>`).join('')}</select>
     <button data-act="kill" data-u="${n}">${u.kill_switch ? 'Başlat' : 'Durdur'}</button>
-    ${u.has_password && !u.is_admin ? `<button data-act="reset" data-u="${n}">Şifreyi sıfırla</button>` : ''}
+    ${!u.is_bot && u.has_password && !u.is_admin ? `<button data-act="reset" data-u="${n}">Şifreyi sıfırla</button>` : ''}
     ${+u.trades === 0 && !u.is_admin ? `<button data-act="delete" data-u="${n}">Sil</button>` : ''}</span></li>`; }).join('');
   const s = A.settings, f = $('botForm').elements;
   f.vol.value = s.scanner.minVolume; f.size.value = s.scanner.size; f.every.value = s.scanner.everyMin;
