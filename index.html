@@ -27,22 +27,55 @@ h2{font-size:24px;margin-bottom:12px}.mute{color:var(--mute)}.pos{color:var(--mi
 
 <style>
 .mode{font-size:14px;color:var(--mute)}
-h1{font-size:clamp(32px,9vw,58px);margin-top:8px}h1.num{white-space:normal;overflow-wrap:anywhere}
-.delta{font:300 clamp(22px,5.5vw,30px) "Inter Tight",sans-serif;margin-top:6px}
-.health{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mute);margin-top:14px}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--dusk);vertical-align:1px}
+.hero-band{padding-block:clamp(14px,2.2vw,26px)}
+.hero-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-block-start:12px}
+@media (min-width:900px){.hero-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,1.8vw,22px)}}
+.hero-col{container:hero / inline-size;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-inline-size:0}
+.hero-us{background:linear-gradient(135deg,rgba(155,232,200,.055),rgba(143,122,168,.06));border-color:rgba(155,232,200,.24)}
+.hero-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;font-size:13px;color:var(--mute)}
+.hero-title{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
+.hero-right{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
+.hero-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(245,200,115,.48);background:rgba(245,200,115,.13);color:#f7d58b;white-space:nowrap}
+.hero-badge:empty{display:none}
+.hero-jump{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mute);font:600 12px Inter,sans-serif;text-decoration:none;white-space:nowrap}
+.hero-jump:hover{color:var(--ink);border-color:rgba(255,143,163,.45)}
+.hero-jump:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+h1,.hero-eq{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.06;font-size:clamp(28px,4.2vw,44px);margin:8px 0 0;text-wrap:balance}
+h1.num,.hero-eq.num{white-space:normal;overflow-wrap:anywhere}
+.delta{font:300 clamp(18px,2.5vw,24px) "Inter Tight",sans-serif;margin-block-start:5px}
+.health{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;font-size:13.5px;color:var(--mute);margin-block-start:auto;padding-block-start:12px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:7px;background:var(--dusk);vertical-align:1px}
 .dot.ok{background:var(--mint);animation:pulse 2s infinite}.dot.bad{background:var(--rose)}
 @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(155,232,200,0)}0%{box-shadow:0 0 0 0 rgba(155,232,200,.6)}}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-top:22px}
-.figs div{font-size:14px;color:var(--mute)}.figs .big{display:block;font-size:clamp(20px,5.2vw,26px);color:var(--ink);margin-top:2px;white-space:normal}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-block-start:14px}
+@container hero (inline-size > 470px){.figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.figs div{font-size:13px;color:var(--mute)}.figs .big{display:block;font-size:clamp(18px,3.6vw,22px);color:var(--ink);margin-block-start:2px;white-space:normal}
 .banner{display:none;border:1px solid var(--rose);color:var(--rose);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:14px}
 </style>
-<header class="band">
-  <div class="mode" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Sanal 1.000 $ ile deneme · fiyatlar gerçek (OKX) · gerçek para yok</span><span><a href="#yonetim" id="adminLink" style="color:var(--mute);display:none;margin-right:14px">Yönetim</a><a href="#" id="logout" style="color:var(--mute)">Çıkış</a></span></div>
-  <h1 id="eq" class="num">tradebot</h1>
-  <div id="delta" class="delta num"></div>
-  <div class="figs" id="figs"></div>
-  <div class="health"><span id="hb"><i class="dot"></i>Durum bekleniyor</span><span id="next" class="num"></span></div>
+<header class="band hero-band">
+  <div class="mode" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Sanal para ile deneme · fiyatlar gerçek (OKX &amp; ABD) · gerçek para yok</span><span><a href="#yonetim" id="adminLink" style="color:var(--mute);display:none;margin-right:14px">Yönetim</a><a href="#" id="logout" style="color:var(--mute)">Çıkış</a></span></div>
+  <div class="hero-grid">
+    <div class="hero-col hero-kripto">
+      <div class="hero-top">
+        <span class="hero-title">🪙 Kripto Botu <span class="mute" style="font-weight:400">· OKX</span></span>
+        <span class="hero-right"><a href="#kripto" class="hero-jump">Kripto →</a></span>
+      </div>
+      <h1 id="eq" class="num">tradebot</h1>
+      <div id="delta" class="delta num"></div>
+      <div class="figs" id="figs"></div>
+      <div class="health"><span id="hb"><i class="dot"></i>Durum bekleniyor</span><span id="next" class="num"></span></div>
+    </div>
+    <div class="hero-col hero-us" aria-label="ABD Botu özeti">
+      <div class="hero-top">
+        <span class="hero-title">🇺🇸 ABD Botu <span class="mute" style="font-weight:400">· Alpaca / Midas</span></span>
+        <span class="hero-right"><span id="usHeadSig" class="hero-badge"></span><a href="#abd" class="hero-jump">ABD Botu →</a></span>
+      </div>
+      <div id="usEq" class="hero-eq num">Kasa: —</div>
+      <div id="usDelta" class="delta num"><span class="mute" style="font-size:.65em">ABD verisi yükleniyor…</span></div>
+      <div class="figs" id="usFigs"></div>
+      <div class="health"><span id="usHb"><i class="dot"></i>Senkron bekleniyor</span><span id="usMeta" class="num"></span></div>
+    </div>
+  </div>
   <div class="banner" id="banner"></div>
   <div><button id="allow" style="display:none;margin-top:10px">İzin ver ve veriyi getir</button></div>
   <details id="dbgBox" style="display:none;font-size:13px;color:var(--mute);margin-top:8px"><summary>Teknik ayrıntı (Claude'a gönderebilirsin)</summary>
@@ -50,7 +83,9 @@ h1{font-size:clamp(32px,9vw,58px);margin-top:8px}h1.num{white-space:normal;overf
 </header>
 
 <style>
-body.out section:not(#login),body.out .figs,body.out .health,body.out #delta{display:none}
+body.out section:not(#login),body.out .figs,body.out .health,body.out #delta,body.out .hero-top,body.out .hero-us{display:none}
+body.out .hero-grid{grid-template-columns:1fr;margin-block-start:0}
+body.out .hero-col{background:none;border:0;padding:0}
 body:not(.out) #login{display:none}
 body.out .tabbar,body.out .tabpanel{display:none}
 .lf{display:grid;gap:12px;max-width:420px}
@@ -124,7 +159,6 @@ body.out .tabbar,body.out .tabpanel{display:none}
   .tabpanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2vw,28px);max-width:1440px;margin:0 auto;padding:clamp(16px,2vw,28px) clamp(24px,3vw,48px) clamp(36px,4vw,64px);align-items:start}
   .tabpanel>.band{max-width:none;margin:0;padding:0}
   .tabpanel>.band.wide{grid-column:1/-1}
-  .figs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 }
 @media (min-width:1600px){
   body{font-size:clamp(16.5px,1.05vw,19px)}
@@ -1446,8 +1480,77 @@ function usReportsAccordion(reports) {
     <div class="us-acc-list" id="usAccList">${items}</div>`;
 }
 
+function renderHeaderUS(u, errMsg) {
+  const eqEl = $('usEq'), deltaEl = $('usDelta'), figsEl = $('usFigs'), hbEl = $('usHb'), metaEl = $('usMeta'), sigEl = $('usHeadSig');
+  if (!eqEl) return;
+  if (errMsg) {
+    eqEl.textContent = 'Kasa: —';
+    deltaEl.innerHTML = `<span class="mute" style="font-size:.65em">${esc(errMsg)}</span>`;
+    figsEl.innerHTML = '';
+    hbEl.innerHTML = '<i class="dot bad"></i>Veri alınamadı';
+    metaEl.textContent = '';
+    if (sigEl) sigEl.textContent = '';
+    return;
+  }
+  u = obj(u);
+  const acct = obj(u.account), equity = arr(u.equity), posArr = arr(u.positions), orders = arr(u.orders);
+  const cap = num(acct.capital) ?? 1000;
+  const kalkan = usExtractKalkan(u.reports);
+  const macro = usExtractMacro(u.reports);
+  if (sigEl) sigEl.textContent = kalkan.rows.length && kalkan.pick ? `🛡️ ${kalkan.pick}` : '';
+
+  if (!equity.length) {
+    eqEl.textContent = Object.keys(acct).length ? 'Kasa: ' + money(cap) : 'Kasa: —';
+    deltaEl.innerHTML = `<span class="mute" style="font-size:.65em">${esc(US_EMPTY)}</span>`;
+    figsEl.innerHTML = [['Son gün', '—', ''], ["SPY'a göre", '—', ''], ['Şu an elimizde', '0 hisse', ''], ['Nakit', '—', '']]
+      .map(([k, v, c]) => `<div>${k}<span class="big num ${c}">${v}</span></div>`).join('');
+    hbEl.innerHTML = '<i class="dot"></i>Henüz senkron yok';
+    metaEl.textContent = macro.vix ? `VIX ${macro.vix}` : '';
+    return;
+  }
+
+  const firstRow = equity[0];
+  const lastRow = equity[equity.length - 1];
+  const prevRow = equity.length >= 2 ? equity[equity.length - 2] : null;
+  const lastEq = num(lastRow.equity);
+  const cash = num(lastRow.cash);
+  const diff = lastEq != null ? lastEq - cap : null;
+  const retPct = lastEq != null && cap > 0 ? (lastEq / cap - 1) * 100 : null;
+  const dayDiff = lastEq != null && prevRow && num(prevRow.equity) != null ? lastEq - num(prevRow.equity) : null;
+
+  const firstEq = num(firstRow.equity), firstSpy = num(firstRow.spy_close), lastSpy = num(lastRow.spy_close);
+  let vsSpy = null;
+  if (equity.length >= 2 && firstEq > 0 && lastEq != null && firstSpy > 0 && lastSpy > 0) {
+    vsSpy = ((lastEq / firstEq) - (lastSpy / firstSpy)) * 100;
+  }
+
+  eqEl.textContent = 'Kasa: ' + (lastEq == null ? '—' : money(lastEq));
+  deltaEl.innerHTML = diff == null
+    ? `<span class="mute" style="font-size:.65em">başladığımız ${money(cap)}'a göre</span>`
+    : `<span class="${cls(diff)}">${usd(diff)}</span> <span class="mute" style="font-size:.6em">${retPct == null ? '' : `(${retPct >= 0 ? '+' : '−'}%${nf(Math.abs(retPct), 1)}) · `}başladığımız ${money(cap)}'a göre</span>`;
+
+  const vsSpyTxt = vsSpy == null ? '—' : `${vsSpy >= 0 ? '+' : '−'}${nf(Math.abs(vsSpy), 1)} puan`;
+  const vsSpyCls = vsSpy == null ? '' : vsSpy > 0.05 ? 'pos' : vsSpy < -0.05 ? 'neg' : '';
+  figsEl.innerHTML = [
+    ['Son gün', dayDiff == null ? '—' : usd(dayDiff), dayDiff == null ? '' : cls(dayDiff)],
+    ["SPY'a göre", vsSpyTxt, vsSpyCls],
+    ['Şu an elimizde', posArr.length ? `${posArr.length} hisse` : 'nakitte', ''],
+    ['Nakit', cash == null ? '—' : money(cash), ''],
+  ].map(([k, v, c]) => `<div>${k}<span class="big num ${c}">${v}</span></div>`).join('');
+
+  const lastDay = String(lastRow.day || '');
+  const lastMs = lastDay ? Date.parse(lastDay + 'T21:00:00Z') : NaN;
+  const daysAgo = Number.isFinite(lastMs) ? Math.max(0, (Date.now() - lastMs) / 86400000) : Infinity;
+  const fresh = daysAgo <= 4.5;
+  hbEl.innerHTML = lastDay
+    ? `<i class="dot ${fresh ? 'ok' : 'bad'}"></i>${fresh ? `Güncel · son kapanış ${dt(lastDay)}` : `Son kapanış ${dt(lastDay)} (${Math.floor(daysAgo)}g önce)`}`
+    : '<i class="dot"></i>Senkron bekleniyor';
+  metaEl.textContent = [orders.length ? `${orders.length} emir` : 'henüz emir yok', macro.vix ? `VIX ${macro.vix}` : ''].filter(Boolean).join(' · ');
+}
+
 function renderUS(u, force) {
   u = obj(u); LAST_US = u;
+  renderHeaderUS(u);
   const sig = JSON.stringify(u);
   if (!force && sig === LAST_US_SIG && $('usBody')?.querySelector('.us-shell')) {
     if (activeTab === 'abd' && usSubTab === 'kokpit' && !us3dStops.length) mountAllUs3D(u);
@@ -1689,8 +1792,16 @@ function renderUS(u, force) {
 async function loadUS() {
   if (!sb || !token) return;
   const { data, error } = await sb.rpc('us_overview', { p_token: token });
-  if (error) { $('usBody').innerHTML = emptyCard(/Oturum/.test(error.message) ? error.message : 'ABD Botu verisi alınamadı: ' + error.message); return; }
-  try { renderUS(data); } catch (e) { $('usBody').innerHTML = emptyCard('ABD Botu verisi geldi ama gösterilemedi: ' + (e && e.message)); }
+  if (error) {
+    const msg = /Oturum/.test(error.message) ? error.message : 'ABD Botu verisi alınamadı: ' + error.message;
+    renderHeaderUS(null, msg);
+    $('usBody').innerHTML = emptyCard(msg);
+    return;
+  }
+  try { renderUS(data); } catch (e) {
+    renderHeaderUS(null, 'Gösterilemedi: ' + (e && e.message));
+    $('usBody').innerHTML = emptyCard('ABD Botu verisi geldi ama gösterilemedi: ' + (e && e.message));
+  }
 }
 
 // ---- Borsa & Portföy Takip (BM-043) ----------------------------------------
@@ -2566,8 +2677,16 @@ $('botForm').addEventListener('submit', e => { e.preventDefault(); const f = e.t
 $('pwForm').addEventListener('submit', async e => { e.preventDefault();
   const { error } = await sb.rpc('tb_change_password', { p_token: token, p_old: $('pwOld').value, p_new: $('pwNew').value });
   $('pwMsg').textContent = error ? error.message : 'Şifren değişti. Diğer cihazlardaki oturumların kapatıldı.'; $('pwOld').value = ''; $('pwNew').value = ''; });
+function resetHeaderUS() {
+  if ($('usEq')) $('usEq').textContent = 'Kasa: —';
+  if ($('usDelta')) $('usDelta').innerHTML = '<span class="mute" style="font-size:.65em">ABD verisi yükleniyor…</span>';
+  if ($('usFigs')) $('usFigs').innerHTML = '';
+  if ($('usHb')) $('usHb').innerHTML = '<i class="dot"></i>Senkron bekleniyor';
+  if ($('usMeta')) $('usMeta').textContent = '';
+  if ($('usHeadSig')) $('usHeadSig').textContent = '';
+}
 function startApp() { document.body.classList.remove('out'); mcp = true; activateTab(); load(); loadAdmin(); clearInterval(timer); timer = setInterval(load, 15000); }
-function stopApp() { document.body.classList.add('out'); clearInterval(timer); stopUs3D(); stopTk3D(); tkLoaded = false; tkItems = []; tkQuotes = {}; tkChartData = null; LAST_US_SIG = ''; }
+function stopApp() { document.body.classList.add('out'); clearInterval(timer); stopUs3D(); stopTk3D(); tkLoaded = false; tkItems = []; tkQuotes = {}; tkChartData = null; LAST_US = null; LAST_US_SIG = ''; resetHeaderUS(); }
 function logout() { if (token) sb.rpc('tb_logout', { p_token: token }); token = null; store(null); stopApp(); }
 $('signup').addEventListener('click', () => {
   reg = !reg; $('regBox').style.display = reg ? 'grid' : 'none';
