@@ -195,12 +195,101 @@ body.out .tabbar,body.out .tabpanel{display:none}
 .mcell small{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
 .mcell b{display:block;font-size:17px;line-height:1.25}
 .mcell span{display:block;font-size:12.5px;color:var(--mute);margin-top:3px}
+.ov-hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-block-end:12px}
+.ov-hd h2{margin:0}
+.ov-total-card{background:linear-gradient(135deg,rgba(155,232,200,.06),rgba(180,140,255,.06) 52%,rgba(255,143,163,.05));border-color:rgba(255,255,255,.16)}
+.ov-toprow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 20px}
+.ov-totval{font:300 clamp(28px,4.5vw,42px)/1.05 "Inter Tight",Inter,sans-serif}
+.ov-totdelta{font:400 clamp(16px,2.2vw,20px) "Inter Tight",Inter,sans-serif;margin-inline-start:10px}
+.ov-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.07);margin-block:14px 8px;gap:2px}
+.ov-seg{height:100%;min-inline-size:3px;border-radius:2px}
+.ov-bar-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--mute)}
+.ov-bar-leg span{display:inline-flex;align-items:center;gap:6px}
+.ov-bar-leg i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.ov-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-block-start:14px;padding-block-start:14px;border-top:1px solid var(--line)}
+.ov-stat{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.ov-stat small{display:block;font-size:12px;color:var(--mute);margin-block-end:3px}
+.ov-stat b{display:block;font-size:15.5px;line-height:1.3}
+.ov-stat span{display:block;font-size:12px;color:var(--mute);margin-block-start:2px}
+.ov-sub{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.ov-sub.sep{margin-block-start:14px;padding-block-start:14px;border-top:1px solid var(--line)}
+.ov-box{display:grid;gap:12px}
+.ov-svgwrap{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.08)}
+.ov-svgwrap svg{display:block;inline-size:100%;block-size:auto}
+.ov-svgleg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;font-size:12px;color:var(--mute);margin-block-end:6px}
+.ov-svgleg span{display:inline-flex;align-items:center;gap:5px}
+.ov-svgleg i{width:10px;height:3px;border-radius:2px;display:inline-block}
+.ov-rows{display:grid;gap:8px}
+.ov-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);font-size:14px}
+.ov-row-l{display:flex;align-items:center;gap:8px;min-inline-size:0}
+.ov-row-l b{white-space:nowrap}
+.ov-row-sub{font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-kchips{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.ov-kchip{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:12.5px}
+.ov-kchip.pick{border-color:rgba(245,200,115,.55);background:rgba(245,200,115,.1)}
+.ov-kchip b{display:block;font-size:14px}
+.ov-kchip span{display:block;font-size:11.5px;color:var(--mute);margin-block-start:2px}
+.ov-safe{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:13.5px}
+.ov-feed{list-style:none;margin:0;padding:0;display:grid}
+.ov-feed li{display:grid;grid-template-columns:auto auto 1fr;gap:8px 10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}
+.ov-feed li:first-child{border-top:0;padding-block-start:2px}
+.ov-feed time{color:var(--mute);font-size:12.5px;white-space:nowrap}
+.ov-src{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.ov-src.k{border-color:rgba(180,140,255,.4);background:rgba(180,140,255,.12);color:#d7c2ff}
+.ov-src.u{border-color:rgba(155,232,200,.4);background:rgba(155,232,200,.12);color:var(--mint)}
 </style>
+
+<section class="band wide" id="ovTotalSec">
+  <div class="ov-hd"><h2>Genel durum</h2><span class="mute" id="ovUpdated" style="font-size:13px"></span></div>
+  <div class="card ov-total-card" id="ovTotalBody"><div class="mute">Özet yükleniyor…</div></div>
+</section>
+
 <section class="band wide" id="macroSec"><h2>Piyasa havası</h2>
   <div class="card">
+    <div class="ov-sub">🪙 Kripto · OKX</div>
     <div class="macrogrid" id="macroGrid"><div class="mute">Piyasa verisi yükleniyor…</div></div>
-    <p class="note" id="macroNote" style="margin:10px 0 0">Trend stratejileri BTC 50 günlük ortalamanın üstündeyken alır; altındayken nakitte bekler.</p>
+    <p class="note" id="macroNote" style="margin:8px 0 0">Trend stratejileri BTC 50 günlük ortalamanın üstündeyken alır; altındayken nakitte bekler.</p>
+    <div class="ov-sub sep">🇺🇸 ABD · Cboe &amp; FRED</div>
+    <div class="macrogrid" id="macroUsGrid"><div class="mute">ABD makro verisi yükleniyor…</div></div>
   </div>
+</section>
+
+<section class="band" id="ovUsSec">
+  <div class="ov-hd"><h2>🇺🇸 ABD Botu özeti</h2><a href="#abd" class="hero-jump">Kokpite git →</a></div>
+  <div class="card ov-box" id="ovUsBody"><div class="mute">ABD Botu verisi yükleniyor…</div></div>
+</section>
+
+<section class="band" id="ovCryptoSec">
+  <div class="ov-hd"><h2>🪙 Kripto Botu özeti</h2><a href="#kripto" class="hero-jump">Yarış &amp; Detay →</a></div>
+  <div class="card ov-box" id="ovCryptoBody"><div class="mute">Kripto verisi yükleniyor…</div></div>
+</section>
+
+<section class="band wide" id="ovFeedSec">
+  <div class="ov-hd"><h2>Son hareketler</h2><span style="display:inline-flex;gap:6px;flex-wrap:wrap"><a href="#islemler" class="hero-jump">Kripto işlemleri →</a><a href="#abd" class="hero-jump">ABD emirleri →</a></span></div>
+  <div class="card"><ul class="ov-feed" id="ovFeedList"><li style="grid-template-columns:1fr"><span class="mute">Hareketler yükleniyor…</span></li></ul></div>
+</section>
+</div>
+
+<div class="tabpanel" id="panel-kripto" role="tabpanel" aria-labelledby="tab-kripto" hidden>
+<section class="band wide"><h2>Elimizdeki coinler</h2><div class="holds" id="holds"><div class="card mute">Yükleniyor…</div></div></section>
+
+<section class="band" id="panicSec" hidden><h2>Panik radarı</h2>
+  <div class="card"><div id="panicBody"><div class="card mute">Yükleniyor…</div></div></div>
+</section>
+
+<style>
+.wait{display:grid;gap:10px}
+.w{display:grid;grid-template-columns:5.5em 1fr;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.w b{font-size:17px;overflow-wrap:anywhere}.w .meter{height:8px;border-radius:4px;background:var(--card);overflow:hidden}
+.w .meter i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--dusk),var(--mint))}
+.w p{grid-column:1/-1;margin:0;font-size:14.5px;color:var(--mute)}
+.bar{position:relative;height:16px;border-radius:8px;margin:14px 0 30px;background:var(--card)}
+.bar b{position:absolute;top:-6px;width:4px;height:28px;border-radius:2px;background:#fff;transform:translateX(-2px)}
+.bar s{position:absolute;top:22px;font-size:12px;color:var(--mute);text-decoration:none;transform:translateX(-50%);white-space:nowrap}
+</style>
+<section class="band"><h2>Bot neyi bekliyor</h2>
+  <p class="note" id="scan" style="margin:0 0 6px"></p>
+  <div class="wait" id="wait"></div>
 </section>
 
 <section class="band wide" id="boardSec"><h2>Yarış</h2><div id="board" class="feed"></div><p class="note">Herkes aynı botu, kendi kasasıyla kullanıyor. Sıralama kasaya göre yüzde kazanca göre.</p></section>
@@ -221,35 +310,10 @@ body.out .tabbar,body.out .tabpanel{display:none}
   </div>
 </section>
 
-<style>
-.bar{position:relative;height:16px;border-radius:8px;margin:14px 0 30px;background:var(--card)}
-.bar b{position:absolute;top:-6px;width:4px;height:28px;border-radius:2px;background:#fff;transform:translateX(-2px)}
-.bar s{position:absolute;top:22px;font-size:12px;color:var(--mute);text-decoration:none;transform:translateX(-50%);white-space:nowrap}
-</style>
-<section class="band"><h2>Haftalık güvenlik sınırı</h2>
+<section class="band" id="safeSec"><h2>Haftalık güvenlik sınırı</h2>
   <p id="safeTxt" style="margin:0"></p>
   <div class="bar" id="bbar"></div>
   <p class="note" id="safeNote"></p>
-</section>
-</div>
-
-<div class="tabpanel" id="panel-kripto" role="tabpanel" aria-labelledby="tab-kripto" hidden>
-<section class="band wide"><h2>Elimizdeki coinler</h2><div class="holds" id="holds"><div class="card mute">Yükleniyor…</div></div></section>
-
-<section class="band" id="panicSec" hidden><h2>Panik radarı</h2>
-  <div class="card"><div id="panicBody"><div class="card mute">Yükleniyor…</div></div></div>
-</section>
-
-<style>
-.wait{display:grid;gap:10px}
-.w{display:grid;grid-template-columns:5.5em 1fr;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.w b{font-size:17px;overflow-wrap:anywhere}.w .meter{height:8px;border-radius:4px;background:var(--card);overflow:hidden}
-.w .meter i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--dusk),var(--mint))}
-.w p{grid-column:1/-1;margin:0;font-size:14.5px;color:var(--mute)}
-</style>
-<section class="band"><h2>Bot neyi bekliyor</h2>
-  <p class="note" id="scan" style="margin:0 0 6px"></p>
-  <div class="wait" id="wait"></div>
 </section>
 </div>
 
@@ -592,6 +656,7 @@ function render() {
   $('ksText').textContent = s.kill_switch ? 'Bot durduruldu: fiyatları izliyor ama yeni alım yapmıyor.' : 'Bot çalışıyor, fırsat görürse sanal alım yapar.';
   $('ks').textContent = s.kill_switch ? 'Botu yeniden başlat' : 'Botu durdur (yeni alım yapmasın)';
   $('ks').disabled = !mcp;
+  renderOverview();
 }
 
 const PROF = {temkinli: 'temkinli', dengeli: 'dengeli', cesur: 'cesur'};
@@ -822,16 +887,24 @@ function renderPanic() {
 }
 
 function renderCharts(tab) {
+  if (tab === 'ozet' && $('panel-ozet') && !$('panel-ozet').hidden) {
+    try { renderOverview(); } catch (e) {}
+    return;
+  }
   if (!raceUsable()) return;
   try {
-    if (tab === 'ozet' && $('panel-ozet') && !$('panel-ozet').hidden) { renderRaceChart(); renderFeeChart(); }
-    else if (tab === 'kripto' && $('panel-kripto') && !$('panel-kripto').hidden) { renderPanic(); }
+    if (tab === 'kripto' && $('panel-kripto') && !$('panel-kripto').hidden) {
+      renderPanic();
+      renderRaceChart();
+      renderFeeChart();
+    }
   } catch (e) { /* grafikler süs; sayfayı bozma */ }
 }
 function renderRaceUI() {
   const ok = raceUsable();
   for (const id of ['raceChartSec', 'feesSec', 'panicSec']) { const el = $(id); if (el) el.hidden = !ok; }
   if (D) { try { renderBoard(); } catch (e) {} }
+  try { renderOverview(); } catch (e) {}
   if (ok) renderCharts(activeTab);
 }
 async function loadRace() {
@@ -1548,9 +1621,219 @@ function renderHeaderUS(u, errMsg) {
   metaEl.textContent = [orders.length ? `${orders.length} emir` : 'henüz emir yok', macro.vix ? `VIX ${macro.vix}` : ''].filter(Boolean).join(' · ');
 }
 
+function ovMiniUsChart(equity) {
+  const pts = arr(equity).map(e => ({ day: e?.day, eq: num(e?.equity), spy: num(e?.spy_close) })).filter(p => p.eq != null);
+  if (pts.length < 2) return `<div class="note" style="margin:0">Grafik için en az 2 günlük kapanış gerekli (${pts.length} gün).</div>`;
+  const b0 = pts[0].eq, s0 = pts[0].spy;
+  const hasSpy = s0 > 0 && pts.every(p => p.spy != null && p.spy > 0);
+  const rows = pts.map(p => ({ day: p.day, eq: (p.eq / b0 - 1) * 100, spy: hasSpy ? (p.spy / s0 - 1) * 100 : null }));
+  const vals = rows.flatMap(r => [r.eq, r.spy, 0]).filter(v => v != null && Number.isFinite(v));
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < 0.8) { lo -= 0.5; hi += 0.5; }
+  const pad = (hi - lo) * 0.14; lo -= pad; hi += pad;
+  const W = 440, H = 132, L = 34, R = 10, T = 10, B = 22;
+  const X = i => L + (i / (rows.length - 1)) * (W - L - R);
+  const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const y0 = Y(0);
+  const eqPath = rows.map((r, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(r.eq).toFixed(1)}`).join(' ');
+  const eqArea = `${eqPath} L${X(rows.length - 1).toFixed(1)} ${y0.toFixed(1)} L${X(0).toFixed(1)} ${y0.toFixed(1)} Z`;
+  const spyPath = hasSpy ? rows.map((r, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(r.spy).toFixed(1)}`).join(' ') : '';
+  const lastR = rows[rows.length - 1];
+  const eqCol = lastR.eq >= 0 ? '#9be8c8' : '#ff8fa3';
+  const fillCol = lastR.eq >= 0 ? 'rgba(155,232,200,.18)' : 'rgba(255,143,163,.16)';
+  return `<div class="ov-svgwrap">
+    <div class="ov-svgleg">
+      <span><i style="background:${eqCol}"></i>ABD Botu <b class="num ${lastR.eq >= 0 ? 'pos' : 'neg'}">${lastR.eq >= 0 ? '+' : '−'}%${nf(Math.abs(lastR.eq), 1)}</b></span>
+      ${hasSpy ? `<span><i style="background:#b48cff"></i>SPY <b class="num">${lastR.spy >= 0 ? '+' : '−'}%${nf(Math.abs(lastR.spy), 1)}</b></span>` : ''}
+      <span>${dt(rows[0].day)} → ${dt(lastR.day)}</span>
+    </div>
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="ABD Botu ve SPY yüzde getiri karşılaştırması">
+      <line x1="${L}" y1="${y0.toFixed(1)}" x2="${W - R}" y2="${y0.toFixed(1)}" stroke="rgba(255,255,255,.28)" stroke-dasharray="3 3"/>
+      <text x="${L - 5}" y="${(Y(hi) + 9).toFixed(1)}" fill="var(--mute)" font-size="9.5" text-anchor="end">${hi >= 0 ? '+' : ''}${nf(hi, 1)}%</text>
+      <text x="${L - 5}" y="${(y0 + 3.5).toFixed(1)}" fill="var(--ink)" font-size="9.5" text-anchor="end">0%</text>
+      <text x="${L - 5}" y="${(Y(lo) - 2).toFixed(1)}" fill="var(--mute)" font-size="9.5" text-anchor="end">${lo >= 0 ? '+' : ''}${nf(lo, 1)}%</text>
+      <path d="${eqArea}" fill="${fillCol}"/>
+      ${hasSpy ? `<path d="${spyPath}" fill="none" stroke="#b48cff" stroke-width="1.6" stroke-dasharray="4 3" stroke-linejoin="round"/>` : ''}
+      <path d="${eqPath}" fill="none" stroke="${eqCol}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${X(rows.length - 1).toFixed(1)}" cy="${Y(lastR.eq).toFixed(1)}" r="3.5" fill="${eqCol}"/>
+    </svg>
+  </div>`;
+}
+
+function renderOverview() {
+  const totEl = $('ovTotalBody'), usEl = $('ovUsBody'), crEl = $('ovCryptoBody'), fdEl = $('ovFeedList'), usMacEl = $('macroUsGrid'), updEl = $('ovUpdated');
+  if (!totEl) return;
+
+  // Crypto snapshot
+  let crCap = 0, crEq = null, crOpen = [], crCoinVal = 0, crCash = 0, crMeRow = null, crRank = null, crLeader = null;
+  if (D && D.settings) {
+    const s = D.settings, L = D.live?.symbols || {};
+    crCap = +s.capital || 0;
+    crOpen = D.open || [];
+    const live = t => L[t.symbol]?.price ?? +t.entry_price;
+    const unreal = crOpen.reduce((a, t) => a + (live(t) - t.entry_price) * t.qty - t.entry_fee, 0);
+    crEq = crCap + +D.total + unreal;
+    crCoinVal = crOpen.reduce((a, t) => a + live(t) * t.qty, 0);
+    crCash = Math.max(0, crEq - crCoinVal);
+    const board = D.board || [];
+    crLeader = board[0] || null;
+    const idx = board.findIndex(r => r.username === D.me);
+    if (idx >= 0) { crMeRow = board[idx]; crRank = idx + 1; }
+  }
+
+  // US snapshot
+  const u = obj(LAST_US);
+  const usAcct = obj(u.account), usEqArr = arr(u.equity), usPos = arr(u.positions), usOrders = arr(u.orders);
+  const hasUs = Object.keys(usAcct).length > 0 || usEqArr.length > 0;
+  const usCap = hasUs ? (num(usAcct.capital) ?? 1000) : 0;
+  const usLast = usEqArr.length ? usEqArr[usEqArr.length - 1] : null;
+  const usFirst = usEqArr.length ? usEqArr[0] : null;
+  const usEq = usLast ? num(usLast.equity) : (hasUs ? usCap : null);
+  const usCash = usLast ? (num(usLast.cash) ?? 0) : (hasUs ? usCap : 0);
+  const usStockVal = usEq != null ? Math.max(0, usEq - usCash) : 0;
+  const kalkan = usExtractKalkan(u.reports);
+  const macro = usExtractMacro(u.reports);
+  let vsSpy = null;
+  if (usEqArr.length >= 2 && num(usFirst?.equity) > 0 && usEq != null && num(usFirst?.spy_close) > 0 && num(usLast?.spy_close) > 0) {
+    vsSpy = ((usEq / num(usFirst.equity)) - (num(usLast.spy_close) / num(usFirst.spy_close))) * 100;
+  }
+
+  if (updEl) {
+    const parts = [];
+    if (D?.hb?.at) parts.push('Kripto ' + tm(D.hb.at));
+    if (usLast?.day) parts.push('ABD ' + dt(usLast.day));
+    updEl.textContent = parts.length ? 'Son güncelleme: ' + parts.join(' · ') : '';
+  }
+
+  // 1) Total portfolio summary card
+  if (crEq != null || usEq != null) {
+    const totEq = (crEq ?? 0) + (usEq ?? 0);
+    const totCap = (crEq != null ? crCap : 0) + (usEq != null ? usCap : 0);
+    const totDiff = totEq - totCap;
+    const totPct = totCap > 0 ? (totDiff / totCap) * 100 : null;
+    const segs = [
+      { label: 'Kripto Coin', val: crCoinVal, col: '#b48cff' },
+      { label: 'Kripto Nakit', val: crEq != null ? crCash : 0, col: 'rgba(180,140,255,.35)' },
+      { label: 'ABD Hisse', val: usStockVal, col: '#9be8c8' },
+      { label: 'ABD Nakit', val: usEq != null ? usCash : 0, col: 'rgba(155,232,200,.35)' },
+    ].filter(x => x.val > 0.01);
+    const segSum = segs.reduce((a, b) => a + b.val, 0) || 1;
+    const myStrat = crMeRow ? sname(crMeRow.strategy) : '—';
+    const boardLen = (D?.board || []).length;
+    totEl.innerHTML = `<div class="ov-toprow">
+        <div>
+          <div class="mute" style="font-size:13px">Toplam sanal varlık (Kripto + ABD)</div>
+          <div style="margin-block-start:4px">
+            <span class="ov-totval num">${money(totEq)}</span>
+            <span class="ov-totdelta num ${cls(totDiff)}">${usd(totDiff)}${totPct != null ? ` (${totPct >= 0 ? '+' : '−'}%${nf(Math.abs(totPct), 1)})` : ''}</span>
+          </div>
+        </div>
+        <div class="mute num" style="font-size:13.5px">Toplam başlangıç: <b style="color:var(--ink)">${money(totCap)}</b></div>
+      </div>
+      <div class="ov-bar" aria-label="Varlık dağılımı">${segs.map(s => `<div class="ov-seg" style="flex:${s.val} 0 0;background:${s.col}" title="${esc(s.label)}: ${money(s.val)} (%${nf(s.val / segSum * 100, 1)})"></div>`).join('')}</div>
+      <div class="ov-bar-leg">${segs.map(s => `<span><i style="background:${s.col}"></i>${esc(s.label)} <b class="num" style="color:var(--ink)">${money(s.val)}</b> (%${nf(s.val / segSum * 100, 1)})</span>`).join('')}</div>
+      <div class="ov-stats">
+        <div class="ov-stat"><small>Aktif stratejilerin</small><b>${esc(myStrat)}</b><span>ABD: 🛡️ ETF Kalkan${kalkan.rows.length ? ' → ' + esc(kalkan.pick) : ''}</span></div>
+        <div class="ov-stat"><small>Açık pozisyon</small><b class="num">${crOpen.length + usPos.length} varlık</b><span>${crOpen.length} coin · ${usPos.length} ABD hissesi</span></div>
+        <div class="ov-stat"><small>Kripto turnuvası</small><b>${crRank ? `${crRank}. sıra / ${boardLen}` : '—'}</b><span>${crLeader ? `Lider: ${esc(crLeader.username)} (${usd(+crLeader.pnl)})` : 'Yarış bekleniyor'}</span></div>
+        <div class="ov-stat"><small>ABD vs SPY</small><b class="num ${vsSpy == null ? '' : vsSpy > 0.05 ? 'pos' : vsSpy < -0.05 ? 'neg' : ''}">${vsSpy == null ? '—' : `${vsSpy >= 0 ? '+' : '−'}${nf(Math.abs(vsSpy), 1)} puan`}</b><span>${usLast?.day ? `Son kapanış ${dt(usLast.day)}` : 'Senkron bekleniyor'}</span></div>
+      </div>`;
+  }
+
+  // 2) US Macro strip inside Piyasa havası
+  if (usMacEl) {
+    const mcells = [];
+    if (macro.vix) {
+      const vixNum = parsePct(macro.vix);
+      const vCls = vixNum != null ? (vixNum >= 25 ? 'neg' : vixNum <= 18 ? 'pos' : '') : '';
+      mcells.push(`<div class="mcell"><small>Cboe VIX (30g)</small><b class="${vCls}">${esc(macro.vix)}</b><span>${vixNum != null && vixNum >= 25 ? 'Yüksek oynaklık' : vixNum != null && vixNum <= 18 ? 'Sakin piyasa' : 'Orta oynaklık'}</span></div>`);
+    }
+    if (macro.ratio) {
+      const rNum = parsePct(macro.ratio);
+      const rCls = rNum != null ? (rNum >= 1 ? 'neg' : 'pos') : '';
+      mcells.push(`<div class="mcell"><small>VIX / VIX3M eğrisi</small><b class="${rCls}">${esc(macro.ratio)}</b><span>${esc(macro.curveNote || (rNum >= 1 ? 'Ters eğri (stres)' : 'Normal contango'))}</span></div>`);
+    }
+    if (macro.totalFred > 0) {
+      const fCls = macro.reds >= 4 ? 'neg' : macro.reds <= 1 ? 'pos' : '';
+      mcells.push(`<div class="mcell"><small>FRED makro stres</small><b class="${fCls}">${macro.reds} / ${macro.totalFred} kırmızı</b><span>${macro.reds >= 4 ? 'Defansif ortam' : 'Risk açık ortam'}</span></div>`);
+    }
+    if (kalkan.rows.length) {
+      const pickRow = kalkan.rows.find(r => r.etf === kalkan.pick);
+      mcells.push(`<div class="mcell"><small>ETF Kalkan sinyali</small><b style="color:#f7d58b">🛡️ ${esc(kalkan.pick)}</b><span>${pickRow && pickRow.etf !== 'BIL' ? `Skor ${pickRow.score >= 0 ? '+' : ''}${nf(pickRow.score, 1)}% · 200g üstü` : 'Riskli ETF’ler 200g altında (nakit tahvil)'}</span></div>`);
+    }
+    usMacEl.innerHTML = mcells.length ? mcells.join('') : '<div class="mute">ABD makro raporu henüz senkronlanmadı.</div>';
+  }
+
+  // 3) ABD Botu özet kartı
+  if (usEl) {
+    if (!hasUs) {
+      usEl.innerHTML = `<div class="mute">${US_EMPTY}</div>`;
+    } else {
+      const totalV = usPos.reduce((s, p) => s + (num(obj(p).market_value) ?? num(obj(p).amount) ?? 0), 0) + usCash;
+      const posRows = usPos.length ? usPos.slice(0, 6).map(p => {
+        const o = obj(p);
+        const val = num(o.market_value) ?? num(o.amount) ?? 0;
+        const sh = totalV > 0 ? (val / totalV) * 100 : 0;
+        return `<div class="ov-row"><span class="ov-row-l"><b>${esc(o.symbol || '—')}</b><span class="ov-row-sub">${num(o.qty) == null ? '' : nf(o.qty, 2) + ' adet'}</span></span><span class="num"><b>${money(val)}</b> <span class="mute">(%${nf(sh, 1)})</span></span></div>`;
+      }).join('') : '<div class="note" style="margin:0">Şu an açık ABD hissesi yok (nakitte).</div>';
+      const kChips = kalkan.rows.length ? `<div class="ov-kchips">${kalkan.rows.map(r => `<div class="ov-kchip${r.etf === kalkan.pick ? ' pick' : ''}"><b>${esc(r.etf)}${r.etf === kalkan.pick ? ' ★' : ''}</b><span class="num ${(r.score ?? 0) >= 0 ? 'pos' : 'neg'}">${r.score == null ? '—' : (r.score >= 0 ? '+' : '') + nf(r.score, 1) + '%'}</span><span>${r.above ? '200g ↑' : '200g ↓'}</span></div>`).join('')}</div>` : '';
+      usEl.innerHTML = `${ovMiniUsChart(usEqArr)}
+        <div><div class="ov-sub">Eldeki hisseler (${usPos.length})</div><div class="ov-rows">${posRows}</div></div>
+        ${kChips ? `<div><div class="ov-sub">ETF Kalkan adayları</div>${kChips}</div>` : ''}`;
+    }
+  }
+
+  // 4) Kripto Botu özet kartı
+  if (crEl) {
+    if (!D || !D.settings) {
+      crEl.innerHTML = '<div class="mute">Kripto verisi yükleniyor…</div>';
+    } else {
+      const L = D.live?.symbols || {}, live = t => L[t.symbol]?.price ?? +t.entry_price;
+      const coinRows = crOpen.length ? crOpen.slice(0, 5).map(t => {
+        const p = live(t), uPnl = (p - t.entry_price) * t.qty - t.entry_fee;
+        return `<div class="ov-row"><span class="ov-row-l"><b>${esc(coin(t.symbol))}</b><span class="ov-row-sub">${money(t.qty * p)}</span></span><span class="num ${cls(uPnl)}"><b>${usd(uPnl)}</b></span></div>`;
+      }).join('') : '<div class="note" style="margin:0">Şu an elimizde coin yok; bot uygun kırılımı bekliyor.</div>';
+      const board = D.board || [];
+      const medals = ['🥇', '🥈', '🥉'];
+      const topRows = board.slice(0, 3).map((r, i) => `<div class="ov-row"><span class="ov-row-l"><b>${medals[i]} ${esc(r.username)}${r.username === D.me ? ' (sen)' : ''}</b><span class="ov-row-sub">${esc(sname(r.strategy))}</span></span><span class="num ${cls(+r.pnl)}"><b>${usd(+r.pnl)}</b> <span class="mute">(%${nf(+r.pct * 100, 1)})</span></span></div>`);
+      if (crRank && crRank > 3 && crMeRow) {
+        topRows.push(`<div class="ov-row" style="border-color:rgba(255,143,163,.35)"><span class="ov-row-l"><b>${crRank}. ${esc(crMeRow.username)} (sen)</b><span class="ov-row-sub">${esc(sname(crMeRow.strategy))}</span></span><span class="num ${cls(+crMeRow.pnl)}"><b>${usd(+crMeRow.pnl)}</b> <span class="mute">(%${nf(+crMeRow.pct * 100, 1)})</span></span></div>`);
+      }
+      const s = D.settings, hc = +(s.weekly_loss_hard_cap ?? crCap * 0.1), w = +D.week;
+      const ksState = s.kill_switch ? '<span class="neg">Alım durduruldu</span>' : '<span class="pos">Alım açık</span>';
+      crEl.innerHTML = `<div><div class="ov-sub">Elimizdeki coinler (${crOpen.length})</div><div class="ov-rows">${coinRows}</div></div>
+        <div><div class="ov-sub">Turnuva ilk 3</div><div class="ov-rows">${topRows.length ? topRows.join('') : '<div class="note" style="margin:0">Yarış verisi bekleniyor.</div>'}</div></div>
+        <div class="ov-safe"><span>Bu hafta: <b class="num ${cls(w)}">${usd(w)}</b> <span class="mute">(sınır −${nf(hc, 0)} $)</span></span><span>${ksState}</span></div>`;
+    }
+  }
+
+  // 5) Unified recent activity feed (Kripto + ABD)
+  if (fdEl) {
+    const items = [];
+    for (const t of (D?.recent || [])) {
+      if (t.exit_reason === 'cancelled') continue;
+      items.push({ ts: Date.parse(t.opened_at) || 0, when: dtime(t.opened_at), src: 'k', lbl: 'Kripto', text: `<b>${esc(coin(t.symbol))}</b> aldı · <span class="num">${money(t.qty * t.entry_price)}</span>` });
+      if (t.closed_at) items.push({ ts: Date.parse(t.closed_at) || 0, when: dtime(t.closed_at), src: 'k', lbl: 'Kripto', text: `<b>${esc(coin(t.symbol))}</b> ${exitTxt(t)}: <span class="num ${cls(+t.net_pnl)}">${usd(+t.net_pnl)}</span>` });
+    }
+    for (const r of (D?.rejects || []).slice(0, 4)) {
+      items.push({ ts: Date.parse(r.at) || 0, when: dtime(r.at), src: 'k', lbl: 'Kripto', text: `<b>${esc(coin(r.symbol))}</b> pas geçti: ${esc(why(r.reason))}` });
+    }
+    for (const o of usOrders.slice(0, 8)) {
+      const r = obj(o);
+      const side = r.side === 'buy' ? 'aldı' : r.side === 'sell' ? 'sattı' : esc(String(r.side || 'emir'));
+      items.push({ ts: Date.parse(r.run_at) || 0, when: dtime(r.run_at), src: 'u', lbl: 'ABD', text: `<b>${esc(r.symbol || '—')}</b> ${side}${num(r.notional) != null ? ` · <span class="num">${money(r.notional)}</span>` : ''}${r.status ? ` <span class="mute">(${esc(r.status)})</span>` : ''}` });
+    }
+    items.sort((a, b) => b.ts - a.ts);
+    fdEl.innerHTML = items.length
+      ? items.slice(0, 10).map(it => `<li><time class="num">${esc(it.when)}</time><span class="ov-src ${it.src}">${it.lbl}</span><span>${it.text}</span></li>`).join('')
+      : '<li style="grid-template-columns:1fr"><span class="mute">Henüz işlem hareketi yok. Kripto veya ABD botu işlem yaptığında burada görünecek.</span></li>';
+  }
+}
+
 function renderUS(u, force) {
   u = obj(u); LAST_US = u;
   renderHeaderUS(u);
+  renderOverview();
   const sig = JSON.stringify(u);
   if (!force && sig === LAST_US_SIG && $('usBody')?.querySelector('.us-shell')) {
     if (activeTab === 'abd' && usSubTab === 'kokpit' && !us3dStops.length) mountAllUs3D(u);
@@ -1795,11 +2078,13 @@ async function loadUS() {
   if (error) {
     const msg = /Oturum/.test(error.message) ? error.message : 'ABD Botu verisi alınamadı: ' + error.message;
     renderHeaderUS(null, msg);
+    renderOverview();
     $('usBody').innerHTML = emptyCard(msg);
     return;
   }
   try { renderUS(data); } catch (e) {
     renderHeaderUS(null, 'Gösterilemedi: ' + (e && e.message));
+    renderOverview();
     $('usBody').innerHTML = emptyCard('ABD Botu verisi geldi ama gösterilemedi: ' + (e && e.message));
   }
 }
@@ -2686,7 +2971,7 @@ function resetHeaderUS() {
   if ($('usHeadSig')) $('usHeadSig').textContent = '';
 }
 function startApp() { document.body.classList.remove('out'); mcp = true; activateTab(); load(); loadAdmin(); clearInterval(timer); timer = setInterval(load, 15000); }
-function stopApp() { document.body.classList.add('out'); clearInterval(timer); stopUs3D(); stopTk3D(); tkLoaded = false; tkItems = []; tkQuotes = {}; tkChartData = null; LAST_US = null; LAST_US_SIG = ''; resetHeaderUS(); }
+function stopApp() { document.body.classList.add('out'); clearInterval(timer); stopUs3D(); stopTk3D(); tkLoaded = false; tkItems = []; tkQuotes = {}; tkChartData = null; D = null; RACE = null; LAST_US = null; LAST_US_SIG = ''; resetHeaderUS(); }
 function logout() { if (token) sb.rpc('tb_logout', { p_token: token }); token = null; store(null); stopApp(); }
 $('signup').addEventListener('click', () => {
   reg = !reg; $('regBox').style.display = reg ? 'grid' : 'none';
