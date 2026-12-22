@@ -344,9 +344,10 @@ body.out .tabbar,body.out .tabpanel{display:none}
 .us-pill.mint{border-color:rgba(155,232,200,.45);background:rgba(155,232,200,.12);color:var(--mint)}
 .us-pill.rose{border-color:rgba(255,143,163,.45);background:rgba(255,143,163,.12);color:var(--rose)}
 .us-pill.gold{border-color:rgba(245,200,115,.5);background:rgba(245,200,115,.14);color:#f7d58b}
-.usfigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:12px 16px;margin-top:14px}
-.usfigs div{font-size:13px;color:var(--mute)}
-.usfigs .big{display:block;font-size:clamp(19px,4vw,25px);color:var(--ink);margin-top:2px;white-space:normal}
+.usfigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:12px 16px;margin-top:14px}
+.usfigs div{font-size:13px;color:var(--mute);min-inline-size:0}
+.usfigs .big{display:block;font-size:clamp(18px,3.6vw,24px);color:var(--ink);margin-top:2px;white-space:normal}
+.usfigs .sub{display:block;font-size:12px;margin-block-start:2px;color:var(--mute)}
 .usform{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .usform label{font-size:13.5px;color:var(--mute)}
 .usform input{font:15px Inter,sans-serif;min-height:40px;width:126px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.22);color:var(--ink)}
@@ -378,11 +379,13 @@ body.out .tabbar,body.out .tabpanel{display:none}
 .us-3d-hint{position:absolute;left:10px;bottom:8px;font-size:11.5px;color:rgba(188,172,203,.72);pointer-events:none;background:rgba(18,10,24,.62);padding:2px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.08)}
 .us-3d-tip{position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;background:rgba(18,10,25,.95);border:1px solid rgba(155,232,200,.4);border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.45;color:var(--ink);box-shadow:0 10px 26px rgba(0,0,0,.55);z-index:6;white-space:nowrap;max-width:260px}
 .us-3d-tip.on{opacity:1}
-.us-alloc{display:grid;gap:9px;margin-top:8px}
-.us-alloc-row{display:grid;gap:4px}
-.us-alloc-top{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
-.us-alloc-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+.us-alloc{display:grid;gap:8px;margin-top:8px}
+.us-alloc-row{display:grid;gap:4px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)}
+.us-alloc-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;font-size:13.5px}
+.us-alloc-sub{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;font-size:12px;color:var(--mute)}
+.us-alloc-bar{height:7px;border-radius:999px;background:rgba(255,255,255,.07);overflow:clip}
 .us-alloc-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--mint),#b48cff)}
+.us-alloc-tot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin-block-start:10px;padding-block-start:10px;border-block-start:1px solid var(--line);font-size:12.5px;color:var(--mute)}
 .us-kalkan-mini{display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .us-kcell{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
 .us-kcell.pick{border-color:rgba(245,200,115,.55);background:rgba(245,200,115,.08)}
@@ -1382,10 +1385,10 @@ function mountAllUs3D(u) {
     } else {
       // 3D Extruded Donut Ring of live positions + cash
       const slices = posRaw.map(p => {
-        const o = obj(p);
-        return { label: String(o.symbol || '—'), val: num(o.market_value) ?? num(o.amount) ?? num(o.notional) ?? 0 };
+        const m = usPosMetrics(p);
+        return { label: m.sym, val: m.val, cost: m.cost, pl: m.pl, plPct: m.plPct, isCash: false };
       }).filter(s => s.val > 0);
-      if (lastCash > 0.5) slices.push({ label: 'Nakit ($)', val: lastCash });
+      if (lastCash > 0.5) slices.push({ label: 'Nakit ($)', val: lastCash, isCash: true });
       const total = slices.reduce((a, b) => a + b.val, 0);
       if (!(total > 0)) {
         ctx.fillStyle = '#bcaccb'; ctx.font = '14px Inter,sans-serif'; ctx.textAlign = 'center';
@@ -1416,7 +1419,10 @@ function mountAllUs3D(u) {
         const ox = Math.cos(aMid) * pop, oz = Math.sin(aMid) * pop;
         if (hoverDist < 42 && hoverDist < bestD + 16) {
           bestD = hoverDist;
-          hit = { html: `<b>${esc(sl.label)}</b><br>Değer: <b>${money(sl.val)}</b><br>Pay: <b class="pos">%${nf(frac * 100, 1)}</b>` };
+          const plLine = !sl.isCash && sl.cost > 0
+            ? `<br>Harcanan: ${money(sl.cost)}<br>K/Z: <b class="${cls(sl.pl)}">${usd(sl.pl)}${sl.plPct != null ? ` (${sl.plPct >= 0 ? '+' : '−'}%${nf(Math.abs(sl.plPct), 1)})` : ''}</b>`
+            : '';
+          hit = { html: `<b>${esc(sl.label)}</b><br>Güncel: <b>${money(sl.val)}</b> · Pay: <b class="pos">%${nf(frac * 100, 1)}</b>${plLine}` };
         }
         for (let i = 0; i < nSeg; i++) {
           const t0 = a0 + (a1 - a0) * (i / nSeg);
@@ -1771,16 +1777,21 @@ function renderOverview() {
     if (!hasUs) {
       usEl.innerHTML = `<div class="mute">${US_EMPTY}</div>`;
     } else {
-      const totalV = usPos.reduce((s, p) => s + (num(obj(p).market_value) ?? num(obj(p).amount) ?? 0), 0) + usCash;
-      const posRows = usPos.length ? usPos.slice(0, 6).map(p => {
-        const o = obj(p);
-        const val = num(o.market_value) ?? num(o.amount) ?? 0;
-        const sh = totalV > 0 ? (val / totalV) * 100 : 0;
-        return `<div class="ov-row"><span class="ov-row-l"><b>${esc(o.symbol || '—')}</b><span class="ov-row-sub">${num(o.qty) == null ? '' : nf(o.qty, 2) + ' adet'}</span></span><span class="num"><b>${money(val)}</b> <span class="mute">(%${nf(sh, 1)})</span></span></div>`;
+      const posMetrics = usPos.map(usPosMetrics);
+      const totCost = posMetrics.reduce((s, m) => s + m.cost, 0);
+      const totVal = posMetrics.reduce((s, m) => s + m.val, 0);
+      const totPl = totVal - totCost;
+      const totPlPct = totCost > 0 ? (totPl / totCost) * 100 : null;
+      const posRows = posMetrics.length ? posMetrics.slice(0, 6).map(m => {
+        const plTxt = m.cost > 0 ? `${usd(m.pl)}${m.plPct != null ? ` (${m.plPct >= 0 ? '+' : '−'}%${nf(Math.abs(m.plPct), 1)})` : ''}` : '';
+        return `<div class="ov-row"><span class="ov-row-l"><b>${esc(m.sym)}</b><span class="ov-row-sub">Harcanan ${money(m.cost)} → ${money(m.val)}</span></span><span class="num ${cls(m.pl)}"><b>${plTxt || money(m.val)}</b></span></div>`;
       }).join('') : '<div class="note" style="margin:0">Şu an açık ABD hissesi yok (nakitte).</div>';
+      const costSummary = posMetrics.length && totCost > 0
+        ? ` · Harcanan ${money(totCost)} → ${money(totVal)} (<span class="${cls(totPl)}">${usd(totPl)}${totPlPct != null ? ` · ${totPlPct >= 0 ? '+' : '−'}%${nf(Math.abs(totPlPct), 1)}` : ''}</span>)`
+        : '';
       const kChips = kalkan.rows.length ? `<div class="ov-kchips">${kalkan.rows.map(r => `<div class="ov-kchip${r.etf === kalkan.pick ? ' pick' : ''}"><b>${esc(r.etf)}${r.etf === kalkan.pick ? ' ★' : ''}</b><span class="num ${(r.score ?? 0) >= 0 ? 'pos' : 'neg'}">${r.score == null ? '—' : (r.score >= 0 ? '+' : '') + nf(r.score, 1) + '%'}</span><span>${r.above ? '200g ↑' : '200g ↓'}</span></div>`).join('')}</div>` : '';
       usEl.innerHTML = `${ovMiniUsChart(usEqArr)}
-        <div><div class="ov-sub">Eldeki hisseler (${usPos.length})</div><div class="ov-rows">${posRows}</div></div>
+        <div><div class="ov-sub">Eldeki hisseler (${usPos.length})${costSummary}</div><div class="ov-rows">${posRows}</div></div>
         ${kChips ? `<div><div class="ov-sub">ETF Kalkan adayları</div>${kChips}</div>` : ''}`;
     }
   }
@@ -1832,6 +1843,18 @@ function renderOverview() {
   }
 }
 
+function usPosMetrics(p) {
+  const o = obj(p);
+  const qty = num(o.qty);
+  const cost = num(o.cost_basis) ?? num(o.amount) ?? num(o.notional) ?? 0;
+  const val = num(o.market_value) ?? cost;
+  const avg = num(o.avg_entry_price) ?? (qty && qty > 0 && cost > 0 ? cost / qty : num(o.price));
+  const cur = num(o.current_price) ?? num(o.price) ?? (qty && qty > 0 && val > 0 ? val / qty : avg);
+  const pl = num(o.unrealized_pl) ?? (val - cost);
+  const plPct = num(o.unrealized_plpc) != null ? num(o.unrealized_plpc) * 100 : (cost > 0 ? (pl / cost) * 100 : null);
+  return { sym: String(o.symbol || '—'), qty, cost, val, avg, cur, pl, plPct };
+}
+
 function renderUS(u, force) {
   u = obj(u); LAST_US = u;
   renderHeaderUS(u);
@@ -1850,11 +1873,19 @@ function renderUS(u, force) {
   const last = lastRow ? num(lastRow.equity) : null;
   const cash = lastRow ? num(lastRow.cash) : null;
   const ret = last != null && cap ? (last / cap - 1) * 100 : null;
+  const totalDiff = last != null ? last - cap : null;
   const kalkan = usExtractKalkan(u.reports);
   const macro = usExtractMacro(u.reports);
   const repCount = Object.keys(obj(u.reports)).length;
   const posArr = arr(u.positions);
-  const totalPosVal = posArr.reduce((s, p) => s + (num(obj(p).market_value) ?? num(obj(p).amount) ?? 0), 0) + (cash ?? 0);
+  const posMetrics = posArr.map(usPosMetrics);
+  const totalCost = posMetrics.reduce((s, m) => s + m.cost, 0);
+  const totalStockVal = posMetrics.reduce((s, m) => s + m.val, 0);
+  const openPl = totalStockVal - totalCost;
+  const openPlPct = totalCost > 0 ? (openPl / totalCost) * 100 : null;
+  const totalPosVal = totalStockVal + (cash ?? 0);
+  const investedPct = cap > 0 && totalCost > 0 ? (totalCost / cap) * 100 : null;
+  const cashPct = totalPosVal > 0 && cash != null ? (cash / totalPosVal) * 100 : null;
 
   const hero = `<div class="card us-hero">
     <div class="ushead">
@@ -1868,10 +1899,11 @@ function renderUS(u, force) {
       </div>
     </div>
     <div class="usfigs">
-      <div>Sanal sermaye<span class="big num">${money(cap)}</span></div>
-      <div>Son özkaynak<span class="big num">${last == null ? '—' : money(last)}</span></div>
-      <div>Başlangıçtan beri<span class="big num ${ret == null ? '' : ret >= 0 ? 'pos' : 'neg'}">${ret == null ? '—' : (ret >= 0 ? '+' : '−') + nf(Math.abs(ret), 1) + '%'}</span></div>
-      <div>Nakit<span class="big num">${cash == null ? '—' : money(cash)}</span></div>
+      <div>Sanal sermaye<span class="big num">${money(cap)}</span><span class="sub">başlangıç bütçesi</span></div>
+      <div>Hisselere harcanan<span class="big num">${posMetrics.length ? money(totalCost) : money(0)}</span><span class="sub num">${investedPct != null ? `bütçenin %${nf(investedPct, 1)}’i` : 'açık pozisyon yok'}</span></div>
+      <div>Hisse güncel değeri<span class="big num">${posMetrics.length ? money(totalStockVal) : money(0)}</span><span class="sub num ${posMetrics.length && totalCost > 0 ? cls(openPl) : ''}">${posMetrics.length && totalCost > 0 ? `${usd(openPl)} (${openPlPct >= 0 ? '+' : '−'}%${nf(Math.abs(openPlPct), 1)})` : 'nakitte'}</span></div>
+      <div>Nakit<span class="big num">${cash == null ? '—' : money(cash)}</span><span class="sub num">${cashPct != null ? `kasanın %${nf(cashPct, 1)}’i` : '—'}</span></div>
+      <div>Son özkaynak<span class="big num ${ret == null ? '' : ret >= 0 ? 'pos' : 'neg'}">${last == null ? '—' : money(last)}</span><span class="sub num ${totalDiff == null ? '' : cls(totalDiff)}">${totalDiff == null ? '—' : `${usd(totalDiff)} (${ret >= 0 ? '+' : '−'}%${nf(Math.abs(ret), 1)})`}</span></div>
     </div>
     <form class="usform" id="usCapForm"><label for="usCap">Sanal sermaye ($)</label>
       <input id="usCap" type="number" min="100" max="100000" step="100" value="${Math.round(cap)}" required>
@@ -1886,15 +1918,23 @@ function renderUS(u, force) {
     <button type="button" class="us-subtab" role="tab" data-sub="analizler" aria-selected="${usSubTab === 'analizler'}">🔬 Analizler (${repCount})</button>
   </div>`;
 
-  const allocRows = posArr.map(p => {
-    const o = obj(p);
-    const val = num(o.market_value) ?? num(o.amount) ?? 0;
-    const share = totalPosVal > 0 ? (val / totalPosVal) * 100 : 0;
-    return `<div class="us-alloc-row">
-      <div class="us-alloc-top"><span><b>${esc(o.symbol || '—')}</b> <span class="mute">· ${num(o.qty) == null ? '—' : nf(o.qty, 2)} adet @ ${num(o.price) == null ? '—' : money(o.price)}</span></span><span class="num"><b>${money(val)}</b> <span class="mute">(%${nf(share, 1)})</span></span></div>
-      <div class="us-alloc-bar"><i style="width:${Math.min(100, share).toFixed(1)}%"></i></div>
-    </div>`;
-  }).join('') || `<p class="note">${US_EMPTY}</p>`;
+  const allocRows = posMetrics.length
+    ? posMetrics.map(m => {
+        const share = totalPosVal > 0 ? (m.val / totalPosVal) * 100 : 0;
+        const pxLine = m.avg != null && m.cur != null && Math.abs(m.cur - m.avg) > 0.004
+          ? `Alış ${money(m.avg)} → Güncel ${money(m.cur)}`
+          : (m.cur != null ? `Fiyat ${money(m.cur)}` : '—');
+        const plBadge = m.cost > 0
+          ? `<span class="num ${cls(m.pl)}"><b>${usd(m.pl)}</b>${m.plPct != null ? ` (${m.plPct >= 0 ? '+' : '−'}%${nf(Math.abs(m.plPct), 1)})` : ''}</span>`
+          : '';
+        return `<div class="us-alloc-row">
+          <div class="us-alloc-top"><span><b>${esc(m.sym)}</b> <span class="mute">· ${m.qty == null ? '—' : nf(m.qty, 2)} adet</span></span><span class="num"><b>${money(m.val)}</b> <span class="mute">(%${nf(share, 1)})</span></span></div>
+          <div class="us-alloc-sub"><span>${pxLine} · Harcanan <b style="color:var(--ink)">${money(m.cost)}</b></span>${plBadge}</div>
+          <div class="us-alloc-bar"><i style="width:${Math.min(100, share).toFixed(1)}%"></i></div>
+        </div>`;
+      }).join('')
+      + `<div class="us-alloc-tot"><span>Toplam harcanan: <b class="num" style="color:var(--ink)">${money(totalCost)}</b> → Güncel: <b class="num" style="color:var(--ink)">${money(totalStockVal)}</b></span><span>Açık K/Z: <b class="num ${cls(openPl)}">${usd(openPl)}${openPlPct != null ? ` (${openPlPct >= 0 ? '+' : '−'}%${nf(Math.abs(openPlPct), 1)})` : ''}</b> · Nakit: <b class="num" style="color:var(--ink)">${cash == null ? '—' : money(cash)}</b></span></div>`
+    : `<p class="note">${US_EMPTY}</p>`;
 
   const kalkanCards = kalkan.rows.map(r => `<div class="us-kcell${r.etf === kalkan.pick ? ' pick' : ''}">
     <small>${esc(r.etf)}${r.etf === kalkan.pick ? ' ★' : ''}</small>
