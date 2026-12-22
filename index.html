@@ -479,39 +479,109 @@ details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;co
 .tk-del:hover{background:rgba(255,143,163,.14)}
 .tk-donut-wrap{position:relative;width:100%;height:210px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 60%,rgba(143,122,168,.11),rgba(13,7,18,.65));margin-bottom:12px;cursor:grab;touch-action:none}
 .tk-donut-wrap canvas{display:block;width:100%;height:100%}
+.tk-pulse{display:grid;gap:12px;background:linear-gradient(135deg,rgba(180,140,255,.07),rgba(155,232,200,.05) 55%,rgba(245,200,115,.045));border:1px solid rgba(255,255,255,.15)}
+.tk-pulse-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+.tk-pulse-head h3{margin:0;font:600 16px Inter,sans-serif}
+.tk-breadth{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12.5px;color:var(--mute)}
+.tk-bbar{display:flex;inline-size:110px;block-size:7px;border-radius:999px;overflow:clip;background:rgba(255,255,255,.08)}
+.tk-bbar .up{background:var(--mint)}
+.tk-bbar .dn{background:var(--rose)}
+.tk-mstrip{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
+.tk-mcard{display:grid;gap:3px;text-align:left;padding:9px 11px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);cursor:pointer;min-block-size:66px;min-inline-size:0;transition:border-color .15s,background-color .15s}
+.tk-mcard:hover,.tk-mcard[aria-pressed="true"]{border-color:rgba(155,232,200,.52);background:rgba(155,232,200,.08)}
+.tk-mcard-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;color:var(--mute)}
+.tk-mcard-px{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.tk-mcard-px b{font-size:15px}
+.tk-mcard-px small{font-size:12px;font-weight:600}
+.tk-ctop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.tk-cgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
+.tk-ccard{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:9px 11px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.028);cursor:pointer;min-inline-size:0;transition:border-color .15s,background-color .15s}
+.tk-ccard:hover,.tk-ccard.active{border-color:rgba(180,140,255,.55);background:rgba(180,140,255,.09)}
+.tk-ccard-sym{font:600 13.5px Inter,sans-serif;display:flex;align-items:center;gap:5px;min-inline-size:0}
+.tk-ccard-sub{font-size:11.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-ccard-px{text-align:right;font-size:13.5px}
+.tk-ccard-px b{display:block}
+.tk-ccard-px small{display:block;font-size:12px;font-weight:600}
+.tk-quickadd{min-block-size:28px;min-inline-size:28px;padding:0 7px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:600 12.5px Inter,sans-serif;cursor:pointer}
+.tk-quickadd:hover{border-color:var(--mint);color:var(--mint);background:rgba(155,232,200,.12)}
+.tk-quickadd.in{border-color:rgba(155,232,200,.45);color:var(--mint);background:rgba(155,232,200,.12)}
+.tk-chip-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-block-start:8px}
+.tk-chip-lbl{font-size:11.5px;font-weight:600;color:var(--mute);margin-inline-end:2px}
+.tk-chip.crypto{border-color:rgba(180,140,255,.32)}
+.tk-chip.crypto:hover,.tk-chip.crypto[aria-pressed="true"]{border-color:#b48cff;background:rgba(180,140,255,.16);color:#dfd0ff}
 </style>
-<section class="band wide" id="tkSec"><h2>Borsa &amp; Portföy Takip</h2>
+<section class="band wide" id="tkSec"><h2>Borsa, Kripto &amp; Portföy Takip</h2>
   <div class="tk-shell" id="tkShell">
+    <div class="card tk-pulse" id="tkPulseCard">
+      <div class="tk-pulse-head">
+        <h3>🌍 Canlı Piyasa Nabzı</h3>
+        <div class="tk-breadth" id="tkBreadth"><span class="mute">Piyasa verileri yükleniyor…</span></div>
+      </div>
+      <div class="tk-mstrip" id="tkTradFiStrip"><div class="mute" style="font-size:13px">Endeksler ve döviz getiriliyor…</div></div>
+      <div class="tk-ctop">
+        <div class="us-modes" id="tkPulseTabs" role="tablist" aria-label="Kripto piyasa görünümü">
+          <button type="button" class="us-mode" role="tab" data-ptab="majors" aria-pressed="true" aria-selected="true">⭐ Kripto Majörler</button>
+          <button type="button" class="us-mode" role="tab" data-ptab="topVolume" aria-pressed="false" aria-selected="false">🔥 Hacim Liderleri</button>
+          <button type="button" class="us-mode" role="tab" data-ptab="gainers" aria-pressed="false" aria-selected="false">🚀 En Çok Yükselen</button>
+          <button type="button" class="us-mode" role="tab" data-ptab="losers" aria-pressed="false" aria-selected="false">📉 En Çok Düşen</button>
+        </div>
+        <span class="mute" id="tkPulseUpdated" style="font-size:12px">OKX 7/24 Saf Kripto</span>
+      </div>
+      <div class="tk-cgrid" id="tkCryptoGrid"><div class="mute" style="font-size:13px">Kripto piyasası yükleniyor…</div></div>
+    </div>
+
     <div class="card tk-search-card">
       <div class="tk-srow">
         <div class="tk-sbox">
-          <input id="tkSearch" type="search" autocomplete="off" placeholder="Hisse, ETF veya BIST ara… (ör. Apple, AMZN, NVDA, THYAO.IS)" aria-label="Hisse veya ETF ara">
+          <input id="tkSearch" type="search" autocomplete="off" placeholder="Hisse, ETF, BIST veya Kripto ara… (ör. BTC, SOL, AAPL, NVDA, THYAO.IS)" aria-label="Hisse, ETF veya kripto ara">
           <div class="tk-drop" id="tkDrop" role="listbox" aria-label="Arama sonuçları"></div>
+        </div>
+        <div class="us-modes" id="tkSearchModes" role="group" aria-label="Arama filtresi">
+          <button type="button" class="us-mode" data-smode="all" aria-pressed="true">Tümü</button>
+          <button type="button" class="us-mode" data-smode="crypto" aria-pressed="false">🪙 Kripto</button>
+          <button type="button" class="us-mode" data-smode="stock" aria-pressed="false">🏛️ Hisse/ETF</button>
         </div>
         <button type="button" id="tkRefreshBtn" style="min-height:44px;padding:0 16px;font-size:14px">↻ Yenile</button>
       </div>
-      <div class="tk-chips" id="tkChips">
-        <button type="button" class="tk-chip" data-sym="AAPL">AAPL</button>
-        <button type="button" class="tk-chip" data-sym="AMZN">AMZN</button>
-        <button type="button" class="tk-chip" data-sym="NVDA">NVDA</button>
-        <button type="button" class="tk-chip" data-sym="MSFT">MSFT</button>
-        <button type="button" class="tk-chip" data-sym="GOOGL">GOOGL</button>
-        <button type="button" class="tk-chip" data-sym="TSLA">TSLA</button>
-        <button type="button" class="tk-chip" data-sym="SPY">SPY</button>
-        <button type="button" class="tk-chip" data-sym="QQQ">QQQ</button>
-        <button type="button" class="tk-chip" data-sym="GLD">GLD</button>
-        <button type="button" class="tk-chip" data-sym="THYAO.IS">THYAO.IS</button>
+      <div id="tkChips">
+        <div class="tk-chip-grp">
+          <span class="tk-chip-lbl">🪙 Kripto:</span>
+          <button type="button" class="tk-chip crypto" data-sym="BTC-USDT">BTC</button>
+          <button type="button" class="tk-chip crypto" data-sym="ETH-USDT">ETH</button>
+          <button type="button" class="tk-chip crypto" data-sym="SOL-USDT">SOL</button>
+          <button type="button" class="tk-chip crypto" data-sym="XRP-USDT">XRP</button>
+          <button type="button" class="tk-chip crypto" data-sym="BNB-USDT">BNB</button>
+          <button type="button" class="tk-chip crypto" data-sym="SUI-USDT">SUI</button>
+          <button type="button" class="tk-chip crypto" data-sym="DOGE-USDT">DOGE</button>
+          <button type="button" class="tk-chip crypto" data-sym="LINK-USDT">LINK</button>
+        </div>
+        <div class="tk-chip-grp">
+          <span class="tk-chip-lbl">🏛️ Borsa:</span>
+          <button type="button" class="tk-chip" data-sym="AAPL">AAPL</button>
+          <button type="button" class="tk-chip" data-sym="AMZN">AMZN</button>
+          <button type="button" class="tk-chip" data-sym="NVDA">NVDA</button>
+          <button type="button" class="tk-chip" data-sym="MSFT">MSFT</button>
+          <button type="button" class="tk-chip" data-sym="SPY">SPY</button>
+          <button type="button" class="tk-chip" data-sym="QQQ">QQQ</button>
+          <button type="button" class="tk-chip" data-sym="GLD">GLD</button>
+          <button type="button" class="tk-chip" data-sym="THYAO.IS">THYAO.IS</button>
+        </div>
       </div>
     </div>
 
     <div class="tk-grid">
       <div class="card" id="tkInspector">
-        <div class="mute">Hisse seçin veya yukarıdan arayın…</div>
+        <div class="mute">Hisse veya coin seçin ya da yukarıdan arayın…</div>
       </div>
       <div class="card" id="tkWatchCard">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
           <h3 style="margin:0;font:600 16px Inter,sans-serif">Portföyüm &amp; İzleme Listem</h3>
           <span class="mute" id="tkCount" style="font-size:12.5px">Yükleniyor…</span>
+        </div>
+        <div class="us-modes" id="tkListFilters" style="margin-bottom:10px" role="group" aria-label="İzleme listesi filtresi">
+          <button type="button" class="us-mode" data-lflt="all" aria-pressed="true">Tümü</button>
+          <button type="button" class="us-mode" data-lflt="crypto" aria-pressed="false">🪙 Kripto</button>
+          <button type="button" class="us-mode" data-lflt="stock" aria-pressed="false">🏛️ Hisse/ETF</button>
         </div>
         <div id="tkPortfolioSum"></div>
         <div id="tkDonutSlot"></div>
@@ -2131,16 +2201,20 @@ async function loadUS() {
   }
 }
 
-// ---- Borsa & Portföy Takip (BM-043) ----------------------------------------
+// ---- Borsa, Kripto & Portföy Takip (BM-043 / BM-047) -----------------------
 const MARKET_URL = 'https://ctnvxllwkfqiypzowomy.supabase.co/functions/v1/market_quote';
 let tkItems = [];
 let tkQuotes = {};
 let tkLoaded = false;
-let tkSelected = 'AAPL';
+let tkSelected = 'BTC-USDT';
 let tkRange = '1y';
 let tkMode3d = true;
 let tkChartData = null;
 let tkSearchTimer = null;
+let tkSearchMode = 'all';
+let tkListFilter = 'all';
+let tkPulseTab = 'majors';
+let tkPulseData = null;
 let tkStops = [];
 const tkCam = { chart: { yaw: -0.32, pitch: 0.28 }, donut: { yaw: -0.5, pitch: 0.45, auto: true } };
 
@@ -2149,12 +2223,34 @@ function stopTk3D() {
   tkStops = [];
 }
 
+function isCryptoSym(sym, q) {
+  const s = String(sym || '').toUpperCase();
+  return /-USDT$/.test(s) || /-USD$/.test(s) || q?.assetType === 'CRYPTO' || q?.currency === 'USDT';
+}
+
 function fmtCcy(v, ccy) {
   const n = num(v);
   if (n == null) return '—';
   const sym = ccy === 'TRY' ? '₺' : ccy === 'EUR' ? '€' : ccy === 'GBP' ? '£' : '$';
-  const dec = Math.abs(n) < 5 ? 3 : 2;
+  const a = Math.abs(n);
+  const dec = a === 0 ? 2 : a < 0.0001 ? 8 : a < 0.01 ? 6 : a < 1 ? 4 : a < 10 ? 3 : 2;
   return `${nf(n, dec)} ${sym}`;
+}
+
+function fmtVolUsd(v) {
+  const n = num(v);
+  if (n == null || n <= 0) return '—';
+  if (n >= 1e9) return `$${nf(n / 1e9, 2)}B`;
+  if (n >= 1e6) return `$${nf(n / 1e6, 1)}M`;
+  if (n >= 1e3) return `$${nf(n / 1e3, 0)}K`;
+  return `$${nf(n, 0)}`;
+}
+
+function fmtQty(q) {
+  const n = num(q);
+  if (n == null) return '0';
+  if (n % 1 === 0) return nf(n, 0);
+  return Math.abs(n) < 1 ? nf(n, 4) : nf(n, 2);
 }
 
 function tkSparkSvg(vals, isPos) {
@@ -2174,6 +2270,75 @@ async function fetchMarket(params) {
   return j;
 }
 
+async function loadMarketPulse() {
+  try {
+    tkPulseData = await fetchMarket({ action: 'market' });
+    renderMarketPulse();
+  } catch (e) {
+    const bEl = $('tkBreadth');
+    if (bEl && !tkPulseData) bEl.innerHTML = `<span class="mute">Piyasa özeti geçici olarak alınamadı.</span>`;
+  }
+}
+
+function renderMarketPulse() {
+  const d = obj(tkPulseData);
+  const bEl = $('tkBreadth'), tfEl = $('tkTradFiStrip'), cgEl = $('tkCryptoGrid'), updEl = $('tkPulseUpdated');
+  if (!tfEl || !cgEl) return;
+
+  const tradfi = arr(d.tradfi);
+  if (tradfi.length) {
+    tfEl.innerHTML = tradfi.map(x => {
+      const o = obj(x);
+      const chg = num(o.dayChgPct);
+      const isIdx = o.symbol === '^VIX' || o.symbol === 'XU100.IS';
+      const pxTxt = o.price == null ? '—' : isIdx ? nf(o.price, 2) : fmtCcy(o.price, o.currency);
+      return `<button type="button" class="tk-mcard" data-sym="${esc(o.symbol)}" aria-pressed="${o.symbol === tkSelected}">
+        <div class="tk-mcard-top"><span>${esc(o.label || o.symbol)}</span>${tkSparkSvg(o.spark, (chg ?? 0) >= 0)}</div>
+        <div class="tk-mcard-px num"><b>${pxTxt}</b><small class="${chg == null ? 'mute' : chg >= 0 ? 'pos' : 'neg'}">${chg == null ? '—' : (chg >= 0 ? '+' : '−') + nf(Math.abs(chg), 2) + '%'}</small></div>
+      </button>`;
+    }).join('');
+  }
+
+  const cr = obj(d.crypto);
+  const br = obj(cr.breadth);
+  if (bEl && num(br.total)) {
+    const tot = num(br.total) || 1;
+    const up = num(br.up) || 0, dn = num(br.down) || 0;
+    const upPct = Math.round((up / tot) * 100), dnPct = Math.round((dn / tot) * 100);
+    bEl.innerHTML = `<span>OKX ${tot} likit coin</span>
+      <span class="pos num">▲ ${up}</span>
+      <span class="neg num">▼ ${dn}</span>
+      <span class="tk-bbar" aria-label="Yükselen ${up}, düşen ${dn}"><span class="up" style="width:${upPct}%"></span><span class="dn" style="width:${dnPct}%"></span></span>
+      <span class="num">24s Hacim <b style="color:var(--ink)">${fmtVolUsd(br.totalVolUsd)}</b></span>`;
+  }
+  if (updEl && d.updatedAt) updEl.textContent = `OKX 7/24 Saf Kripto · ${tm(d.updatedAt)}`;
+
+  const savedSet = new Set(tkItems.map(x => x.symbol));
+  const list = arr(cr[tkPulseTab] || cr.majors);
+  if (!list.length) {
+    cgEl.innerHTML = `<div class="mute" style="font-size:13px">Kripto listesi bekleniyor…</div>`;
+    return;
+  }
+  cgEl.innerHTML = list.map(row => {
+    const r = obj(row);
+    const chg = num(r.dayChgPct);
+    const inList = savedSet.has(r.symbol);
+    return `<div class="tk-ccard${r.symbol === tkSelected ? ' active' : ''}" data-sym="${esc(r.symbol)}">
+      <div style="min-inline-size:0">
+        <div class="tk-ccard-sym"><span>${esc(r.base || r.symbol)}</span><span class="mute" style="font-weight:400;font-size:11.5px">/USDT</span></div>
+        <div class="tk-ccard-sub">${esc(r.name || '')} · ${fmtVolUsd(r.vol24hUsd)}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:7px">
+        <div class="tk-ccard-px num">
+          <b>${fmtCcy(r.price, 'USDT')}</b>
+          <small class="${chg == null ? 'mute' : chg >= 0 ? 'pos' : 'neg'}">${chg == null ? '—' : (chg >= 0 ? '+' : '−') + nf(Math.abs(chg), 2) + '%'}</small>
+        </div>
+        <button type="button" class="tk-quickadd${inList ? ' in' : ''}" data-qadd="${esc(r.symbol)}" data-qname="${esc(r.name || r.symbol)}" aria-label="${esc(r.symbol)} ${inList ? 'listede' : 'izleme listesine ekle'}" title="${inList ? 'Listede kayıtlı' : 'İzleme listesine ekle'}">${inList ? '✓' : '+'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 async function loadWatchlist() {
   if (!sb || !token) return;
   const { data, error } = await sb.rpc('wl_list', { p_token: token });
@@ -2185,6 +2350,7 @@ async function loadWatchlist() {
   tkLoaded = true;
   if (tkItems.length && !tkChartData) tkSelected = tkItems[0].symbol;
   renderTkList();
+  if (tkPulseData) renderMarketPulse();
   await refreshWatchQuotes();
 }
 
@@ -2310,30 +2476,32 @@ function renderTkPortfolioDonut(holdings) {
 function renderTkList() {
   const listEl = $('tkList'), sumEl = $('tkPortfolioSum'), cntEl = $('tkCount');
   if (!listEl) return;
-  cntEl.textContent = `${tkItems.length} sembol`;
+  const cryptoCnt = tkItems.filter(it => isCryptoSym(it.symbol, tkQuotes[it.symbol])).length;
+  const stockCnt = tkItems.length - cryptoCnt;
+  cntEl.textContent = `${tkItems.length} sembol (${cryptoCnt} kripto · ${stockCnt} hisse/ETF)`;
   if (!tkItems.length) {
     sumEl.innerHTML = '';
     $('tkDonutSlot').innerHTML = '';
-    listEl.innerHTML = `<div class="note" style="margin:0">Henüz izlediğin bir hisse yok. Yukarıdan Apple, Amazon, NVDA veya BIST hissesi arayıp ekleyebilirsin.<div style="margin-top:10px"><button type="button" id="tkSeedBtn" style="min-height:38px;font-size:13.5px;padding:0 14px">+ Hızlı Başlat (AAPL, AMZN, NVDA)</button></div></div>`;
+    listEl.innerHTML = `<div class="note" style="margin:0">Henüz izlediğin bir hisse veya coin yok. Yukarıdaki piyasa listesinden <b>+</b> ile ya da arayarak ekleyebilirsin.<div style="margin-top:10px"><button type="button" id="tkSeedBtn" style="min-height:38px;font-size:13.5px;padding:0 14px">+ Hızlı Başlat (BTC, ETH, AAPL, SPY)</button></div></div>`;
     const sbBtn = $('tkSeedBtn');
     if (sbBtn) sbBtn.addEventListener('click', async () => {
       sbBtn.disabled = true; sbBtn.textContent = 'Ekleniyor…';
-      for (const [sym, nm] of [['AAPL', 'Apple Inc.'], ['AMZN', 'Amazon.com, Inc.'], ['NVDA', 'NVIDIA Corporation']]) {
+      for (const [sym, nm] of [['BTC-USDT', 'Bitcoin'], ['ETH-USDT', 'Ethereum'], ['AAPL', 'Apple Inc.'], ['SPY', 'SPDR S&P 500 ETF']]) {
         await sb.rpc('wl_upsert', { p_token: token, p_symbol: sym, p_label: nm, p_qty: 0, p_avg_cost: 0, p_note: null });
       }
       await loadWatchlist();
-      inspectTicker('AAPL');
+      inspectTicker('BTC-USDT');
     });
     return;
   }
 
-  // Group portfolio totals cleanly by currency (USD vs TRY etc.)
+  // Group portfolio totals cleanly by currency (USD vs USDT vs TRY)
   const byCcy = {};
   const holdingsByCcy = {};
   for (const it of tkItems) {
     const q = obj(tkQuotes[it.symbol]);
     const qty = num(it.qty) ?? 0, cost = num(it.avg_cost) ?? 0, price = num(q.price);
-    const ccy = String(q.currency || (it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
+    const ccy = String(q.currency || (it.symbol.endsWith('-USDT') ? 'USDT' : it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
     if (qty > 0 && price != null) {
       const b = byCcy[ccy] || (byCcy[ccy] = { val: 0, cost: 0, dayPnl: 0 });
       const val = qty * price;
@@ -2349,34 +2517,48 @@ function renderTkList() {
       const b = byCcy[ccy];
       const pnl = b.cost > 0 ? b.val - b.cost : null;
       const pnlPct = b.cost > 0 ? (pnl / b.cost) * 100 : null;
+      const ccyLbl = ccy === 'USDT' ? 'Kripto · USDT' : ccy === 'TRY' ? 'BIST · TRY' : 'Hisse/ETF · USD';
       return `<div class="tk-psum">
-        <div class="tk-pbox"><small>Portföy Değeri (${esc(ccy)})</small><b class="num">${fmtCcy(b.val, ccy)}</b></div>
+        <div class="tk-pbox"><small>Portföy (${esc(ccyLbl)})</small><b class="num">${fmtCcy(b.val, ccy)}</b></div>
         <div class="tk-pbox"><small>Anlık Kâr / Zarar</small><b class="num ${pnl == null ? '' : pnl >= 0 ? 'pos' : 'neg'}">${pnl == null ? 'Maliyet yok' : (pnl >= 0 ? '+' : '−') + fmtCcy(Math.abs(pnl), ccy) + ' (' + (pnlPct >= 0 ? '+' : '−') + nf(Math.abs(pnlPct), 1) + '%)'}</b></div>
-        <div class="tk-pbox"><small>Bugün</small><b class="num ${b.dayPnl >= 0 ? 'pos' : 'neg'}">${(b.dayPnl >= 0 ? '+' : '−') + fmtCcy(Math.abs(b.dayPnl), ccy)}</b></div>
+        <div class="tk-pbox"><small>${ccy === 'USDT' ? '24 Saat' : 'Bugün'}</small><b class="num ${b.dayPnl >= 0 ? 'pos' : 'neg'}">${(b.dayPnl >= 0 ? '+' : '−') + fmtCcy(Math.abs(b.dayPnl), ccy)}</b></div>
       </div>`;
     }).join('');
-    const primaryCcy = byCcy.USD ? 'USD' : ccyKeys[0];
+    const primaryCcy = byCcy.USDT ? 'USDT' : byCcy.USD ? 'USD' : ccyKeys[0];
     renderTkPortfolioDonut(holdingsByCcy[primaryCcy] || []);
   } else {
-    sumEl.innerHTML = `<p class="note" style="margin:0 0 10px">İzleme listesi modundasın. Kendi hisselerinin kâr/zararını görmek için bir hisseye tıklayıp <b>Adet</b> ve <b>Ort. Maliyet</b> gir.</p>`;
+    sumEl.innerHTML = `<p class="note" style="margin:0 0 10px">İzleme listesi modundasın. Kendi hisse veya coinlerinin kâr/zararını görmek için bir satıra tıklayıp <b>Adet</b> ve <b>Ort. Maliyet</b> gir.</p>`;
     $('tkDonutSlot').innerHTML = '';
   }
 
-  listEl.innerHTML = tkItems.map(it => {
+  const visible = tkItems.filter(it => {
+    const isCr = isCryptoSym(it.symbol, tkQuotes[it.symbol]);
+    if (tkListFilter === 'crypto') return isCr;
+    if (tkListFilter === 'stock') return !isCr;
+    return true;
+  });
+  if (!visible.length) {
+    listEl.innerHTML = `<div class="note" style="margin:0">Bu filtrede kayıtlı varlık yok. Yukarıdan ${tkListFilter === 'crypto' ? 'kripto' : 'hisse/ETF'} arayıp ekleyebilirsin.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = visible.map(it => {
     const q = obj(tkQuotes[it.symbol]);
+    const isCr = isCryptoSym(it.symbol, q);
     const price = num(q.price), chg = num(q.dayChgPct);
-    const ccy = String(q.currency || (it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
+    const ccy = String(q.currency || (it.symbol.endsWith('-USDT') ? 'USDT' : it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
     const qty = num(it.qty) ?? 0, cost = num(it.avg_cost) ?? 0;
     const holdVal = qty > 0 && price != null ? qty * price : null;
     const holdPnl = holdVal != null && cost > 0 ? holdVal - qty * cost : null;
     const holdPct = holdPnl != null && cost > 0 ? (holdPnl / (qty * cost)) * 100 : null;
+    const typeDot = isCr ? '<span class="us-pill" style="padding:1px 6px;font-size:10.5px;border-color:rgba(180,140,255,.45);color:#dfd0ff">🪙</span>' : '';
     const trendDot = q.above200 === true ? '<span class="us-pill mint" style="padding:1px 7px;font-size:11px">200g ↑</span>'
       : q.above200 === false ? '<span class="us-pill rose" style="padding:1px 7px;font-size:11px">200g ↓</span>' : '';
     return `<div class="tk-item${it.symbol === tkSelected ? ' active' : ''}" data-sym="${esc(it.symbol)}">
       <div>
-        <div class="tk-item-sym"><span>${esc(it.symbol)}</span>${trendDot}</div>
+        <div class="tk-item-sym">${typeDot}<span>${esc(it.symbol)}</span>${trendDot}</div>
         <div class="tk-item-sub">${esc(q.name || it.label || 'Yükleniyor…')}${it.note ? ' · ' + esc(it.note) : ''}</div>
-        ${qty > 0 ? `<div class="tk-item-hold num">${nf(qty, qty % 1 === 0 ? 0 : 2)} adet${holdVal != null ? ` · <b>${fmtCcy(holdVal, ccy)}</b>` : ''}${holdPnl != null ? ` · <span class="${holdPnl >= 0 ? 'pos' : 'neg'}">${holdPnl >= 0 ? '+' : '−'}${fmtCcy(Math.abs(holdPnl), ccy)} (${holdPct >= 0 ? '+' : '−'}${nf(Math.abs(holdPct), 1)}%)</span>` : ''}</div>` : ''}
+        ${qty > 0 ? `<div class="tk-item-hold num">${fmtQty(qty)} adet${holdVal != null ? ` · <b>${fmtCcy(holdVal, ccy)}</b>` : ''}${holdPnl != null ? ` · <span class="${holdPnl >= 0 ? 'pos' : 'neg'}">${holdPnl >= 0 ? '+' : '−'}${fmtCcy(Math.abs(holdPnl), ccy)} (${holdPct >= 0 ? '+' : '−'}${nf(Math.abs(holdPct), 1)}%)</span>` : ''}</div>` : ''}
       </div>
       <div>${tkSparkSvg(q.spark, (chg ?? 0) >= 0)}</div>
       <div style="display:flex;align-items:center;gap:8px">
@@ -2479,7 +2661,9 @@ function mountTkChartCanvas(data) {
       for (let g = 0; g <= 4; g++) {
         const y = padT + (g / 4) * ch, val = hi - (g / 4) * span;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
-        ctx.fillText(nf(val, val < 10 ? 2 : 0), w - padR + 6, y + 4);
+        const a = Math.abs(val);
+        const yDec = a < 0.001 ? 6 : a < 0.1 ? 4 : a < 10 ? 2 : 0;
+        ctx.fillText(nf(val, yDec), w - padR + 6, y + 4);
       }
       const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
       grad.addColorStop(0, isUp ? 'rgba(155,232,200,0.32)' : 'rgba(255,143,163,0.30)');
@@ -2548,7 +2732,8 @@ function mountTkChartCanvas(data) {
 function renderTkInspector(d) {
   const el = $('tkInspector');
   if (!el) return;
-  const ccy = d.currency || 'USD';
+  const isCr = isCryptoSym(d.symbol, d);
+  const ccy = d.currency || (isCr ? 'USDT' : 'USD');
   const chg = num(d.dayChgPct);
   const existing = tkItems.find(x => x.symbol === d.symbol);
   const hi52 = num(d.high52), lo52 = num(d.low52), pxVal = num(d.price);
@@ -2556,12 +2741,12 @@ function renderTkInspector(d) {
 
   el.innerHTML = `<div class="tk-head">
       <div>
-        <div class="tk-sym">${esc(d.symbol)} <span class="us-pill" style="font-size:11.5px;vertical-align:4px">${esc(d.exchange || ccy)}</span></div>
+        <div class="tk-sym">${isCr ? '🪙 ' : ''}${esc(d.symbol)} <span class="us-pill" style="font-size:11.5px;vertical-align:4px">${esc(d.exchange || ccy)}</span></div>
         <div class="mute" style="font-size:14px;margin-top:2px">${esc(d.name || d.symbol)}</div>
       </div>
       <div style="text-align:right">
         <div class="tk-price num">${fmtCcy(pxVal, ccy)}</div>
-        <div class="num ${chg == null ? 'mute' : chg >= 0 ? 'pos' : 'neg'}" style="font-size:14.5px;font-weight:600">${chg == null ? '—' : (chg >= 0 ? '+' : '−') + nf(Math.abs(chg), 2) + '% bugün'}</div>
+        <div class="num ${chg == null ? 'mute' : chg >= 0 ? 'pos' : 'neg'}" style="font-size:14.5px;font-weight:600">${chg == null ? '—' : (chg >= 0 ? '+' : '−') + nf(Math.abs(chg), 2) + (isCr ? '% (24s)' : '% bugün')}</div>
       </div>
     </div>
     <div class="tk-controls">
@@ -2589,6 +2774,7 @@ function renderTkInspector(d) {
     <div class="tk-metrics">
       <div class="tk-mcell"><small>200g Trend</small><b class="${d.above200 === true ? 'pos' : d.above200 === false ? 'neg' : ''}">${d.above200 === true ? 'Üstünde ↑' : d.above200 === false ? 'Altında ↓' : '—'}</b></div>
       <div class="tk-mcell"><small>SMA 200</small><b class="num">${d.sma200 != null ? fmtCcy(d.sma200, ccy) : '—'}</b></div>
+      ${d.vol24hUsd != null ? `<div class="tk-mcell"><small>24s Hacim</small><b class="num">${fmtVolUsd(d.vol24hUsd)}</b></div>` : ''}
       <div class="tk-mcell"><small>1 Ay</small><b class="num ${(d.ret1m ?? 0) >= 0 ? 'pos' : 'neg'}">${d.ret1m == null ? '—' : (d.ret1m >= 0 ? '+' : '') + nf(d.ret1m, 1) + '%'}</b></div>
       <div class="tk-mcell"><small>3 Ay</small><b class="num ${(d.ret3m ?? 0) >= 0 ? 'pos' : 'neg'}">${d.ret3m == null ? '—' : (d.ret3m >= 0 ? '+' : '') + nf(d.ret3m, 1) + '%'}</b></div>
       <div class="tk-mcell"><small>6 Ay</small><b class="num ${(d.ret6m ?? 0) >= 0 ? 'pos' : 'neg'}">${d.ret6m == null ? '—' : (d.ret6m >= 0 ? '+' : '') + nf(d.ret6m, 1) + '%'}</b></div>
@@ -2599,7 +2785,7 @@ function renderTkInspector(d) {
       <div class="tk-addrow">
         <label>Adet (izleme için 0)<input id="tkQty" type="number" min="0" max="100000000" step="any" value="${existing ? existing.qty : 0}"></label>
         <label>Ort. Maliyet (${esc(ccy)})<input id="tkCost" type="number" min="0" max="10000000" step="any" value="${existing ? existing.avg_cost : 0}"></label>
-        <label>Kısa not (isteğe bağlı)<input id="tkNote" type="text" maxlength="120" placeholder="ör. Midas uzun vade" value="${esc(existing?.note || '')}"></label>
+        <label>Kısa not (isteğe bağlı)<input id="tkNote" type="text" maxlength="120" placeholder="${isCr ? 'ör. OKX spot uzun vade' : 'ör. Midas uzun vade'}" value="${esc(existing?.note || '')}"></label>
       </div>
       <div class="tk-addbtns">
         <button type="submit">${existing ? 'Kaydı Güncelle' : '+ Listeme Ekle'}</button>
@@ -2632,28 +2818,29 @@ function renderTkInspector(d) {
     tkQuotes[d.symbol] = d;
     $('tkSaveMsg').textContent = 'Kaydedildi.';
     renderTkList();
+    if (tkPulseData) renderMarketPulse();
     renderTkInspector(d);
   });
   const rmBtn = $('tkRemoveBtn');
   if (rmBtn) rmBtn.addEventListener('click', async () => {
     const { data: wl, error } = await sb.rpc('wl_delete', { p_token: token, p_symbol: d.symbol });
-    if (!error) { tkItems = arr(wl); renderTkList(); renderTkInspector(d); }
+    if (!error) { tkItems = arr(wl); renderTkList(); if (tkPulseData) renderMarketPulse(); renderTkInspector(d); }
   });
 
-  // Update chip active highlight
+  // Update chip & pulse highlights
   $('tkChips').querySelectorAll('[data-sym]').forEach(c => c.setAttribute('aria-pressed', c.dataset.sym === d.symbol ? 'true' : 'false'));
+  if (tkPulseData) renderMarketPulse();
   stopTk3D();
   requestAnimationFrame(() => {
     mountTkChartCanvas(d);
-    // Re-mount donut if present
     const byCcy = {}, holdingsByCcy = {};
     for (const it of tkItems) {
       const q = obj(tkQuotes[it.symbol]); const qty = num(it.qty) ?? 0, p = num(q.price);
-      const cc = String(q.currency || (it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
+      const cc = String(q.currency || (it.symbol.endsWith('-USDT') ? 'USDT' : it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
       if (qty > 0 && p != null) { byCcy[cc] = true; (holdingsByCcy[cc] = holdingsByCcy[cc] || []).push({ symbol: it.symbol, val: qty * p, ccy: cc }); }
     }
     const keys = Object.keys(byCcy);
-    if (keys.length) renderTkPortfolioDonut(holdingsByCcy[byCcy.USD ? 'USD' : keys[0]] || []);
+    if (keys.length) renderTkPortfolioDonut(holdingsByCcy[byCcy.USDT ? 'USDT' : byCcy.USD ? 'USD' : keys[0]] || []);
   });
 }
 
@@ -2662,6 +2849,7 @@ async function inspectTicker(symbol) {
   if (!sym) return;
   tkSelected = sym;
   renderTkList();
+  if (tkPulseData) renderMarketPulse();
   $('tkInspector').innerHTML = `<div class="mute">${esc(sym)} verileri getiriliyor…</div>`;
   try {
     const data = await fetchMarket({ action: 'chart', symbol: sym, range: tkRange });
@@ -2675,13 +2863,76 @@ async function inspectTicker(symbol) {
 }
 
 async function ensureTakipLoaded() {
+  const pulsePromise = loadMarketPulse();
   if (!tkLoaded) await loadWatchlist();
   if (!tkChartData) await inspectTicker(tkSelected);
   else renderTkInspector(tkChartData);
+  await pulsePromise;
 }
 
-// Wire Takip search, chips, refresh, and list click handlers once
+// Wire Takip market pulse, search, chips, filters, refresh, and list handlers once
 {
+  const pTabs = $('tkPulseTabs');
+  if (pTabs) pTabs.addEventListener('click', e => {
+    const b = e.target.closest('[data-ptab]');
+    if (!b) return;
+    tkPulseTab = b.dataset.ptab;
+    pTabs.querySelectorAll('[data-ptab]').forEach(x => {
+      const on = x.dataset.ptab === tkPulseTab;
+      x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if (tkPulseData) renderMarketPulse();
+  });
+  const tfStrip = $('tkTradFiStrip');
+  if (tfStrip) tfStrip.addEventListener('click', e => {
+    const b = e.target.closest('[data-sym]');
+    if (b) inspectTicker(b.dataset.sym);
+  });
+  const cGrid = $('tkCryptoGrid');
+  if (cGrid) cGrid.addEventListener('click', async e => {
+    const addBtn = e.target.closest('button[data-qadd]');
+    if (addBtn) {
+      e.stopPropagation();
+      const sym = addBtn.dataset.qadd, nm = addBtn.dataset.qname || sym;
+      const already = tkItems.some(x => x.symbol === sym);
+      addBtn.disabled = true;
+      const { data: wl, error } = already
+        ? await sb.rpc('wl_delete', { p_token: token, p_symbol: sym })
+        : await sb.rpc('wl_upsert', { p_token: token, p_symbol: sym, p_label: nm, p_qty: 0, p_avg_cost: 0, p_note: null });
+      addBtn.disabled = false;
+      if (!error) {
+        tkItems = arr(wl);
+        renderMarketPulse();
+        renderTkList();
+        if (!already) refreshWatchQuotes();
+        if (tkChartData && tkChartData.symbol === sym) renderTkInspector(tkChartData);
+      }
+      return;
+    }
+    const card = e.target.closest('.tk-ccard[data-sym]');
+    if (card) inspectTicker(card.dataset.sym);
+  });
+
+  const sModes = $('tkSearchModes');
+  if (sModes) sModes.addEventListener('click', e => {
+    const b = e.target.closest('[data-smode]');
+    if (!b) return;
+    tkSearchMode = b.dataset.smode;
+    sModes.querySelectorAll('[data-smode]').forEach(x => x.setAttribute('aria-pressed', x.dataset.smode === tkSearchMode ? 'true' : 'false'));
+    const sIn = $('tkSearch');
+    if (sIn && sIn.value.trim()) sIn.dispatchEvent(new Event('input'));
+  });
+
+  const lFlts = $('tkListFilters');
+  if (lFlts) lFlts.addEventListener('click', e => {
+    const b = e.target.closest('[data-lflt]');
+    if (!b) return;
+    tkListFilter = b.dataset.lflt;
+    lFlts.querySelectorAll('[data-lflt]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lflt === tkListFilter ? 'true' : 'false'));
+    renderTkList();
+  });
+
   const sIn = $('tkSearch'), drop = $('tkDrop');
   if (sIn && drop) {
     sIn.addEventListener('input', () => {
@@ -2690,22 +2941,31 @@ async function ensureTakipLoaded() {
       if (q.length < 1) { drop.classList.remove('on'); drop.innerHTML = ''; return; }
       tkSearchTimer = setTimeout(async () => {
         try {
-          const res = await fetchMarket({ action: 'search', q });
+          const res = await fetchMarket({ action: 'search', q, mode: tkSearchMode });
           const qs = arr(res.quotes);
           if (!qs.length) {
-            drop.innerHTML = `<button type="button" data-pick="${esc(q.toUpperCase())}"><span><b>${esc(q.toUpperCase())}</b> doğrudan getir</span><span class="mute">Sembol</span></button>`;
+            const direct = tkSearchMode === 'crypto' && !q.includes('-') ? `${q.toUpperCase()}-USDT` : q.toUpperCase();
+            drop.innerHTML = `<button type="button" data-pick="${esc(direct)}"><span><b>${esc(direct)}</b> doğrudan getir</span><span class="mute">Sembol</span></button>`;
           } else {
-            drop.innerHTML = qs.map(x => `<button type="button" data-pick="${esc(x.symbol)}"><span><b>${esc(x.symbol)}</b> <span class="mute">${esc(x.name)}</span></span><span class="mute" style="font-size:12px">${esc(x.exchange)} · ${esc(x.type)}</span></button>`).join('');
+            drop.innerHTML = qs.map(x => {
+              const isCr = x.type === 'CRYPTO';
+              const right = isCr && num(x.price) != null
+                ? `<span class="num">${fmtCcy(x.price, 'USDT')} <span class="${(num(x.dayChgPct) ?? 0) >= 0 ? 'pos' : 'neg'}">${(num(x.dayChgPct) ?? 0) >= 0 ? '+' : '−'}${nf(Math.abs(num(x.dayChgPct) ?? 0), 1)}%</span></span>`
+                : `${esc(x.exchange)} · ${esc(x.type)}`;
+              return `<button type="button" data-pick="${esc(x.symbol)}"><span>${isCr ? '🪙 ' : ''}<b>${esc(x.symbol)}</b> <span class="mute">${esc(x.name)}</span></span><span class="mute" style="font-size:12px">${right}</span></button>`;
+            }).join('');
           }
           drop.classList.add('on');
         } catch (e) { drop.classList.remove('on'); }
-      }, 280);
+      }, 240);
     });
     sIn.addEventListener('keydown', e => {
       if (e.key === 'Enter') {
         e.preventDefault();
         const first = drop.querySelector('button[data-pick]');
-        const pick = first ? first.dataset.pick : sIn.value.trim().toUpperCase();
+        const rawUp = sIn.value.trim().toUpperCase();
+        const fallback = tkSearchMode === 'crypto' && rawUp && !rawUp.includes('-') ? `${rawUp}-USDT` : rawUp;
+        const pick = first ? first.dataset.pick : fallback;
         if (pick) { drop.classList.remove('on'); sIn.value = ''; inspectTicker(pick); }
       } else if (e.key === 'Escape') {
         drop.classList.remove('on');
@@ -2729,7 +2989,7 @@ async function ensureTakipLoaded() {
   const refBtn = $('tkRefreshBtn');
   if (refBtn) refBtn.addEventListener('click', async () => {
     refBtn.disabled = true;
-    await Promise.all([refreshWatchQuotes(), inspectTicker(tkSelected)]);
+    await Promise.all([loadMarketPulse(), refreshWatchQuotes(), inspectTicker(tkSelected)]);
     refBtn.disabled = false;
   });
   const listEl = $('tkList');
@@ -2739,7 +2999,7 @@ async function ensureTakipLoaded() {
       e.stopPropagation();
       const sym = del.dataset.del;
       const { data: wl, error } = await sb.rpc('wl_delete', { p_token: token, p_symbol: sym });
-      if (!error) { tkItems = arr(wl); renderTkList(); if (tkChartData && tkChartData.symbol === sym) renderTkInspector(tkChartData); }
+      if (!error) { tkItems = arr(wl); renderTkList(); if (tkPulseData) renderMarketPulse(); if (tkChartData && tkChartData.symbol === sym) renderTkInspector(tkChartData); }
       return;
     }
     const row = e.target.closest('.tk-item[data-sym]');
