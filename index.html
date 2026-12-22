@@ -672,8 +672,9 @@ const STRAT = {
   dipci_seyrek: ['🎣 Dipçi (seyrek)', 'Dipçi ile aynı kural ama saatlik, az işlem: sert düşüş sonrası toparlanmayı bekler.'],
   hacimci_seyrek: ['💥 Hacimci (seyrek)', 'Hacimci ile aynı kural ama saatlik, az işlem: hacim patlamasında nadiren atlar.'],
   kaplumbaga: ['🐢 Kaplumbağa (30/15)', 'Sadece BTC ve ETH: 30 günlük tepeyi kırınca alır, 15 günlük dibe inince nakde geçer; çok az işlem yapar.'],
+  kaplumbaga_20: ['🐢 Kaplumbağa Top-20', 'En likit 20 saf kriptoda 30/15 günlük kırılım + BTC 50g kalkanı + %30 oynaklık hedefi (en fazla 5 coin).'],
   major_trend: ['🛡️ Majör Trend', 'Sadece BTC ve ETH: 50 günlük trendin üstündeyken alır, düşüşte nakitte bekler; oynaklığa göre boyutu ayarlar.'],
-  lider_rotasyon: ['🚀 Lider Rotasyon', 'Haftada 1 kez en güçlü 3 coini seçer; BTC 50 günlük ortalamanın altına inince %100 nakde kaçar.'],
+  lider_rotasyon: ['🚀 Lider Rotasyon (Top-20)', 'En likit 20 saf kriptodan haftada 1 kez en güçlü 3 coini seçer (Top-6 tampon + %30 oynaklık hedefi); BTC 50g altında %100 nakit.'],
 };
 const EXTRA_STRAT = {
   panik_1g: ['⚡ Panik 1 gün', 'Sert düşen coini 1 günlük ufukta toplar; sadece panik alıcıları girer.'],
@@ -682,7 +683,7 @@ const EXTRA_STRAT = {
 const SCOLOR = {
   klasik: '#ff8fa3', sabirli: '#ffb27a', kosucu: '#ffd47a', dipci: '#ff9f7a', hacimci: '#ff7fb0',
   klasik_seyrek: '#8fd4ff', sabirli_seyrek: '#7ad9c4', kosucu_seyrek: '#9be8c8', dipci_seyrek: '#6fb8e8', hacimci_seyrek: '#a9c8ff',
-  kaplumbaga: '#4ee6a3', major_trend: '#5ef2b6', lider_rotasyon: '#68d5ff',
+  kaplumbaga: '#4ee6a3', kaplumbaga_20: '#2fd8c8', major_trend: '#5ef2b6', lider_rotasyon: '#68d5ff',
   panik_1g: '#b48cff', panik_3g: '#8f6bff',
 };
 const scol = k => SCOLOR[k] || '#8f7aa8';
@@ -691,6 +692,7 @@ const sdesc = k => (STRAT[k] || EXTRA_STRAT[k] || ['', ''])[1];
 const exitTxt = t => t.exit_reason === 'target' ? 'kârla sattı'
   : t.exit_reason === 'trail' ? (+t.net_pnl > 0 ? 'stopu yukarı çekmişti, kârla sattı' : 'başa baş çıktı')
   : t.exit_reason === 'regime' ? 'trend bozuldu, nakde geçti'
+  : t.exit_reason === 'rotate' ? 'haftalık rotasyonla değişti'
   : t.exit_reason === 'time' ? 'süresi doldu, sattı' : 'zararı kesip sattı';
 const raceAcc = () => (RACE && Array.isArray(RACE.accounts)) ? RACE.accounts : [];
 const raceByUser = () => { const m = {}; for (const a of raceAcc()) if (a && a.username != null) m[a.username] = a; return m; };
