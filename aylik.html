@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aylık sonuçlar · tradebot</title>
+<style>
+:root{color-scheme:dark;--green:#a3ebd0;--pink:#ff9cb4;--muted:#c0b4ca;--line:#ffffff21}
+*{box-sizing:border-box}body{background:#1a0f1f;color:#fff;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:0}
+main{max-width:1020px;margin:auto;padding:clamp(14px,4vw,40px)}
+p,small,summary,label{color:var(--muted)}.tag{letter-spacing:2px;color:var(--green);font-size:12px;font-weight:600}
+h1,h2{letter-spacing:-.03em;line-height:1.16;font-weight:500;margin:.4em 0}
+h1{font-size:clamp(27px,5vw,44px)}h2{font-size:22px}p{margin:6px 0 16px}
+select,button{cursor:pointer;font:inherit;color:inherit;background:#301f39;border:1px solid var(--line);border-radius:9px;padding:10px;max-width:100%;min-height:44px}
+select{width:100%;display:block;margin-top:5px;color:white}button:hover,button:focus-visible{border-color:var(--green)}
+.controls,.kpi{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi{grid-template-columns:repeat(4,1fr);margin:20px 0 14px}.kpi div,details{border:1px solid var(--line);border-radius:14px;background:#ffffff04;padding:14px}
+.kpi b{display:block;font-size:clamp(20px,3vw,28px);font-weight:500}
+.plus{color:var(--green)}.minus{color:var(--pink)}
+.scroll{overflow:auto;margin-bottom:16px}table{width:100%;text-align:right;border-collapse:collapse;white-space:nowrap;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:10px}th{font-weight:500;color:var(--muted)}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#1a0f1f;padding-left:0}
+tr.current td{background:#2c2734}td button{border:0;background:transparent;padding:5px 9px;min-height:38px;text-align:left;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#a3ebd068}
+details{margin:16px 0}summary{cursor:pointer}summary b{color:white}.heat{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin-bottom:16px}.heat span{border-radius:7px;text-align:center;padding:7px 0;font-size:13px;background:#ffffff08}.heat small{display:block;font-size:11px}
+.heat span.plus{background:#9be8c818}.heat span.minus{background:#ff8fa31f}
+#comment{border-left:2px solid var(--green);padding-left:12px}
+@media(max-width:680px){.kpi{grid-template-columns:repeat(2,1fr);gap:7px}.controls{grid-template-columns:1fr}.heat{grid-template-columns:repeat(4,1fr)}th,td{padding:7px;font-size:13px}select{font-size:16px}.kpi div{padding:11px}}
+</style>
+</head>
+<body><main>
+<div class="tag">TRADEBOT &nbsp; / &nbsp; GEÇMİŞ TESTİ</div>
+<h1>Aylık sonuçlar</h1>
+<p id="scope">Karşılaştırma hazırlanıyor…</p>
+<div class="controls">
+<label>Piyasa ve dönem<select id="group"></select></label>
+<label>Strateji<select id="strategy"></select></label>
+</div>
+<section id="result" aria-live="polite"></section>
+<h2>Stratejileri karşılaştır</h2>
+<p>Satırdaki isme dokunarak ayrıntıları açabilirsin. Getiriler dolar bazında, işlem maliyetleri düşülmüş olarak gösterilir.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Strateji</th><th>Artı ay</th><th>Ort. ay</th><th>En kötü ay</th><th>Toplam</th><th>2× giderle toplam</th></tr></thead>
+<tbody id="ranking"></tbody></table></div>
+<details><summary>Nasıl hesaplandı?</summary>
+<p id="method"></p>
+<p>Her dönem 1.000 $ ile ayrı başlar. Kapanışta hesaplanan sinyal en erken bir sonraki açılışta işleme girer. Tek seferde en fazla bir varlık tutulur. 20 $ altındaki alımlar atlanır. Ay sonunda açık pozisyonun değeri hesaba katılır, satış zorlanmaz. Nakit faiz kazanmaz. Vergi ve döviz kuru dahil değildir.</p>
+<p>Artı ay, ay sonu bakiyesinin geçen ay sonuna göre arttığı aydır. Ortalama ay, aylık yüzdelerin aritmetik ortalamasıdır. Toplam getiri bileşiktir. Zirveden düşüş günlük kapanışlar üzerinden hesaplanır. İki kat gider sütunu aynı sinyalleri daha yüksek maliyetle yeniden çalıştırır.</p>
+<p>Kaynak Yahoo Finance günlük fiyatları. Fon ve hisselerde bölünme ve temettü düzeltmesi uygulanır. Bu tarihsel karşılaştırma canlı hesap veya gelecekteki getiri tahmini değildir. Dönemler kısmen örtüşür.</p>
+</details>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const fmt=(v,n=2)=>Number(v).toLocaleString('tr-TR',{minimumFractionDigits:n,maximumFractionDigits:n});
+const pct=v=>(v>0?'+':'')+fmt(v)+'%';
+const cls=v=>v>0?'plus':v<0?'minus':'';
+const metric=(title,val,color='')=>'<div><small>'+title+'</small><b class="'+color+'">'+val+'</b></div>';
+const labels={recent:'ABD fonları · 2023–',prior:'ABD fonları · 2015–2022',long:'ABD fonları · Tem 2008–',stocks:'12 ABD hissesi · 2023–',crypto:'BTC ve ETH · 2019–'};
+let data;
+function display(){
+ const g=el('group').value, rows=data.groups[g], idx=Number(el('strategy').value), a=rows[idx];
+ const crypto=g==='crypto', months=Object.entries(a.monthly);
+ el('scope').textContent=(g==='stocks'?'Bugün seçilen 12 hisseyle sınırlı örnek. Hayatta kalan şirketleri seçme yanlılığı var. ':crypto?'Kripto deneyi · USD fiyatlarıyla simülasyon. ':'ABD fonları · ')+months[0][0]+' – '+months.at(-1)[0]+' · '+a.months+' tam ay';
+ el('method').textContent=crypto?'İşlem yönü başına %0,20 maliyet. OKX canlı emirleri kullanılmadı.':'Her alım ve satışta 1,50 $ sabit ücret ve %0,10 fiyat kayması. Kesirli paylar kullanıldı. '+(g==='stocks'?'Örnek hisseler MSFT, AAPL, IBM, JNJ, WMT, MCD, KO, PG, JPM, HD, CAT ve DIS.':'9 sektör fonuyla QQQ, SPY, GLD, BIL ve TLT kullanıldı. Kalkan stratejisi her ay QQQ, SPY ve GLD arasından güçlü olanı seçer. Uygun seçenek yoksa kısa vadeli devlet tahvili fonu BIL’e geçer.');
+ const box=el('result');
+ box.innerHTML='<div class="kpi">'+metric('Kârlı ay',a.up+' / '+a.months)+metric('Ortanca ay',pct(a.median),cls(a.median))+metric('En kötü ay · '+a.worstMonth,pct(a.worst),cls(a.worst))+metric('Dönem sonu',fmt(data.capital*(1+a.total/100))+' $')+'</div><p id="comment"></p>'+
+ '<p>'+a.up+' artı, '+(a.months-a.up-a.flat)+' eksi, '+a.flat+' yatay ay. En uzun zarar serisi '+a.streak+' ay. Zirveden düşüş '+pct(a.drawdown)+'. En uzun zirve altında kalma süresi '+a.underwater+' işlem günü. '+a.orders+' emir için gider '+fmt(a.friction)+' $.</p>'+
+ '<div class="controls"><h2>Ay ay getiri</h2><label>Yıl<select id="year"></select></label></div><div id="calendar" class="heat"></div>';
+ el('comment').textContent=a.note;
+ const year=el('year');
+ [...new Set(months.map(([m])=>m.slice(0,4)))].reverse().forEach(y=>year.add(new Option(y,y)));
+ year.onchange=()=>{el('calendar').innerHTML=months.filter(([m])=>m.startsWith(year.value)).map(([m,r])=>'<span class="'+cls(r)+'"><small>'+['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'][Number(m.slice(-2))-1]+'</small>'+pct(r)+'</span>').join('')};
+ year.onchange();
+ el('ranking').replaceChildren();
+ rows.forEach((r,i)=>{
+   const tr=el('ranking').insertRow();if(i===idx)tr.className='current';
+   const b=document.createElement('button');b.textContent=r.name;b.onclick=()=>{el('strategy').value=i;display();el('strategy').focus()};tr.insertCell().append(b);
+   tr.insertCell().textContent=r.up+'/'+r.months;
+   for(const v of [r.avg,r.worst,r.total,r.stress]){const cell=tr.insertCell();cell.textContent=pct(v);cell.className=cls(v)}
+ });
+}
+function init(d){
+ data=d;
+ for(const id of Object.keys(labels))if(d.groups[id])el('group').add(new Option(labels[id]+(id==='prior'?'':d.through),id));
+ el('group').onchange=()=>{
+  el('strategy').replaceChildren();
+  d.groups[el('group').value].forEach((r,i)=>el('strategy').add(new Option(r.name,i,false,r.name==='Kalkan')));
+  display();
+ };
+ el('strategy').onchange=display;el('group').onchange();
+}
+fetch('aylik.json').then(r=>r.json()).then(init).catch(()=>el('scope').textContent='Karşılaştırma yüklenemedi. Bağlantını kontrol edip yenile.');
+</script></body></html>
