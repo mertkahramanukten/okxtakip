@@ -2195,22 +2195,33 @@ function renderUS(u, force) {
 
 function showShadowMonths(data) {
   const box = $('usMonths'), rows = arr(data?.reports?.live_shadow?.series);
-  const months = new Map();
-  for (const r of [...rows].sort((a,b) => String(a.day).localeCompare(String(b.day)))) {
-    const day = String(r.day || '').slice(0,10);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && r.shadow_equity != null && num(r.shadow_equity) != null)
-      months.set(day.slice(0,7), { day, eq: Number(r.shadow_equity) });
+  const months = new Map(), days = new Map();
+  const scale = num(data?.account?.scale) > 0 ? Number(data.account.scale) : 1;
+  for (const r of rows) {
+    const day = String(r?.day || '').slice(0,10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && num(r?.shadow_equity) != null)
+      days.set(day, {day, eq:Number(r.shadow_equity)});
   }
+  const samples = [...days.values()].sort((a,b)=>a.day.localeCompare(b.day));
+  for (const sample of samples) months.set(sample.day.slice(0,7), sample);
   const entries = [...months], lines = [];
+  function line(title, base, cur) {
+    const diff = cur.eq - base.eq, sign = diff > 0 ? '+' : '';
+    return `<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--line)"><span>${title}</span>
+       <b class="num ${diff<0?'neg':diff>0?'pos':''}">${sign}${nf(diff*scale,2)} $ (${sign}${nf(100*diff/base.eq,2)}%)</b></div>`;
+  }
   for (let i = entries.length - 1; i > 0 && lines.length < 6; i--) {
     const [month, cur] = entries[i], [prev, base] = entries[i-1];
     if (base.eq <= 0 || new Date(month+'-01') - new Date(prev+'-01') > 31*86400000) continue;
-    const diff = cur.eq - base.eq, sign = diff > 0 ? '+' : '';
-    lines.push(`<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--line)"><span>${month} · ${dt(cur.day)}</span>
-       <b class="num ${diff<0?'neg':diff>0?'pos':''}">${sign}${nf(diff,2)} $ (${sign}${nf(100*diff/base.eq,2)}%)</b></div>`);
+    lines.push(line(month+' · '+dt(cur.day),base,cur));
   }
-  box.innerHTML = lines.length ? lines.join('') + '<small>Önceki ayın son kaydına göre komisyon sonrası değişim. Açık pozisyonlar dahildir. Ay devam ediyorsa sonuç geçicidir.</small>'
-    : 'Aylık fark için art arda iki ayın komisyon sonrası kayıtları gerekiyor.';
+  if (lines.length) {
+    box.innerHTML = lines.join('') + '<small>Önceki ayın son kaydına göre komisyon sonrası değişim. Açık pozisyonlar dahildir. Ay devam ediyorsa sonuç geçicidir.</small>';
+  } else if (samples.length > 1 && samples[0].eq > 0 && entries.length === 1) {
+    const first = samples[0], last = samples[samples.length-1];
+    box.innerHTML = line('İlk kayıttan beri · '+dt(first.day)+' – '+dt(last.day),first,last)
+      + '<small>Komisyon sonrası ara sonuç. Aylık karşılaştırma ikinci ayın ilk kaydıyla başlar.</small>';
+  } else box.textContent = 'Aylık fark için art arda iki ayın komisyon sonrası kayıtları gerekiyor.';
 }
 
 async function loadUS() {
@@ -2602,9 +2613,10 @@ function renderTkList() {
   // Never mix currencies. Cost-free watch entries are excluded from performance.
   const groups = new Map();
   const missing = [], stale = [];
+  let missingHolding = false;
   for (const it of tkItems) {
     const q = obj(tkQuotes[it.symbol]), price = tkPrice(q.price);
-    if (price == null) missing.push(it.symbol);
+    if (price == null) { missing.push(it.symbol); if (num(it.qty) > 0) missingHolding = true; }
     else if (q.stale) stale.push(it.symbol);
     const qty = num(it.qty), cost = num(it.avg_cost);
     if (!(qty > 0) || price == null) continue;
@@ -2623,9 +2635,9 @@ function renderTkList() {
   sumEl.innerHTML = warning.map(w=>'<p class="neg">'+esc(w)+'</p>').join('') + [...groups].map(([cc,b])=>{
     const pnl = b.cost > 0 ? b.known-b.cost : null;
     return `<div class="tk-psum">
-      <div class="tk-pbox"><small>${missing.length?'Kısmi değer':'Portföy'} · ${esc(cc)}</small><b class="num">${fmtCcy(b.val,cc)}</b></div>
+      <div class="tk-pbox"><small>${missingHolding?'Kısmi değer':'Portföy'} · ${esc(cc)}</small><b class="num">${fmtCcy(b.val,cc)}</b></div>
       <div class="tk-pbox"><small>${b.noCost?'Maliyeti bilinenlerde':'Fiyatı bilinenlerde'} K/Z</small><b class="num">${pnl==null?'Maliyet yok':fmtGain(pnl,cc,pnl/b.cost*100)}</b></div>
-      <div class="tk-pbox"><small>${cc==='USDT'?'24 Saat':'Bugün'}</small><b class="num">${fmtGain(b.noDay?null:b.day,cc)}</b></div>
+      <div class="tk-pbox"><small>${cc==='USDT'?'24 Saat':'Bugün'}</small><b class="num">${fmtGain(b.noDay || missingHolding ? null : b.day,cc)}</b></div>
     </div>${b.noCost?'<p class="note">'+b.noCost+' pozisyonun maliyeti eksik. Getiriden hariç tutuldu.</p>':''}`;
   }).join('');
   if (!groups.size && !missing.length) sumEl.textContent = 'İzleme listesi · portföy hesabı için adet ve ortalama maliyet gir.';
@@ -2951,15 +2963,16 @@ async function inspectTicker(symbol, quiet = false) {
   }
   try {
     // Protect against older servers returning a weekly change in the 5Y view.
-    const [chart, daily] = await Promise.all([
-      fetchMarket({action:'chart',symbol:sym,range}),
-      range === '5y' ? fetchMarket({action:'quotes',symbols:sym}) : null
-    ]);
+    const chart = await fetchMarket({action:'chart',symbol:sym,range});
     if (id !== tkRequest) return;
     if (!chart.symbol || !Array.isArray(chart.points)) throw Error('Grafik verisi eksik');
-    const quote = daily?.quotes?.[sym];
-    const data = range !== '5y' ? chart : {...chart,
-      ...(tkPrice(quote?.price) ? quote : {prevClose:null,dayChgPct:null}),points:chart.points,range};
+    let data = chart;
+    if (range === '5y' && !chart.dailyAligned) {
+      const daily = await fetchMarket({action:'quotes',symbols:sym}).catch(()=>null);
+      if (id !== tkRequest) return;
+      const quote = daily?.quotes?.[sym];
+      data = {...chart, ...(tkPrice(quote?.price) ? quote : {prevClose:null,dayChgPct:null}),points:chart.points,range};
+    }
     tkChartData = data;
     renderTkInspector(data);
   } catch (e) {

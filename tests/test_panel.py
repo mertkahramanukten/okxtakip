@@ -22,6 +22,7 @@ window.api={loadWatchlist,inspectTicker,refreshWatchQuotes,showShadowMonths,logo
   state:()=>({sel:tkSelected,chart:tkChartData?.symbol,quotes:tkQuotes,items:tkItems})};
 fetchMarket=async ({action,symbol,symbols,range})=>{
   if(action==='quotes'){
+    if(window.quotesOffline) throw Error('offline');
     calls.push(symbols.split(',').length);
     return {quotes:Object.fromEntries(symbols.split(',').map(s=>[s,window.fail&&s==='BBB'?{error:'no data'}:
        {symbol:s,price:s==='AAA'?110:90,prevClose:s==='AAA'?100:90,dayChgPct:10}]))};
@@ -60,6 +61,9 @@ def test_panel():
         summary = p.locator("#tkPortfolioSum")
         assert "200,00" in summary.inner_text() and "+10,00" in summary.inner_text()
         assert "maliyeti eksik" in summary.inner_text()
+        p.evaluate("saved.push({symbol:'CCC',qty:1,avg_cost:100});quotesOffline=true;api.loadWatchlist()")
+        assert "Kısmi değer" in summary.inner_text() and "—" in p.locator(".tk-pbox").last.inner_text()
+        p.evaluate("saved.pop();quotesOffline=false;api.loadWatchlist()")
         p.evaluate("fail=true;api.refreshWatchQuotes()")
         assert "200,00" in summary.inner_text() and "Önceki fiyat" in summary.inner_text()
         p.evaluate("Promise.all([api.inspectTicker('AAA'),api.inspectTicker('BBB')])")
@@ -73,6 +77,9 @@ def test_panel():
         p.wait_for_selector("#tkQty")
         assert p.locator("#tkQty").input_value()=="77"
         assert "+10,00%" in p.locator(".tk-head").inner_text()
+        p.evaluate("quotesOffline=true;api.inspectTicker('AAA')")
+        assert "—" in p.locator(".tk-head").inner_text() and p.locator("#tkChartWrap").count()==1
+        p.evaluate("quotesOffline=false")
         p.once("dialog",lambda dialog:dialog.dismiss())
         p.locator("#tkRemoveBtn").click()
         assert p.evaluate("saved.length")==2
@@ -84,6 +91,9 @@ def test_panel():
         assert p.evaluate("calls")==[30,30,5]
         p.evaluate("api.showShadowMonths({reports:{live_shadow:{series:[{day:'2026-10-31',shadow_equity:1000},{day:'2026-11-20',shadow_equity:1090}]}}})")
         assert "+9,00%" in p.locator("#usMonths").text_content()
+        p.evaluate("api.showShadowMonths({account:{scale:2},reports:{live_shadow:{series:[{day:'2026-12-23',shadow_equity:1100},{day:'2026-12-12',shadow_equity:1000}]}}})")
+        assert "İlk kayıttan beri" in p.locator("#usMonths").text_content()
+        assert "+200,00 $ (+10,00%)" in p.locator("#usMonths").text_content()
         p.evaluate("api.logout()")
         assert p.evaluate("loggedOut && api.state().items.length===0")
         p.goto("https://local.test/aylik.html")
