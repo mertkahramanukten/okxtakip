@@ -418,6 +418,13 @@ details.us-acc[open]>summary::before{transform:rotate(0deg)}
 details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;color:var(--mute);max-height:300px;overflow:auto}
 </style>
 <section class="band wide" id="usSec"><h2>ABD Botu</h2>
+  <div class="card" style="margin-bottom:16px">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between">
+      <h3 style="margin:0;font-size:17px">Aylık performans · sanal hesap</h3>
+      <a href="aylik.html" class="hero-jump" style="min-height:42px;padding:9px 14px">Geçmiş stratejileri karşılaştır ↗</a>
+    </div>
+    <div id="usMonths" class="note">Komisyon sonrası hesap özeti bekleniyor…</div>
+  </div>
   <div id="usBody"><div class="card mute">Yükleniyor…</div></div>
 </section>
 </div>
@@ -465,7 +472,7 @@ details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;co
 .tk-psum{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:12px}
 .tk-pbox{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .tk-pbox small{display:block;font-size:11.5px;color:var(--mute)}
-.tk-pbox b{display:block;font-size:17px;margin-top:2px}
+.tk-pbox b.num{white-space:normal;overflow-wrap:anywhere}.tk-pbox b{display:block;font-size:17px;margin-top:2px}
 .tk-list{display:grid;gap:8px;max-height:560px;overflow:auto;padding-right:2px}
 .tk-item{display:grid;grid-template-columns:1fr auto auto;gap:8px 12px;align-items:center;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer;transition:border-color .16s,background-color .16s}
 .tk-item:hover,.tk-item.active{border-color:rgba(155,232,200,.48);background:rgba(155,232,200,.07)}
@@ -583,6 +590,8 @@ details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;co
           <button type="button" class="us-mode" data-lflt="crypto" aria-pressed="false">🪙 Kripto</button>
           <button type="button" class="us-mode" data-lflt="stock" aria-pressed="false">🏛️ Hisse/ETF</button>
         </div>
+        <div id="tkStatus" class="note" role="status"></div>
+        <div id="tkUndo" role="status"></div>
         <div id="tkPortfolioSum"></div>
         <div id="tkDonutSlot"></div>
         <div class="tk-list" id="tkList"><div class="mute">Liste yükleniyor…</div></div>
@@ -1000,7 +1009,7 @@ setInterval(tick, 1000); tick();
 // ---- ABD Botu (US radar) ---------------------------------------------------
 const arr = v => Array.isArray(v) ? v : [];
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-const num = v => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+const num = v => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const dt = t => { const d = new Date(t); return isNaN(d) ? '—' : d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Istanbul' }); };
 const dtime = t => { const d = new Date(t); return isNaN(d) ? '—' : dt(t) + ' ' + tm(t); };
 const flow = v => { const n = num(v); return n == null ? '—' : (n > 0.004 ? '+' : n < -0.004 ? '−' : '') + nf(Math.abs(n)) + ' $'; };
@@ -2184,9 +2193,44 @@ function renderUS(u, force) {
   if (activeTab === 'abd' && usSubTab === 'kokpit') requestAnimationFrame(() => mountAllUs3D(u));
 }
 
+function showShadowMonths(data) {
+  const box = $('usMonths'), rows = arr(data?.reports?.live_shadow?.series);
+  const months = new Map(), days = new Map();
+  const scale = num(data?.account?.scale) > 0 ? Number(data.account.scale) : 1;
+  for (const r of rows) {
+    const day = String(r?.day || '').slice(0,10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && num(r?.shadow_equity) != null)
+      days.set(day, {day, eq:Number(r.shadow_equity)});
+  }
+  const samples = [...days.values()].sort((a,b)=>a.day.localeCompare(b.day));
+  for (const sample of samples) months.set(sample.day.slice(0,7), sample);
+  const entries = [...months], lines = [];
+  function line(title, base, cur) {
+    const diff = cur.eq - base.eq, sign = diff > 0 ? '+' : '';
+    return `<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--line)"><span>${title}</span>
+       <b class="num ${diff<0?'neg':diff>0?'pos':''}">${sign}${nf(diff*scale,2)} $ (${sign}${nf(100*diff/base.eq,2)}%)</b></div>`;
+  }
+  for (let i = entries.length - 1; i > 0 && lines.length < 6; i--) {
+    const [month, cur] = entries[i], [prev, base] = entries[i-1];
+    if (base.eq <= 0 || new Date(month+'-01') - new Date(prev+'-01') > 31*86400000) continue;
+    lines.push(line(month+' · '+dt(cur.day),base,cur));
+  }
+  if (lines.length) {
+    box.innerHTML = lines.join('') + '<small>Önceki ayın son kaydına göre komisyon sonrası değişim. Açık pozisyonlar dahildir. Ay devam ediyorsa sonuç geçicidir.</small>';
+  } else if (samples.length > 1 && samples[0].eq > 0 && entries.length === 1) {
+    const first = samples[0], last = samples[samples.length-1];
+    box.innerHTML = line('İlk kayıttan beri · '+dt(first.day)+' – '+dt(last.day),first,last)
+      + '<small>Komisyon sonrası ara sonuç. Aylık karşılaştırma ikinci ayın ilk kaydıyla başlar.</small>';
+  } else box.textContent = 'Aylık fark için art arda iki ayın komisyon sonrası kayıtları gerekiyor.';
+}
+
 async function loadUS() {
   if (!sb || !token) return;
-  const { data, error } = await sb.rpc('us_overview', { p_token: token });
+  const session = token;
+  const { data, error } = await sb.rpc('us_overview', { p_token: session });
+  if (session !== token) return;
+  if (error) $('usMonths').textContent = 'Aylık veriler alınamadı.';
+  else showShadowMonths(data);
   if (error) {
     const msg = /Oturum/.test(error.message) ? error.message : 'ABD Botu verisi alınamadı: ' + error.message;
     renderHeaderUS(null, msg);
@@ -2215,12 +2259,18 @@ let tkSearchMode = 'all';
 let tkListFilter = 'all';
 let tkPulseTab = 'majors';
 let tkPulseData = null;
-let tkStops = [];
+let tkChartStop, tkDonutStop, tkSelectedCcy;
+let tkLoadId = 0, tkRequest = 0, tkBatch = 0, tkSearchId = 0, tkPulseId = 0;
+let tkMutating = false, tkPolling = false, tkLastUpdate = 0;
+const tkDrafts = new Map();
+const tkPrice = value => num(value) > 0 ? Number(value) : null;
+const tkTime = stamp => new Date(stamp).toLocaleTimeString('tr-TR');
+
 const tkCam = { chart: { yaw: -0.32, pitch: 0.28 }, donut: { yaw: -0.5, pitch: 0.45, auto: true } };
 
 function stopTk3D() {
-  for (const fn of tkStops) { try { fn(); } catch (e) {} }
-  tkStops = [];
+  tkChartStop?.(); tkDonutStop?.();
+  tkChartStop = tkDonutStop = null;
 }
 
 function isCryptoSym(sym, q) {
@@ -2231,7 +2281,7 @@ function isCryptoSym(sym, q) {
 function fmtCcy(v, ccy) {
   const n = num(v);
   if (n == null) return '—';
-  const sym = ccy === 'TRY' ? '₺' : ccy === 'EUR' ? '€' : ccy === 'GBP' ? '£' : '$';
+  const sym = ccy === 'TRY' ? '₺' : ccy === 'EUR' ? '€' : ccy === 'GBP' ? '£' : ccy === 'USD' ? '$' : /^[A-Za-z]{3,5}$/.test(ccy) ? ccy : '';
   const a = Math.abs(n);
   const dec = a === 0 ? 2 : a < 0.0001 ? 8 : a < 0.01 ? 6 : a < 1 ? 4 : a < 10 ? 3 : 2;
   return `${nf(n, dec)} ${sym}`;
@@ -2264,18 +2314,27 @@ function tkSparkSvg(vals, isPos) {
 
 async function fetchMarket(params) {
   const qs = new URLSearchParams(params).toString();
-  const r = await fetch(`${MARKET_URL}?${qs}`);
-  const j = await r.json().catch(() => ({}));
+  const ctrl = new AbortController();
+  const limit = setTimeout(() => ctrl.abort(), 30000);
+  let r;
+  try { r = await fetch(`${MARKET_URL}?${qs}`, {signal: ctrl.signal}); }
+  finally { clearTimeout(limit); }
+  const j = await r.json();
   if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
   return j;
 }
 
 async function loadMarketPulse() {
+  const current = ++tkPulseId;
   try {
-    tkPulseData = await fetchMarket({ action: 'market' });
+    const pulse = await fetchMarket({ action: 'market' });
+    if (current !== tkPulseId) return;
+    tkPulseData = pulse;
     renderMarketPulse();
   } catch (e) {
+    if (current !== tkPulseId) return;
     const bEl = $('tkBreadth');
+    if (tkPulseData) $('tkPulseUpdated').textContent = 'Özet yenilenemedi · önceki veriler';
     if (bEl && !tkPulseData) bEl.innerHTML = `<span class="mute">Piyasa özeti geçici olarak alınamadı.</span>`;
   }
 }
@@ -2341,35 +2400,87 @@ function renderMarketPulse() {
 
 async function loadWatchlist() {
   if (!sb || !token) return;
-  const { data, error } = await sb.rpc('wl_list', { p_token: token });
+  const session = token, initial = tkRequest, generation = ++tkLoadId;
+  const { data, error } = await sb.rpc('wl_list', { p_token: session });
+  if (session !== token || generation !== tkLoadId) return;
   if (error) {
     $('tkList').innerHTML = `<p class="note">${esc(error.message)}</p>`;
     return;
   }
   tkItems = arr(data);
   tkLoaded = true;
-  if (tkItems.length && !tkChartData) tkSelected = tkItems[0].symbol;
+  if (tkItems.length && !tkChartData && initial === tkRequest) tkSelected = tkItems[0].symbol;
   renderTkList();
   if (tkPulseData) renderMarketPulse();
   await refreshWatchQuotes();
 }
 
 async function refreshWatchQuotes() {
-  const syms = [...new Set(tkItems.map(x => x.symbol).filter(Boolean))];
-  if (!syms.length) { renderTkList(); return; }
-  try {
-    const res = await fetchMarket({ action: 'quotes', symbols: syms.join(',') });
-    tkQuotes = { ...tkQuotes, ...obj(res.quotes) };
-  } catch (e) {
-    // keep cached quotes if transient error
+  const batch = ++tkBatch;
+  const symbols = [...new Set(tkItems.map(x => x.symbol).filter(Boolean))];
+  if (!symbols.length) { renderTkList(); return; }
+  const updates = {};
+  for (let i = 0; i < symbols.length; i += 30) {
+    const chunk = symbols.slice(i,i+30);
+    let prices = {};
+    try { prices = obj((await fetchMarket({action:'quotes', symbols:chunk.join(',')})).quotes); }
+    catch (_) { /* keep last good price, marked stale below */ }
+    if (batch !== tkBatch) return;
+    for (const sym of chunk) {
+      const q = prices[sym];
+      updates[sym] = q && !q.error && tkPrice(q.price) != null
+        ? { ...q, checked: Date.now(), stale:false }
+        : { ...tkQuotes[sym], stale:true };
+    }
   }
+  tkQuotes = { ...tkQuotes, ...updates };
+  tkLastUpdate = Date.now();
   renderTkList();
 }
 
+// Bind every list mutation to the session that started it. Never overwrite a
+// saved holding with a zero-quantity quick add while another action is running.
+async function changeWatch(sym, values, restore = false) {
+  if (tkMutating || !token || !tkLoaded) { $('tkStatus').textContent = 'Liste hazır değil. Tekrar dene.'; return false; }
+  const old = tkItems.find(x => x.symbol === sym);
+  if (!values && (!old || !confirm(sym + ' listeden kaldırılsın mı? Adet, maliyet ve not da kaldırılacak.'))) return false;
+  if (restore && old) return false;
+  const session = token;
+  ++tkLoadId;
+  tkMutating = true;
+  try {
+    const {data,error} = await sb.rpc(values ? 'wl_upsert' : 'wl_delete', {
+      p_token:session, p_symbol:sym, ...(values ? {p_label:values.label || sym,
+      p_qty:values.qty, p_avg_cost:values.avg_cost, p_note:values.note || null} : {})
+    });
+    if (session !== token) return false;
+    if (error || !Array.isArray(data)) throw new Error(error?.message || 'Liste yanıtı alınamadı');
+    tkItems = data;
+    tkDrafts.delete(sym);
+    const undo = $('tkUndo');
+    if (!values) {
+      undo.textContent = sym + ' kaldırıldı. ';
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = 'Geri al'; undo.append(b);
+      undo.dataset.sym = sym;
+      b.onclick = () => changeWatch(sym,old,true);
+    } else if (undo.dataset.sym === sym) undo.replaceChildren();
+    renderTkList();
+    if (tkPulseData) renderMarketPulse();
+    if (tkChartData?.symbol === sym) renderTkInspector(tkChartData);
+    if (values && !old) refreshWatchQuotes();
+    return true;
+  } catch(e) {
+    if (session === token) alert('Liste güncellenemedi. ' + e.message);
+    return false;
+  } finally { if (session === token) tkMutating = false; }
+}
+
 function renderTkPortfolioDonut(holdings) {
+  tkDonutStop?.(); tkDonutStop = null;
   const slot = $('tkDonutSlot');
   if (!slot) return;
-  if (holdings.length < 2) { slot.innerHTML = ''; return; }
+  if (activeTab !== 'takip' || holdings.length < 2) { slot.innerHTML = ''; return; }
   slot.innerHTML = `<div class="tk-donut-wrap" id="tkDonutWrap"><canvas aria-label="3D kişisel portföy dağılımı"></canvas><div class="us-3d-tip"></div><div class="us-3d-hint">3D Portföy Dağılımı · Sürükle</div></div>`;
   const wrap = $('tkDonutWrap');
   const canvas = wrap.querySelector('canvas');
@@ -2466,11 +2577,11 @@ function renderTkPortfolioDonut(holdings) {
   canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp); canvas.addEventListener('pointerleave', onLeave);
   kick();
-  tkStops.push(() => {
+  tkDonutStop = () => {
     alive = false; if (rafId) cancelAnimationFrame(rafId);
     canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointerleave', onLeave);
-  });
+  };
 }
 
 function renderTkList() {
@@ -2479,57 +2590,66 @@ function renderTkList() {
   const cryptoCnt = tkItems.filter(it => isCryptoSym(it.symbol, tkQuotes[it.symbol])).length;
   const stockCnt = tkItems.length - cryptoCnt;
   cntEl.textContent = `${tkItems.length} sembol (${cryptoCnt} kripto · ${stockCnt} hisse/ETF)`;
+  $('tkStatus').textContent = tkItems.length && tkLastUpdate ? 'Son fiyat sorgusu · ' + tkTime(tkLastUpdate) : '';
   if (!tkItems.length) {
+    tkDonutStop?.();
     sumEl.innerHTML = '';
     $('tkDonutSlot').innerHTML = '';
     listEl.innerHTML = `<div class="note" style="margin:0">Henüz izlediğin bir hisse veya coin yok. Yukarıdaki piyasa listesinden <b>+</b> ile ya da arayarak ekleyebilirsin.<div style="margin-top:10px"><button type="button" id="tkSeedBtn" style="min-height:38px;font-size:13.5px;padding:0 14px">+ Hızlı Başlat (BTC, ETH, AAPL, SPY)</button></div></div>`;
     const sbBtn = $('tkSeedBtn');
     if (sbBtn) sbBtn.addEventListener('click', async () => {
       sbBtn.disabled = true; sbBtn.textContent = 'Ekleniyor…';
-      for (const [sym, nm] of [['BTC-USDT', 'Bitcoin'], ['ETH-USDT', 'Ethereum'], ['AAPL', 'Apple Inc.'], ['SPY', 'SPDR S&P 500 ETF']]) {
-        await sb.rpc('wl_upsert', { p_token: token, p_symbol: sym, p_label: nm, p_qty: 0, p_avg_cost: 0, p_note: null });
+      const session = token;
+      for (const [sym, label] of [['BTC-USDT', 'Bitcoin'], ['ETH-USDT', 'Ethereum'], ['AAPL', 'Apple Inc.'], ['SPY', 'SPDR S&P 500 ETF']]) {
+        if (session !== token || tkItems.some(x => x.symbol === sym)) break;
+        if (!await changeWatch(sym,{label,qty:0,avg_cost:0})) return;
       }
-      await loadWatchlist();
+      if (session !== token) return;
       inspectTicker('BTC-USDT');
     });
     return;
   }
 
-  // Group portfolio totals cleanly by currency (USD vs USDT vs TRY)
-  const byCcy = {};
-  const holdingsByCcy = {};
+  // Never mix currencies. Cost-free watch entries are excluded from performance.
+  const groups = new Map();
+  const missing = [], stale = [];
+  let missingHolding = false;
   for (const it of tkItems) {
-    const q = obj(tkQuotes[it.symbol]);
-    const qty = num(it.qty) ?? 0, cost = num(it.avg_cost) ?? 0, price = num(q.price);
-    const ccy = String(q.currency || (it.symbol.endsWith('-USDT') ? 'USDT' : it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
-    if (qty > 0 && price != null) {
-      const b = byCcy[ccy] || (byCcy[ccy] = { val: 0, cost: 0, dayPnl: 0 });
-      const val = qty * price;
-      b.val += val;
-      b.cost += qty * cost;
-      if (num(q.prevClose) != null) b.dayPnl += qty * (price - num(q.prevClose));
-      (holdingsByCcy[ccy] = holdingsByCcy[ccy] || []).push({ symbol: it.symbol, val, ccy });
-    }
+    const q = obj(tkQuotes[it.symbol]), price = tkPrice(q.price);
+    if (price == null) { missing.push(it.symbol); if (num(it.qty) > 0) missingHolding = true; }
+    else if (q.stale) stale.push(it.symbol);
+    const qty = num(it.qty), cost = num(it.avg_cost);
+    if (!(qty > 0) || price == null) continue;
+    const cc = String(q.currency || (it.symbol.endsWith('-USDT') ? 'USDT' : it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
+    if (!groups.has(cc)) groups.set(cc,{val:0,cost:0,known:0,day:0,noCost:0,noDay:0,items:[]});
+    const b = groups.get(cc), val = qty*price;
+    b.items.push({symbol:it.symbol,val,ccy:cc});
+    b.val += val;
+    if (cost > 0) { b.cost += qty*cost; b.known += val; } else b.noCost++;
+    if (tkPrice(q.prevClose) != null && !q.stale) b.day += qty*(price-q.prevClose);
+    else b.noDay++;
   }
-  const ccyKeys = Object.keys(byCcy);
-  if (ccyKeys.length) {
-    sumEl.innerHTML = ccyKeys.map(ccy => {
-      const b = byCcy[ccy];
-      const pnl = b.cost > 0 ? b.val - b.cost : null;
-      const pnlPct = b.cost > 0 ? (pnl / b.cost) * 100 : null;
-      const ccyLbl = ccy === 'USDT' ? 'Kripto · USDT' : ccy === 'TRY' ? 'BIST · TRY' : 'Hisse/ETF · USD';
-      return `<div class="tk-psum">
-        <div class="tk-pbox"><small>Portföy (${esc(ccyLbl)})</small><b class="num">${fmtCcy(b.val, ccy)}</b></div>
-        <div class="tk-pbox"><small>Anlık Kâr / Zarar</small><b class="num ${pnl == null ? '' : pnl >= 0 ? 'pos' : 'neg'}">${pnl == null ? 'Maliyet yok' : (pnl >= 0 ? '+' : '−') + fmtCcy(Math.abs(pnl), ccy) + ' (' + (pnlPct >= 0 ? '+' : '−') + nf(Math.abs(pnlPct), 1) + '%)'}</b></div>
-        <div class="tk-pbox"><small>${ccy === 'USDT' ? '24 Saat' : 'Bugün'}</small><b class="num ${b.dayPnl >= 0 ? 'pos' : 'neg'}">${(b.dayPnl >= 0 ? '+' : '−') + fmtCcy(Math.abs(b.dayPnl), ccy)}</b></div>
-      </div>`;
-    }).join('');
-    const primaryCcy = byCcy.USDT ? 'USDT' : byCcy.USD ? 'USD' : ccyKeys[0];
-    renderTkPortfolioDonut(holdingsByCcy[primaryCcy] || []);
-  } else {
-    sumEl.innerHTML = `<p class="note" style="margin:0 0 10px">İzleme listesi modundasın. Kendi hisse veya coinlerinin kâr/zararını görmek için bir satıra tıklayıp <b>Adet</b> ve <b>Ort. Maliyet</b> gir.</p>`;
-    $('tkDonutSlot').innerHTML = '';
+  const warning = [missing.length && 'Fiyatı eksik, toplama dahil değil · '+missing.join(', '),
+    stale.length && 'Önceki fiyat kullanılıyor · '+stale.join(', ')].filter(Boolean);
+  const fmtGain = (v, cc, pct) => v == null ? '—' : `<span class="${v<0?'neg':'pos'}">${v<0?'−':'+'}${fmtCcy(Math.abs(v),cc)}${pct==null?'':' ('+nf(pct,1)+'%)'}</span>`;
+  sumEl.innerHTML = warning.map(w=>'<p class="neg">'+esc(w)+'</p>').join('') + [...groups].map(([cc,b])=>{
+    const pnl = b.cost > 0 ? b.known-b.cost : null;
+    return `<div class="tk-psum">
+      <div class="tk-pbox"><small>${missingHolding?'Kısmi değer':'Portföy'} · ${esc(cc)}</small><b class="num">${fmtCcy(b.val,cc)}</b></div>
+      <div class="tk-pbox"><small>${b.noCost?'Maliyeti bilinenlerde':'Fiyatı bilinenlerde'} K/Z</small><b class="num">${pnl==null?'Maliyet yok':fmtGain(pnl,cc,pnl/b.cost*100)}</b></div>
+      <div class="tk-pbox"><small>${cc==='USDT'?'24 Saat':'Bugün'}</small><b class="num">${fmtGain(b.noDay || missingHolding ? null : b.day,cc)}</b></div>
+    </div>${b.noCost?'<p class="note">'+b.noCost+' pozisyonun maliyeti eksik. Getiriden hariç tutuldu.</p>':''}`;
+  }).join('');
+  if (!groups.size && !missing.length) sumEl.textContent = 'İzleme listesi · portföy hesabı için adet ve ortalama maliyet gir.';
+  if (!groups.has(tkSelectedCcy)) tkSelectedCcy = groups.keys().next().value;
+  if (groups.size>1) {
+    const label = document.createElement('label'), select = document.createElement('select');
+    label.textContent = 'Dağılım · ';
+    for (const cc of groups.keys()) select.add(new Option(cc,cc,false,cc===tkSelectedCcy));
+    select.onchange = () => { tkSelectedCcy = select.value; renderTkList(); };
+    label.append(select); sumEl.append(label);
   }
+  renderTkPortfolioDonut(groups.get(tkSelectedCcy)?.items || []);
 
   const visible = tkItems.filter(it => {
     const isCr = isCryptoSym(it.symbol, tkQuotes[it.symbol]);
@@ -2545,7 +2665,7 @@ function renderTkList() {
   listEl.innerHTML = visible.map(it => {
     const q = obj(tkQuotes[it.symbol]);
     const isCr = isCryptoSym(it.symbol, q);
-    const price = num(q.price), chg = num(q.dayChgPct);
+    const price = tkPrice(q.price), chg = q.stale ? null : num(q.dayChgPct);
     const ccy = String(q.currency || (it.symbol.endsWith('-USDT') ? 'USDT' : it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
     const qty = num(it.qty) ?? 0, cost = num(it.avg_cost) ?? 0;
     const holdVal = qty > 0 && price != null ? qty * price : null;
@@ -2557,7 +2677,7 @@ function renderTkList() {
     return `<div class="tk-item${it.symbol === tkSelected ? ' active' : ''}" data-sym="${esc(it.symbol)}">
       <div>
         <div class="tk-item-sym">${typeDot}<span>${esc(it.symbol)}</span>${trendDot}</div>
-        <div class="tk-item-sub">${esc(q.name || it.label || 'Yükleniyor…')}${it.note ? ' · ' + esc(it.note) : ''}</div>
+        <div class="tk-item-sub">${q.stale ? '<span class="neg">'+(price == null ? 'Fiyat alınamadı' : 'Eski · '+tkTime(q.checked))+'</span> · ' : ''}${esc(q.name || it.label || it.symbol)}${it.note ? ' · ' + esc(it.note) : ''}</div>
         ${qty > 0 ? `<div class="tk-item-hold num">${fmtQty(qty)} adet${holdVal != null ? ` · <b>${fmtCcy(holdVal, ccy)}</b>` : ''}${holdPnl != null ? ` · <span class="${holdPnl >= 0 ? 'pos' : 'neg'}">${holdPnl >= 0 ? '+' : '−'}${fmtCcy(Math.abs(holdPnl), ccy)} (${holdPct >= 0 ? '+' : '−'}${nf(Math.abs(holdPct), 1)}%)</span>` : ''}</div>` : ''}
       </div>
       <div>${tkSparkSvg(q.spark, (chg ?? 0) >= 0)}</div>
@@ -2573,6 +2693,7 @@ function renderTkList() {
 }
 
 function mountTkChartCanvas(data) {
+  tkChartStop?.(); tkChartStop = null;
   const wrap = $('tkChartWrap');
   if (!wrap) return;
   const canvas = wrap.querySelector('canvas');
@@ -2722,14 +2843,15 @@ function mountTkChartCanvas(data) {
   canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp); canvas.addEventListener('pointerleave', onLeave);
   draw();
-  tkStops.push(() => {
+  tkChartStop = () => {
     alive = false;
     canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointerleave', onLeave);
-  });
+  };
 }
 
 function renderTkInspector(d) {
+  if (tkDrafts.has(d.symbol) && $('tkSaveForm')?.contains(document.activeElement) && $('tkSaveForm').dataset.symbol === d.symbol && activeTab === 'takip') return;
   const el = $('tkInspector');
   if (!el) return;
   const isCr = isCryptoSym(d.symbol, d);
@@ -2780,7 +2902,7 @@ function renderTkInspector(d) {
       <div class="tk-mcell"><small>6 Ay</small><b class="num ${(d.ret6m ?? 0) >= 0 ? 'pos' : 'neg'}">${d.ret6m == null ? '—' : (d.ret6m >= 0 ? '+' : '') + nf(d.ret6m, 1) + '%'}</b></div>
       <div class="tk-mcell"><small>12 Ay</small><b class="num ${(d.ret12m ?? 0) >= 0 ? 'pos' : 'neg'}">${d.ret12m == null ? '—' : (d.ret12m >= 0 ? '+' : '') + nf(d.ret12m, 1) + '%'}</b></div>
     </div>
-    <form class="tk-addform" id="tkSaveForm">
+    <form class="tk-addform" id="tkSaveForm" data-symbol="${esc(d.symbol)}">
       <div style="font:600 13.5px Inter,sans-serif">${existing ? 'Portföyümde / Takibimde kayıtlı — güncelle' : 'Takibime veya portföyüme ekle'}</div>
       <div class="tk-addrow">
         <label>Adet (izleme için 0)<input id="tkQty" type="number" min="0" max="100000000" step="any" value="${existing ? existing.qty : 0}"></label>
@@ -2804,71 +2926,92 @@ function renderTkInspector(d) {
     tkMode3d = !tkMode3d;
     renderTkInspector(d);
   });
-  $('tkSaveForm').addEventListener('submit', async e => {
+  const form = $('tkSaveForm');
+  const draft = tkDrafts.get(d.symbol);
+  if (draft) for (const [id,val] of Object.entries(draft)) $(id).value = val;
+  form.addEventListener('input', () => tkDrafts.set(d.symbol, {
+    tkQty:$('tkQty').value, tkCost:$('tkCost').value, tkNote:$('tkNote').value
+  }));
+  form.addEventListener('submit', async e => {
     e.preventDefault();
-    $('tkSaveMsg').textContent = 'Kaydediliyor…';
-    const qty = Number($('tkQty').value) || 0;
-    const cost = Number($('tkCost').value) || 0;
-    const note = $('tkNote').value.trim() || null;
-    const { data: wl, error } = await sb.rpc('wl_upsert', {
-      p_token: token, p_symbol: d.symbol, p_label: d.name || d.symbol, p_qty: qty, p_avg_cost: cost, p_note: note,
-    });
-    if (error) { $('tkSaveMsg').textContent = 'Olmadı: ' + error.message; return; }
-    tkItems = arr(wl);
-    tkQuotes[d.symbol] = d;
-    $('tkSaveMsg').textContent = 'Kaydedildi.';
-    renderTkList();
-    if (tkPulseData) renderMarketPulse();
-    renderTkInspector(d);
+    if (tkMutating) return;
+    const ok = await changeWatch(d.symbol, {label:d.name || d.symbol,
+      qty:Number($('tkQty').value), avg_cost:Number($('tkCost').value), note:$('tkNote').value.trim()});
+    if (tkChartData?.symbol === d.symbol && $('tkSaveMsg')) $('tkSaveMsg').textContent = ok?'Kaydedildi.':'Kaydedilemedi. Listeyi yenile.';
   });
-  const rmBtn = $('tkRemoveBtn');
-  if (rmBtn) rmBtn.addEventListener('click', async () => {
-    const { data: wl, error } = await sb.rpc('wl_delete', { p_token: token, p_symbol: d.symbol });
-    if (!error) { tkItems = arr(wl); renderTkList(); if (tkPulseData) renderMarketPulse(); renderTkInspector(d); }
-  });
+  $('tkRemoveBtn')?.addEventListener('click', () => changeWatch(d.symbol,null));
 
   // Update chip & pulse highlights
   $('tkChips').querySelectorAll('[data-sym]').forEach(c => c.setAttribute('aria-pressed', c.dataset.sym === d.symbol ? 'true' : 'false'));
   if (tkPulseData) renderMarketPulse();
-  stopTk3D();
   requestAnimationFrame(() => {
-    mountTkChartCanvas(d);
-    const byCcy = {}, holdingsByCcy = {};
-    for (const it of tkItems) {
-      const q = obj(tkQuotes[it.symbol]); const qty = num(it.qty) ?? 0, p = num(q.price);
-      const cc = String(q.currency || (it.symbol.endsWith('-USDT') ? 'USDT' : it.symbol.endsWith('.IS') ? 'TRY' : 'USD'));
-      if (qty > 0 && p != null) { byCcy[cc] = true; (holdingsByCcy[cc] = holdingsByCcy[cc] || []).push({ symbol: it.symbol, val: qty * p, ccy: cc }); }
-    }
-    const keys = Object.keys(byCcy);
-    if (keys.length) renderTkPortfolioDonut(holdingsByCcy[byCcy.USDT ? 'USDT' : byCcy.USD ? 'USD' : keys[0]] || []);
+    if (activeTab === 'takip' && tkChartData === d) mountTkChartCanvas(d);
   });
 }
 
-async function inspectTicker(symbol) {
+async function inspectTicker(symbol, quiet = false) {
   const sym = String(symbol || '').trim().toUpperCase();
   if (!sym) return;
+  const id = ++tkRequest, range = tkRange;
   tkSelected = sym;
-  renderTkList();
-  if (tkPulseData) renderMarketPulse();
-  $('tkInspector').innerHTML = `<div class="mute">${esc(sym)} verileri getiriliyor…</div>`;
-  try {
-    const data = await fetchMarket({ action: 'chart', symbol: sym, range: tkRange });
-    tkChartData = data;
-    tkQuotes[sym] = data;
-    renderTkInspector(data);
+  if (!quiet) {
+    tkChartData = null;
+    tkChartStop?.();
     renderTkList();
+    if (tkPulseData) renderMarketPulse();
+    $('tkInspector').innerHTML = `<div class="mute">${esc(sym)} verileri getiriliyor…</div>`;
+  }
+  try {
+    // Protect against older servers returning a weekly change in the 5Y view.
+    const chart = await fetchMarket({action:'chart',symbol:sym,range});
+    if (id !== tkRequest) return;
+    if (!chart.symbol || !Array.isArray(chart.points)) throw Error('Grafik verisi eksik');
+    let data = chart;
+    if (range === '5y' && !chart.dailyAligned) {
+      const daily = await fetchMarket({action:'quotes',symbols:sym}).catch(()=>null);
+      if (id !== tkRequest) return;
+      const quote = daily?.quotes?.[sym];
+      data = {...chart, ...(tkPrice(quote?.price) ? quote : {prevClose:null,dayChgPct:null}),points:chart.points,range};
+    }
+    tkChartData = data;
+    renderTkInspector(data);
   } catch (e) {
-    $('tkInspector').innerHTML = `<div class="neg">${esc(sym)} alınamadı: ${esc(e && e.message)}</div>`;
+    if (id !== tkRequest) return;
+    if (quiet && tkChartData) {
+      if (!$('tkChartWarning')) {
+        const warn = document.createElement('div');
+        warn.id='tkChartWarning'; warn.className='neg'; warn.textContent='Grafik yenilenemedi. Önceki fiyat gösteriliyor.';
+        $('tkInspector').prepend(warn);
+      }
+    } else $('tkInspector').innerHTML = `<div class="neg">${esc(sym)} alınamadı: ${esc(e && e.message)}</div>`;
   }
 }
 
 async function ensureTakipLoaded() {
-  const pulsePromise = loadMarketPulse();
+  const session = token, initial = tkRequest;
+  const pulse = loadMarketPulse();
   if (!tkLoaded) await loadWatchlist();
-  if (!tkChartData) await inspectTicker(tkSelected);
-  else renderTkInspector(tkChartData);
-  await pulsePromise;
+  else if (Date.now()-tkLastUpdate >= 60000) await refreshWatchQuotes();
+  else renderTkList();
+  if (session !== token || activeTab !== 'takip') return;
+  if (tkChartData) renderTkInspector(tkChartData);
+  else if (initial === tkRequest) await inspectTicker(tkSelected);
+  await pulse;
 }
+
+async function pollTakip() {
+  if (!token || !tkLoaded || activeTab !== 'takip' || document.hidden || tkPolling || tkMutating) return;
+  tkPolling = true;
+  try {
+    const tasks = [loadMarketPulse(),refreshWatchQuotes()];
+    if (tkChartData && !$('tkSaveForm')?.contains(document.activeElement)) tasks.push(inspectTicker(tkSelected,true));
+    await Promise.all(tasks);
+  } finally { tkPolling=false; }
+}
+setInterval(pollTakip,60000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Date.now()-tkLastUpdate>=60000) pollTakip();
+});
 
 // Wire Takip market pulse, search, chips, filters, refresh, and list handlers once
 {
@@ -2896,18 +3039,7 @@ async function ensureTakipLoaded() {
       e.stopPropagation();
       const sym = addBtn.dataset.qadd, nm = addBtn.dataset.qname || sym;
       const already = tkItems.some(x => x.symbol === sym);
-      addBtn.disabled = true;
-      const { data: wl, error } = already
-        ? await sb.rpc('wl_delete', { p_token: token, p_symbol: sym })
-        : await sb.rpc('wl_upsert', { p_token: token, p_symbol: sym, p_label: nm, p_qty: 0, p_avg_cost: 0, p_note: null });
-      addBtn.disabled = false;
-      if (!error) {
-        tkItems = arr(wl);
-        renderMarketPulse();
-        renderTkList();
-        if (!already) refreshWatchQuotes();
-        if (tkChartData && tkChartData.symbol === sym) renderTkInspector(tkChartData);
-      }
+      await changeWatch(sym, already ? null : {label:nm,qty:0,avg_cost:0});
       return;
     }
     const card = e.target.closest('.tk-ccard[data-sym]');
@@ -2937,11 +3069,14 @@ async function ensureTakipLoaded() {
   if (sIn && drop) {
     sIn.addEventListener('input', () => {
       clearTimeout(tkSearchTimer);
+      const id = ++tkSearchId;
+      drop.classList.remove('on'); drop.replaceChildren();
       const q = sIn.value.trim();
       if (q.length < 1) { drop.classList.remove('on'); drop.innerHTML = ''; return; }
       tkSearchTimer = setTimeout(async () => {
         try {
           const res = await fetchMarket({ action: 'search', q, mode: tkSearchMode });
+          if (id !== tkSearchId || sIn.value.trim() !== q) return;
           const qs = arr(res.quotes);
           if (!qs.length) {
             const direct = tkSearchMode === 'crypto' && !q.includes('-') ? `${q.toUpperCase()}-USDT` : q.toUpperCase();
@@ -2956,18 +3091,19 @@ async function ensureTakipLoaded() {
             }).join('');
           }
           drop.classList.add('on');
-        } catch (e) { drop.classList.remove('on'); }
+        } catch (e) { if (id === tkSearchId) drop.classList.remove('on'); }
       }, 240);
     });
     sIn.addEventListener('keydown', e => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        const first = drop.querySelector('button[data-pick]');
+        const first = drop.classList.contains('on') && drop.querySelector('button[data-pick]');
         const rawUp = sIn.value.trim().toUpperCase();
         const fallback = tkSearchMode === 'crypto' && rawUp && !rawUp.includes('-') ? `${rawUp}-USDT` : rawUp;
         const pick = first ? first.dataset.pick : fallback;
         if (pick) { drop.classList.remove('on'); sIn.value = ''; inspectTicker(pick); }
       } else if (e.key === 'Escape') {
+        ++tkSearchId;
         drop.classList.remove('on');
       }
     });
@@ -2989,8 +3125,9 @@ async function ensureTakipLoaded() {
   const refBtn = $('tkRefreshBtn');
   if (refBtn) refBtn.addEventListener('click', async () => {
     refBtn.disabled = true;
-    await Promise.all([loadMarketPulse(), refreshWatchQuotes(), inspectTicker(tkSelected)]);
-    refBtn.disabled = false;
+    try {
+      await Promise.all([loadMarketPulse(), tkLoaded ? refreshWatchQuotes() : loadWatchlist(), inspectTicker(tkSelected,!!tkChartData)]);
+    } finally { refBtn.disabled=false; }
   });
   const listEl = $('tkList');
   if (listEl) listEl.addEventListener('click', async e => {
@@ -2998,8 +3135,7 @@ async function ensureTakipLoaded() {
     if (del) {
       e.stopPropagation();
       const sym = del.dataset.del;
-      const { data: wl, error } = await sb.rpc('wl_delete', { p_token: token, p_symbol: sym });
-      if (!error) { tkItems = arr(wl); renderTkList(); if (tkPulseData) renderMarketPulse(); if (tkChartData && tkChartData.symbol === sym) renderTkInspector(tkChartData); }
+      await changeWatch(sym,null);
       return;
     }
     const row = e.target.closest('.tk-item[data-sym]');
@@ -3053,7 +3189,7 @@ function selectTab(id, opts) {
   }
   if (usable === 'abd' && LAST_US) { try { renderUS(LAST_US); } catch (e) {} }
   else { stopUs3D(); }
-  if (usable === 'takip') { try { ensureTakipLoaded(); } catch (e) {} }
+  if (usable === 'takip' && token) ensureTakipLoaded().catch(() => { $('tkStatus').textContent = 'Takip verisi alınamadı. Yenilemeyi dene.'; });
   else { stopTk3D(); }
   if (usable === 'ozet' || usable === 'kripto') requestAnimationFrame(() => renderCharts(usable));
 }
@@ -3109,7 +3245,7 @@ initTabs();
     clearTimeout(rzTimer);
     rzTimer = setTimeout(() => {
       if (activeTab === 'abd' && LAST_US && usSubTab === 'kokpit') mountAllUs3D(LAST_US);
-      else if (activeTab === 'takip' && tkChartData) renderTkInspector(tkChartData);
+      else if (activeTab === 'takip' && tkChartData) { mountTkChartCanvas(tkChartData); renderTkList(); }
       else if (activeTab) renderCharts(activeTab);
     }, 150);
   });
@@ -3208,7 +3344,9 @@ async function loadMacro() {
   else box.innerHTML = '<div class="mute">Piyasa verisi şu an alınamadı.</div>';
 }
 async function load() {
-  const { data, error } = await sb.rpc('tb_dashboard', { p_token: token });
+  const session = token;
+  const { data, error } = await sb.rpc('tb_dashboard', { p_token: session });
+  if (session !== token) return;
   if (error) { if (/Oturum/.test(error.message)) { logout(); $('lmsg').textContent = error.message; } else banner('Veri alınamadı: ' + error.message); return; }
   onData(data);
   loadUS();
@@ -3220,7 +3358,9 @@ const STATUS = u => u.is_bot
   ? (!u.is_started ? '🤖 emekli bot' : u.kill_switch ? '🤖 durduruldu' : '🤖 aktif bot')
   : (!u.has_password ? 'şifre bekleniyor' : u.kill_switch ? 'durduruldu' : 'aktif');
 async function loadAdmin() {
-  const { data, error } = await sb.rpc('tb_admin_state', { p_token: token });
+  const session = token;
+  const { data, error } = await sb.rpc('tb_admin_state', { p_token: session });
+  if (session !== token) return;
   if (error) { $('adminSec').style.display = 'none'; $('adminLink').style.display = 'none'; setAdminTab(false); if (desiredTab) selectTab(desiredTab); return; }
   A = data; $('adminSec').style.display = ''; $('adminLink').style.display = ''; setAdminTab(true); if (desiredTab) selectTab(desiredTab); renderAdmin();
 }
@@ -3273,8 +3413,22 @@ function resetHeaderUS() {
   if ($('usHeadSig')) $('usHeadSig').textContent = '';
 }
 function startApp() { document.body.classList.remove('out'); mcp = true; activateTab(); load(); loadAdmin(); clearInterval(timer); timer = setInterval(load, 15000); }
-function stopApp() { document.body.classList.add('out'); clearInterval(timer); stopUs3D(); stopTk3D(); tkLoaded = false; tkItems = []; tkQuotes = {}; tkChartData = null; D = null; RACE = null; LAST_US = null; LAST_US_SIG = ''; resetHeaderUS(); }
-function logout() { if (token) sb.rpc('tb_logout', { p_token: token }); token = null; store(null); stopApp(); }
+function stopApp() {
+  ++tkRequest; ++tkBatch; ++tkSearchId; ++tkPulseId;
+  tkLastUpdate = 0; tkMutating = false; tkPulseData = null;
+  tkDrafts.clear(); clearTimeout(tkSearchTimer); tkSelected = 'BTC-USDT';
+  for (const id of ['tkInspector','tkUndo','tkList','tkPortfolioSum','tkDonutSlot','tkStatus','tkDrop','usMonths','usBody','tkCryptoGrid','tkCount','users']) $(id)?.replaceChildren();
+  $('tkSearch').value = ''; A = null; armed = null; setAdminTab(false);
+  document.body.classList.add('out'); clearInterval(timer); stopUs3D(); stopTk3D(); tkLoaded = false; tkItems = []; tkQuotes = {}; tkChartData = null; D = null; RACE = null; LAST_US = null; LAST_US_SIG = ''; resetHeaderUS(); }
+async function logout() {
+  const session = token;
+  token = null; store(null); stopApp();
+  if (!session) return;
+  try {
+    const {error} = await sb.rpc('tb_logout', {p_token:session});
+    if (error) throw error;
+  } catch (_) { if (!token) $('lmsg').textContent = 'Cihazdan çıkıldı. Sunucu oturumu kapatılamadı.'; }
+}
 $('signup').addEventListener('click', () => {
   reg = !reg; $('regBox').style.display = reg ? 'grid' : 'none';
   $('lsubmit').textContent = reg ? 'Şifremi belirle ve başla' : 'Giriş yap'; $('signup').textContent = reg ? 'Vazgeç, giriş yap' : 'İlk kez: şifremi belirle';
