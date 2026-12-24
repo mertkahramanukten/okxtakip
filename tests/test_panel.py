@@ -18,7 +18,7 @@ harness = """
 token='demo'; document.body.classList.remove('out'); activeTab='takip';
 $('panel-takip').hidden=false;
 window.calls=[];
-window.api={loadWatchlist,inspectTicker,refreshWatchQuotes,showShadowMonths,logout,
+window.api={loadWatchlist,inspectTicker,refreshWatchQuotes,showShadowMonths,showLeague,logout,
   state:()=>({sel:tkSelected,chart:tkChartData?.symbol,quotes:tkQuotes,items:tkItems})};
 fetchMarket=async ({action,symbol,symbols,range})=>{
   if(action==='quotes'){
@@ -94,7 +94,25 @@ def test_panel():
         p.evaluate("api.showShadowMonths({account:{scale:2},reports:{live_shadow:{series:[{day:'2026-12-23',shadow_equity:1100},{day:'2026-12-12',shadow_equity:1000}]}}})")
         assert "İlk kayıttan beri" in p.locator("#usMonths").text_content()
         assert "+200,00 $ (+10,00%)" in p.locator("#usMonths").text_content()
+        p.evaluate("""window.race={reports:{paper_league:{version:1,start:'2026-12-23',day:'2026-12-23',sessions:0,
+          rows:Array.from({length:19},(_,i)=>({name:i===0?'SPY':i===1?'<em>test</em>':'Kalkan '+i,
+          mtd:0,dd:0,drag:0,orders:0,monthBase:1000,equity:1000}))}}};
+          api.showLeague(race);document.querySelector('#usLeague details').open=true;""")
+        league = p.locator("#usLeague")
+        assert "Başlangıç kaydı" in league.text_content()
+        assert league.locator(".league-line").count()==19 and not league.locator("em").count()
+        p.evaluate("""const r=race.reports.paper_league;r.sessions=1;
+          r.rows[2].equity=1010;r.rows[2].mtd=1;api.showLeague(race);api.showLeague(race)""")
+        assert "1 tanesi" in league.text_content() and "+1,00%" in league.text_content()
+        assert league.locator('details[open]').count()==1
+        p.evaluate("api.showLeague({reports:{paper_league:{}}});api.showLeague(race)")
+        assert "1 tanesi" in league.text_content()
+        p.evaluate("document.querySelector('#panel-abd').hidden=false;document.querySelector('#usLeague details').open=true")
+        for w in (360,390,1280):
+            p.set_viewport_size({"width":w,"height":800})
+            assert league.evaluate("el=>el.clientWidth>0&&el.scrollWidth<=el.clientWidth")
         p.evaluate("api.logout()")
+        assert not league.text_content()
         assert p.evaluate("loggedOut && api.state().items.length===0")
         p.goto("https://local.test/aylik.html")
         p.wait_for_selector("#year")
