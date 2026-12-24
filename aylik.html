@@ -27,7 +27,8 @@ details{margin:16px 0}summary{cursor:pointer}summary b{color:white}.heat{display
 @media(max-width:680px){.kpi{grid-template-columns:repeat(2,1fr);gap:7px}.controls{grid-template-columns:1fr}.heat{grid-template-columns:repeat(4,1fr)}th,td{padding:7px;font-size:13px}select{font-size:16px}.kpi div{padding:11px}}
 </style>
 <meta name="theme-color" content="#0c1019">
-<link rel="stylesheet" href="panel.css?v=50">
+<link rel="stylesheet" href="panel.css?v=51">
+<script src="rehber.js?v=51"></script>
 <script src="trend.js?v=50"></script>
 </head>
 <body class="tb-history"><header class="tb-top"><a href="./" aria-label="Tradebot ana sayfa"><span class="tb-brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/><path d="M7 23 15 15 20 20 29 11M21 11H29V19" fill="none" stroke="#0b191d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>tradebot</span></a><a href="./#yaris" class="tb-link">Strateji yarışına git →</a></header><main>
@@ -39,6 +40,7 @@ details{margin:16px 0}summary{cursor:pointer}summary b{color:white}.heat{display
 <label>Piyasa ve dönem<select id="group"></select></label>
 <label>Strateji<select id="strategy"></select></label>
 </div>
+<a class="guide-short" id="strategyGuide" href="rehber.html">Strateji rehberi →</a>
 <div class="tb-sample"><div class="tb-plot" id="historyPlot"></div></div>
 <section id="result" aria-live="polite"></section>
 <h2>Stratejileri karşılaştır</h2>
@@ -64,6 +66,10 @@ const monthName=k=>new Date(k+'-01T12:00:00Z').toLocaleDateString('tr-TR',{month
 let data;
 function display(){
  const g=el('group').value, rows=data.groups[g], idx=Number(el('strategy').value), a=rows[idx];
+ if(window.TradeGuideLink){
+   el('strategyGuide').href=TradeGuideLink(a.name,g==='stocks');
+   el('strategyGuide').textContent=a.name+' nasıl çalışır? →';
+ }
  const crypto=g==='crypto', months=Object.entries(a.monthly);
  el('scope').textContent=(g==='stocks'?'Bugün seçilen 12 hisseyle sınırlı örnek. Hayatta kalan şirketleri seçme yanlılığı var. ':crypto?'Kripto deneyi · USD fiyatlarıyla simülasyon. ':'ABD fonları · ')+monthName(months[0][0])+' – '+monthName(months.at(-1)[0])+' · '+a.months+' tam ay';
  el('method').textContent=crypto?'İşlem yönü başına %0,20 maliyet. OKX canlı emirleri kullanılmadı.':'Her alım ve satışta 1,50 $ sabit ücret ve %0,10 fiyat kayması. Kesirli paylar kullanıldı. '+(g==='stocks'?'Örnek hisseler MSFT, AAPL, IBM, JNJ, WMT, MCD, KO, PG, JPM, HD, CAT ve DIS.':'9 sektör fonuyla QQQ, SPY, GLD, BIL ve TLT kullanıldı. Kalkan stratejisi her ay QQQ, SPY ve GLD arasından güçlü olanı seçer. Uygun seçenek yoksa kısa vadeli devlet tahvili fonu BIL’e geçer.');

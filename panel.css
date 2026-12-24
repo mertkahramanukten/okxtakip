@@ -249,3 +249,16 @@ body:not(.out) .hero-grid{margin-top:18px}
   .tb-heading h2{font-size:22px}
   .tb-heading .tb-calendar{font-size:12px;padding-inline:7px}
 }
+
+/* Strategy guide entry points */
+.guide-short,.guide-name{color:var(--mint);font-weight:600;font-size:14px;text-decoration:none}
+.guide-short{min-height:44px;display:inline-flex;align-items:center}
+.guide-short:hover,.guide-name:hover{text-decoration:underline;text-underline-offset:4px}
+.tb-top .guide-home{color:var(--mint)}
+.tb-top .test-link{margin-left:0}
+.tb-top .test-link span:last-child{display:none}
+.hero-band .tb-top{flex-wrap:wrap}
+@media(max-width:540px){
+  .tb-top .test-link span:first-child{display:none}
+  .tb-top .test-link span:last-child{display:inline}
+}
