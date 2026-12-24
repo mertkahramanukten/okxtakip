@@ -1,6 +1,7 @@
 """Offline regression test. Run python tests/test_panel.py with Playwright Chromium."""
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,11 +11,16 @@ window.supabase={createClient:()=>({rpc:async(fn,args)=>{
   const s=args.p_symbol;
   if(fn==='wl_delete') saved=saved.filter(x=>x.symbol!==s);
   if(fn==='wl_upsert') saved=[...saved.filter(x=>x.symbol!==s),{symbol:s,qty:args.p_qty,avg_cost:args.p_avg_cost,note:args.p_note}];
-  if(fn==='tb_logout') window.loggedOut=true;
+  if(fn==='tb_login')return {data:'test-session'};
+  if(fn==='tb_dashboard')return {error:{message:'Offline QA'}};
+  if(fn==='tb_admin_state')return {error:{message:'Offline QA'}};
+  if(fn==='us_overview')return {data:{account:{is_admin:true,capital:1000},reports:{paper_league:window.testSnapshot}}};
+  if(fn==='tb_logout') sessionStorage.setItem('logoutDemo','yes');
   return {data:structuredClone(saved)};
 }})};
 """
 harness = """
+if (!sessionStorage.getItem('logoutDemo')) {
 token='demo'; document.body.classList.remove('out'); activeTab='takip';
 $('panel-takip').hidden=false;
 window.calls=[];
@@ -33,16 +39,17 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
   }
   return {};
 };
+}
 """
 
 
 def page_content(route):
-    name = route.request.url.split("/")[-1]
-    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html"}:
+    name = urlsplit(route.request.url).path.split("/")[-1] or "index.html"
+    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js"}:
         raw = (ROOT / name).read_text(encoding="utf-8")
         if name == "index.html":
             raw = raw.replace("\n}\n</script>", "\n"+harness+"\n}\n</script>")
-        route.fulfill(body=raw,content_type=("application/json" if name.endswith(".json") else "text/html")+"; charset=utf-8")
+        route.fulfill(body=raw,content_type={".json":"application/json", ".css":"text/css", ".js":"text/javascript"}.get(Path(name).suffix,"text/html")+"; charset=utf-8")
     else:
         route.abort()
 
@@ -95,7 +102,7 @@ def test_panel():
         assert "İlk kayıttan beri" in p.locator("#usMonths").text_content()
         assert "+200,00 $ (+10,00%)" in p.locator("#usMonths").text_content()
         p.evaluate("""window.race={reports:{paper_league:{version:1,start:'2026-12-23',day:'2026-12-23',sessions:0,
-          rows:Array.from({length:19},(_,i)=>({name:i===0?'SPY':i===1?'<em>test</em>':'Kalkan '+i,
+          rows:Array.from({length:19},(_,i)=>({name:i===0?'SPY':i===1?'<em>test</em>':i>13?'Hisse · Test '+i:'Kalkan '+i,
           mtd:0,dd:0,drag:0,orders:0,monthBase:1000,equity:1000}))}}};
           api.showLeague(race);document.querySelector('#usLeague details').open=true;""")
         league = p.locator("#usLeague")
@@ -107,17 +114,75 @@ def test_panel():
         assert league.locator('details[open]').count()==1
         p.evaluate("api.showLeague({reports:{paper_league:{}}});api.showLeague(race)")
         assert "1 tanesi" in league.text_content()
-        p.evaluate("document.querySelector('#panel-abd').hidden=false;document.querySelector('#usLeague details').open=true")
-        for w in (360,390,1280):
+        p.locator('#tab-yaris').click()
+        assert p.url.endswith('#yaris') and league.is_visible()
+        league.locator('[data-group=stock]').click()
+        assert league.locator('.league-line').count()==6
+        league.locator('[data-group=fund]').click()
+        assert league.locator('.league-line').count()==14
+        league.locator('[data-group=all]').click()
+        league.locator('[data-period=total]').click()
+        assert 'Başlangıçtan beri' in league.locator('.race-intro').inner_text()
+        league.locator('select').select_option('name')
+        league.locator('.league-line summary').nth(1).click()
+        assert league.locator('.race-detail:visible').count()==1
+        p.evaluate("api.showLeague(race)")
+        assert league.locator('.race-detail:visible').count()==1
+        for w in (320,360,390,768,1280):
             p.set_viewport_size({"width":w,"height":800})
             assert league.evaluate("el=>el.clientWidth>0&&el.scrollWidth<=el.clientWidth")
-        p.evaluate("api.logout()")
-        assert not league.text_content()
-        assert p.evaluate("loggedOut && api.state().items.length===0")
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            assert p.locator("#tablist").evaluate("el=>el.scrollWidth<=el.clientWidth")
+        p.locator("#tab-abd").click()
+        p.locator("#usSec .tb-jump").click()
+        league.wait_for(state="visible")
+        p.locator("#calendarSwitch").click()
+        assert p.locator("#raceCalendar").is_visible()
+        assert not p.locator("#ownerPlan").is_visible()
+        p.evaluate("document.querySelector('#pwOld').value='fixture';document.querySelector('#usBody').textContent='test-account'")
+        with p.expect_navigation():
+            p.locator("#logout").click()
+        assert not p.locator("#usLeague").text_content().strip()
+        assert p.evaluate("sessionStorage.getItem('logoutDemo')==='yes'")
+        assert p.locator('#pwOld').input_value()=='' and 'test-account' not in p.locator('#usBody').text_content()
+        assert not p.locator("#logout").is_visible()
+        assert p.locator("#lform").is_visible()
+        p.locator("#seePass").click()
+        assert p.locator('#lpass').get_attribute("type")=="text"
+        p.locator("#signup").click()
+        assert p.locator("#lpass").get_attribute("type")=="password"
+        assert p.locator("#regBox").is_visible()
+        p.locator("#signup").click()
+        for w in (320,360,390,768,1280):
+            p.set_viewport_size({"width":w,"height":800})
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        p.locator('[data-sample=Orkestra]').click()
+        assert p.locator('#samplePlot [data-label]').first.inner_text()=="Orkestra"
+        p.locator('#allTests').click()
+        p.wait_for_selector("#year")
+        assert p.locator('#strategy option:checked').text_content()=="Orkestra"
+        p.locator('#historyPlot input').press("Home")
+        assert p.locator('#historyPlot [data-when]').text_content()=="Başlangıç"
+        p.locator(".tb-top .tb-link").click()
+        p.locator("#lform").wait_for(state="visible")
+        assert p.url.endswith('#yaris')
+        p.evaluate("""window.testSnapshot={version:1,start:'2026-12-23',day:'2026-12-23',sessions:0,
+          rows:Array.from({length:19},(_,i)=>({name:i?'Test '+i:'SPY',
+          mtd:0,dd:0,drag:0,orders:0,monthBase:1000,equity:1000}))}""")
+        p.locator("#luser").fill("demo")
+        p.locator("#lpass").fill("local-test")
+        p.locator("#lsubmit").click()
+        p.locator("#usLeague .race-stats").wait_for(state="visible")
+        assert p.locator("#usLeague .league-line").count()==19
+        p.locator("#calendarSwitch").click()
+        assert p.locator("#ownerPlan").is_visible()
+        with p.expect_navigation():
+            p.locator("#logout").click()
+        assert p.locator("#lform").is_visible() and not p.locator("#ownerPlan").is_visible()
         p.goto("https://local.test/aylik.html")
         p.wait_for_selector("#year")
         assert "31 / 47" in p.locator("#result").inner_text()
-        for w in (360,390,1280):
+        for w in (320,360,390,768,1280):
             p.set_viewport_size({"width":w,"height":800})
             for key in ("recent","prior","long","stocks","crypto"):
                 p.select_option("#group",key)

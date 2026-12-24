@@ -26,15 +26,20 @@ details{margin:16px 0}summary{cursor:pointer}summary b{color:white}.heat{display
 #comment{border-left:2px solid var(--green);padding-left:12px}
 @media(max-width:680px){.kpi{grid-template-columns:repeat(2,1fr);gap:7px}.controls{grid-template-columns:1fr}.heat{grid-template-columns:repeat(4,1fr)}th,td{padding:7px;font-size:13px}select{font-size:16px}.kpi div{padding:11px}}
 </style>
+<meta name="theme-color" content="#0c1019">
+<link rel="stylesheet" href="panel.css?v=50">
+<script src="trend.js?v=50"></script>
 </head>
-<body><main>
-<div class="tag">TRADEBOT &nbsp; / &nbsp; GEÇMİŞ TESTİ</div>
+<body class="tb-history"><header class="tb-top"><a href="./" aria-label="Tradebot ana sayfa"><span class="tb-brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/><path d="M7 23 15 15 20 20 29 11M21 11H29V19" fill="none" stroke="#0b191d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>tradebot</span></a><a href="./#yaris" class="tb-link">Strateji yarışına git →</a></header><main>
+<div class="tag">GEÇMİŞ TESTİ &nbsp; / &nbsp; SİMÜLASYON</div>
 <h1>Aylık sonuçlar</h1>
 <p id="scope">Karşılaştırma hazırlanıyor…</p>
+<p class="tb-info">Her strateji 1.000 sanal dolarla başlar. Grafik, aylık getirilerden hesaplanan yaklaşık bakiyeyi gösterir. Geçmiş sonuçlar geleceği göstermez.</p>
 <div class="controls">
 <label>Piyasa ve dönem<select id="group"></select></label>
 <label>Strateji<select id="strategy"></select></label>
 </div>
+<div class="tb-sample"><div class="tb-plot" id="historyPlot"></div></div>
 <section id="result" aria-live="polite"></section>
 <h2>Stratejileri karşılaştır</h2>
 <p>Satırdaki isme dokunarak ayrıntıları açabilirsin. Getiriler dolar bazında, işlem maliyetleri düşülmüş olarak gösterilir.</p>
@@ -54,14 +59,16 @@ const fmt=(v,n=2)=>Number(v).toLocaleString('tr-TR',{minimumFractionDigits:n,max
 const pct=v=>(v>0?'+':'')+fmt(v)+'%';
 const cls=v=>v>0?'plus':v<0?'minus':'';
 const metric=(title,val,color='')=>'<div><small>'+title+'</small><b class="'+color+'">'+val+'</b></div>';
-const labels={recent:'ABD fonları · 2023–',prior:'ABD fonları · 2015–2022',long:'ABD fonları · Tem 2008–',stocks:'12 ABD hissesi · 2023–',crypto:'BTC ve ETH · 2019–'};
+const labels={recent:'ABD fonları',prior:'ABD fonları',long:'ABD fonları',stocks:'12 ABD hissesi',crypto:'BTC ve ETH'};
+const monthName=k=>new Date(k+'-01T12:00:00Z').toLocaleDateString('tr-TR',{month:'short',year:'numeric',timeZone:'UTC'});
 let data;
 function display(){
  const g=el('group').value, rows=data.groups[g], idx=Number(el('strategy').value), a=rows[idx];
  const crypto=g==='crypto', months=Object.entries(a.monthly);
- el('scope').textContent=(g==='stocks'?'Bugün seçilen 12 hisseyle sınırlı örnek. Hayatta kalan şirketleri seçme yanlılığı var. ':crypto?'Kripto deneyi · USD fiyatlarıyla simülasyon. ':'ABD fonları · ')+months[0][0]+' – '+months.at(-1)[0]+' · '+a.months+' tam ay';
+ el('scope').textContent=(g==='stocks'?'Bugün seçilen 12 hisseyle sınırlı örnek. Hayatta kalan şirketleri seçme yanlılığı var. ':crypto?'Kripto deneyi · USD fiyatlarıyla simülasyon. ':'ABD fonları · ')+monthName(months[0][0])+' – '+monthName(months.at(-1)[0])+' · '+a.months+' tam ay';
  el('method').textContent=crypto?'İşlem yönü başına %0,20 maliyet. OKX canlı emirleri kullanılmadı.':'Her alım ve satışta 1,50 $ sabit ücret ve %0,10 fiyat kayması. Kesirli paylar kullanıldı. '+(g==='stocks'?'Örnek hisseler MSFT, AAPL, IBM, JNJ, WMT, MCD, KO, PG, JPM, HD, CAT ve DIS.':'9 sektör fonuyla QQQ, SPY, GLD, BIL ve TLT kullanıldı. Kalkan stratejisi her ay QQQ, SPY ve GLD arasından güçlü olanı seçer. Uygun seçenek yoksa kısa vadeli devlet tahvili fonu BIL’e geçer.');
  const box=el('result');
+ if(window.TradeTrend)TradeTrend.draw(el('historyPlot'),a,rows[0],data.capital);
  box.innerHTML='<div class="kpi">'+metric('Kârlı ay',a.up+' / '+a.months)+metric('Ortanca ay',pct(a.median),cls(a.median))+metric('En kötü ay · '+a.worstMonth,pct(a.worst),cls(a.worst))+metric('Dönem sonu',fmt(data.capital*(1+a.total/100))+' $')+'</div><p id="comment"></p>'+
  '<p>'+a.up+' artı, '+(a.months-a.up-a.flat)+' eksi, '+a.flat+' yatay ay. En uzun zarar serisi '+a.streak+' ay. Zirveden düşüş '+pct(a.drawdown)+'. En uzun zirve altında kalma süresi '+a.underwater+' işlem günü. '+a.orders+' emir için gider '+fmt(a.friction)+' $.</p>'+
  '<div class="controls"><h2>Ay ay getiri</h2><label>Yıl<select id="year"></select></label></div><div id="calendar" class="heat"></div>';
@@ -80,10 +87,17 @@ function display(){
 }
 function init(d){
  data=d;
- for(const id of Object.keys(labels))if(d.groups[id])el('group').add(new Option(labels[id]+(id==='prior'?'':d.through),id));
+ let initial = new URLSearchParams(location.search).get('strateji');
+ for(const id of Object.keys(labels))if(d.groups[id]){
+   const keys=Object.keys(d.groups[id][0].monthly).sort();
+   el('group').add(new Option(labels[id]+' · '+keys[0].slice(0,4)+'–'+keys.at(-1).slice(0,4),id));
+ }
  el('group').onchange=()=>{
   el('strategy').replaceChildren();
-  d.groups[el('group').value].forEach((r,i)=>el('strategy').add(new Option(r.name,i,false,r.name==='Kalkan')));
+  const rows=d.groups[el('group').value];
+  const choice=rows.some(r=>r.name===initial)?initial:'Kalkan';
+  rows.forEach((r,i)=>el('strategy').add(new Option(r.name,i,false,r.name===choice)));
+  initial=null;
   display();
  };
  el('strategy').onchange=display;el('group').onchange();

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="tr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>tradebot canlı</title>
-<meta name="theme-color" content="#1a0f1f">
+<title>Tradebot · Borsa ve kripto takibi</title>
+<meta name="theme-color" content="#0c1019">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -53,7 +53,12 @@ h1.num,.hero-eq.num{white-space:normal;overflow-wrap:anywhere}
 .banner{display:none;border:1px solid var(--rose);color:var(--rose);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:14px}
 </style>
 <header class="band hero-band">
-  <div class="mode" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Sanal para ile deneme · fiyatlar gerçek (OKX &amp; ABD) · gerçek para yok</span><span><a href="#yonetim" id="adminLink" style="color:var(--mute);display:none;margin-right:14px">Yönetim</a><a href="#" id="logout" style="color:var(--mute)">Çıkış</a></span></div>
+  <div class="tb-top">
+    <span class="tb-brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/><path d="M7 23 15 15 20 20 29 11M21 11H29V19" fill="none" stroke="#0b191d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>tradebot</span>
+    <span class="tb-mode">Sanal hesap</span>
+    <a class="tb-link" href="aylik.html">Geçmiş testler <span aria-hidden="true">↗</span></a>
+    <a href="#yonetim" id="adminLink" style="display:none">Yönetim</a><a href="#" id="logout">Çıkış</a>
+  </div>
   <div class="hero-grid">
     <div class="hero-col hero-kripto">
       <div class="hero-top">
@@ -78,7 +83,7 @@ h1.num,.hero-eq.num{white-space:normal;overflow-wrap:anywhere}
   </div>
   <div class="banner" id="banner"></div>
   <div><button id="allow" style="display:none;margin-top:10px">İzin ver ve veriyi getir</button></div>
-  <details id="dbgBox" style="display:none;font-size:13px;color:var(--mute);margin-top:8px"><summary>Teknik ayrıntı (Claude'a gönderebilirsin)</summary>
+  <details id="dbgBox" style="display:none;font-size:13px;color:var(--mute);margin-top:8px"><summary>Teknik ayrıntı</summary>
     <pre id="dbg" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0"></pre></details>
 </header>
 
@@ -92,13 +97,36 @@ body.out .tabbar,body.out .tabpanel{display:none}
 .lf input{font:16px Inter,sans-serif;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .lf input:focus-visible{outline:2px solid var(--rose);outline-offset:1px}
 </style>
-<section class="band" id="login"><h2>Giriş</h2>
+<section id="login" class="tb-entry">
+  <div class="tb-intro">
+    <p class="tb-eyebrow">ABD BORSASI &nbsp; / &nbsp; GEÇMİŞ TESTİ</p>
+    <h1>Stratejileri karşılaştır.</h1>
+    <p class="tb-desc">1.000 sanal dolar farklı stratejilerde nasıl değişirdi?</p>
+    <div id="tbSample" class="tb-sample">
+      <div class="tb-options" role="group" aria-label="Örnek strateji">
+        <button type="button" data-sample="Kalkan" aria-pressed="true">Kalkan</button>
+        <button type="button" data-sample="Orkestra" aria-pressed="false">Orkestra</button>
+        <button type="button" data-sample="Momentum" aria-pressed="false">Momentum</button>
+      </div>
+      <div id="samplePlot" class="tb-plot">Geçmiş veriler yükleniyor…</div>
+      <div class="tb-foot"><span>Yaklaşık bakiyeler · Geçmiş sonuçlar geleceği göstermez.</span>
+        <a id="allTests" class="tb-link" href="aylik.html">Tüm testleri aç →</a></div>
+    </div>
+  </div>
   <form class="lf card" id="lform">
-    <input id="luser" autocomplete="username" autocapitalize="none" placeholder="Kullanıcı adı" required>
-    <input id="lpass" type="password" autocomplete="current-password" placeholder="Şifre (en az 8 karakter)" minlength="8" required>
-    <div id="regBox" style="display:none;gap:12px"><label class="note" style="margin:0">Başlangıç parası (sanal, $)<input id="lcap" type="number" min="100" max="100000" step="100" value="1000" style="width:100%;margin-top:6px"></label><label class="note" style="margin:0">Risk tarzı<select id="lprof" style="width:100%;margin-top:6px;font:16px Inter,sans-serif;min-height:46px;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 10px"><option value="temkinli">Temkinli: küçük alımlar, en fazla 5 coin</option><option value="dengeli" selected>Dengeli: Kahraman ile aynı ayar</option><option value="cesur">Cesur: iki kat büyük alımlar</option></select></label></div><div class="ctl" style="margin:0"><button type="submit" id="lsubmit">Giriş yap</button><button type="button" id="signup">İlk kez: şifremi belirle</button></div>
-    <p class="note" id="lmsg" style="margin:0">Her kullanıcı sadece kendi kasasını ve yarış tablosunu görür. İlk girişte "şifremi belirle"ye bas.</p>
+    <div><h2 id="loginTitle">Hesabına giriş yap</h2>
+    <p id="loginContext">ABD strateji yarışı, kripto ve takip listen burada.</p></div>
+    <label for="luser">Kullanıcı adı</label>
+    <input id="luser" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="lpass">Şifre</label>
+    <div class="tb-pass"><input id="lpass" type="password" autocomplete="current-password" placeholder="En az 8 karakter" minlength="8" required>
+      <button type="button" id="seePass" aria-label="Şifreyi göster" aria-pressed="false">Göster</button></div>
+    <div id="regBox" style="display:none;gap:12px"><label class="note" style="margin:0">Başlangıç parası (sanal, $)<input id="lcap" type="number" min="100" max="100000" step="100" value="1000" style="width:100%;margin-top:6px"></label><label class="note" style="margin:0">Risk tarzı<select id="lprof" style="width:100%;margin-top:6px;font:16px Inter,sans-serif;min-height:46px;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 10px"><option value="temkinli">Temkinli: küçük alımlar, en fazla 5 coin</option><option value="dengeli" selected>Dengeli: Kahraman ile aynı ayar</option><option value="cesur">Cesur: iki kat büyük alımlar</option></select></label></div>
+    <button type="submit" id="lsubmit">Giriş yap</button>
+    <button type="button" id="signup">İlk kez şifre belirle</button>
+    <p id="lmsg" role="status"></p>
   </form>
+  <a href="aylik.html" class="tb-guest">Giriş yapmadan geçmiş testleri incele <span aria-hidden="true">↗</span></a>
 </section>
 
 <style>
@@ -172,15 +200,34 @@ body.out .tabbar,body.out .tabpanel{display:none}
 <nav class="tabbar" aria-label="Panel bölümleri">
   <div class="tablist" id="tablist" role="tablist" aria-label="Bölümler">
     <button class="tab" role="tab" id="tab-ozet" aria-controls="panel-ozet" aria-selected="true" tabindex="0">Özet</button>
+    <button class="tab" role="tab" id="tab-yaris" aria-controls="panel-yaris" aria-selected="false" tabindex="-1">Yarış</button>
+    <button class="tab" role="tab" id="tab-abd" aria-controls="panel-abd" aria-selected="false" tabindex="-1">ABD Botu</button>
+    <button class="tab" role="tab" id="tab-takip" aria-controls="panel-takip" aria-selected="false" tabindex="-1">Takip</button>
     <button class="tab" role="tab" id="tab-kripto" aria-controls="panel-kripto" aria-selected="false" tabindex="-1">Kripto</button>
     <button class="tab" role="tab" id="tab-islemler" aria-controls="panel-islemler" aria-selected="false" tabindex="-1">İşlemler</button>
-    <button class="tab" role="tab" id="tab-abd" aria-controls="panel-abd" aria-selected="false" tabindex="-1">ABD Botu</button>
-    <button class="tab" role="tab" id="tab-takip" aria-controls="panel-takip" aria-selected="false" tabindex="-1">📈 Takip</button>
     <button class="tab" role="tab" id="tab-bilgi" aria-controls="panel-bilgi" aria-selected="false" tabindex="-1">Bilgi</button>
     <button class="tab" role="tab" id="tab-yonetim" aria-controls="panel-yonetim" aria-selected="false" tabindex="-1" hidden>Yönetim</button>
   </div>
 </nav>
 
+<div class="tabpanel" id="panel-yaris" role="tabpanel" aria-labelledby="tab-yaris" hidden>
+  <section class="band wide">
+    <div class="tb-heading"><div><div class="tb-eyebrow">ABD BORSASI &nbsp; / &nbsp; SİMÜLASYON</div><h2>Strateji yarışı</h2></div>
+    <button class="tb-calendar" type="button" aria-expanded="false" aria-controls="raceCalendar" id="calendarSwitch"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18"/></svg> Takvim</button></div>
+    <div class="card tb-plan" id="raceCalendar" hidden>
+      <h3>Otomatik takip</h3>
+      <div><b>Seans kaydı</b><span>ABD işlem gününün ardından 01.15’te. Gerekirse 02.15’te tekrar denenir.</span></div>
+      <div id="ownerPlan" hidden>
+        <div><b>Risk kontrolü</b><span>Salı–Cumartesi 03.30 civarında. Yalnızca sorun veya yeni risk varsa bildirim gelir.</span></div>
+        <div><b>Haftalık rapor</b><span>Cumartesi 11.00 civarında</span></div>
+        <div><b>Aylık inceleme</b><span>Ayın ilk günü 11.00 civarında</span></div>
+        <p>Raporlar ChatGPT’deki Zamanlananlar bölümüne gelir. Burada planlanan saatler gösterilir.</p>
+      </div>
+      <p>Tüm saatler Türkiye saatidir. Bu ekran gerçek emir göndermez.</p>
+    </div>
+    <div id="usLeague"><p class="mute" role="status">Son seans yükleniyor…</p></div>
+  </section>
+</div>
 <div class="tabpanel" id="panel-ozet" role="tabpanel" aria-labelledby="tab-ozet">
 <style>
 .holds{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
@@ -240,6 +287,9 @@ body.out .tabbar,body.out .tabpanel{display:none}
 </style>
 
 <section class="band wide" id="ovTotalSec">
+  <a class="tb-jump" href="#yaris"><span class="tb-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 19v-6H3v6h18V9h-5v10M8 13V5h8v14" stroke-linejoin="round"/></svg></span>
+    <span><b>ABD strateji yarışı</b><small id="ovRaceHint">18 strateji ve SPY ile aylık karşılaştırma</small></span>
+    <span class="tb-arr" aria-hidden="true">→</span></a>
   <div class="ov-hd"><h2>Genel durum</h2><span class="mute" id="ovUpdated" style="font-size:13px"></span></div>
   <div class="card ov-total-card" id="ovTotalBody"><div class="mute">Özet yükleniyor…</div></div>
 </section>
@@ -416,18 +466,11 @@ details.us-acc[open]>summary::before{transform:rotate(0deg)}
 .us-acc-body{padding:0 14px 14px;border-top:1px solid rgba(255,255,255,.07)}
 .us-acc-body h4{margin:12px 0 6px;font:600 13.5px Inter,sans-serif;color:var(--mint)}
 details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;color:var(--mute);max-height:300px;overflow:auto}
-#usLeague:empty{display:none}
-#usLeague{margin-bottom:16px;background:linear-gradient(120deg,rgba(155,232,200,.07),rgba(180,140,255,.05))}
-#usLeague h3{font-size:18px;margin:0}
-#usLeague summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--mint);font-weight:600}
-.league-top{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;justify-content:space-between}
-.league-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:baseline;gap:4px clamp(8px,3vw,30px);padding:11px 0;border-top:1px solid var(--line)}
-.league-line small{grid-column:1/-1;line-height:1.45;color:var(--mute)}
-.league-line strong{overflow-wrap:anywhere}
-.league-line .num{text-align:right;min-width:5.2em}
-@media(max-width:540px){.league-line{font-size:14px}.league-line strong{grid-column:1/-1}.league-line .num{text-align:left}.league-line .num:last-of-type{grid-column:2/-1;text-align:right}}
 </style>
 <section class="band wide" id="usSec"><h2>ABD Botu</h2>
+  <a class="tb-jump" href="#yaris"><span class="tb-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 19v-6H3v6h18V9h-5v10M8 13V5h8v14" stroke-linejoin="round"/></svg></span>
+    <span><b>ABD strateji yarışı</b><small id="usRaceHint">18 strateji ve SPY ile aylık karşılaştırma</small></span>
+    <span class="tb-arr" aria-hidden="true">→</span></a>
   <div class="card" style="margin-bottom:16px">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between">
       <h3 style="margin:0;font-size:17px">Aylık performans · sanal hesap</h3>
@@ -435,7 +478,6 @@ details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;co
     </div>
     <div id="usMonths" class="note">Komisyon sonrası hesap özeti bekleniyor…</div>
   </div>
-  <div class="card" id="usLeague"></div>
   <div id="usBody"><div class="card mute">Yükleniyor…</div></div>
 </section>
 </div>
@@ -650,7 +692,7 @@ select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-
   <div class="card"><h3>Kullanıcılar</h3>
     <ul class="feed" id="users"></ul>
     <form id="addUser" class="ctl lf" style="display:flex"><input id="newUser" autocapitalize="none" placeholder="yeni kullanıcı adı" required pattern="[A-Za-z0-9_]{3,20}" title="3-20 karakter: harf, rakam veya _ (otomatik küçük harfe çevrilir)" style="flex:1 1 180px"><button>Ekle</button></form>
-    <p class="note">Eklediğin kişi bu sayfada kullanıcı adını yazıp "İlk kez: şifremi belirle"ye basar, parasını ve risk tarzını kendisi seçer.</p>
+    <p class="note">Eklediğin kişi bu sayfada kullanıcı adını yazıp "İlk kez şifre belirle"ye basar, parasını ve risk tarzını kendisi seçer.</p>
   </div>
   <div class="card" style="margin-top:12px"><h3>Bot ayarları (herkes için)</h3>
     <form id="botForm" class="lf" style="max-width:none"><div class="grid2">
@@ -668,6 +710,9 @@ select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-
 </section>
 </div>
 
+<link rel="stylesheet" href="panel.css?v=50">
+<script src="trend.js?v=50"></script>
+<script src="yaris.js?v=50"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -1005,8 +1050,10 @@ function renderRaceUI() {
 async function loadRace() {
   if (!sb || !token) return;
   let data = null, error = null;
-  try { const r = await sb.rpc('tb_race', { p_token: token }); data = r && r.data; error = r && r.error; }
+  const session=token;
+  try { const r = await sb.rpc('tb_race', { p_token: session }); data = r && r.data; error = r && r.error; }
   catch (e) { error = { message: (e && e.message) || 'hata' }; }
+  if(session!==token)return;
   RACE = (!error && data && typeof data === 'object' && !Array.isArray(data)) ? data : null;
   renderRaceUI();
 }
@@ -2235,51 +2282,20 @@ function showShadowMonths(data) {
   } else box.textContent = 'Aylık fark için art arda iki ayın komisyon sonrası kayıtları gerekiyor.';
 }
 
-// BM-049. Each independent account always starts with $1,000, regardless of user scale.
 function showLeague(data) {
-  const box = $('usLeague'), rep = data?.reports?.paper_league;
-  const rows = arr(rep?.rows), spy = rows.find(r=>r?.name==='SPY');
-  if (!spy || rep.version!==1 || rows.length!==19 || !Number.isInteger(rep.sessions)
-      || !/^\d{4}-\d{2}-\d{2}$/.test(rep.day) || !rows.every(r=>r && typeof r.name==='string'
-      && [r.equity,r.mtd,r.orders,r.drag,r.dd,r.monthBase].every(Number.isFinite))) {
-    box._sig = '';
-    box.textContent = rep ? 'Strateji yarışının verisi eksik.' : '';
-    return;
-  }
-  const old = Date.now()-Date.parse(rep.day+'T22:00:00Z')>4*86400000;
-  const sig = JSON.stringify([rep,old]);
-  if (box.firstChild && box._sig===sig) return;
-  const open = !!box.querySelector('details[open]');
-  box._sig = sig;
-  const list = rows.filter(r=>r!==spy).sort((a,b)=>b.mtd-a.mtd);
-  const above = list.filter(r=>r.mtd>spy.mtd+1e-8).length;
-  const pct = n=>(n>0?'+':'')+nf(n,2)+'%';
-  const usd = n=>nf(n,2)+' $';
-  const line = r=>`<div class="league-line">
-    <strong>${esc(r.name)}${r===spy?' · kıyas':''}</strong>
-    <span class="num">${usd(r.equity)}</span>
-    <b class="num ${r.mtd<0?'neg':r.mtd>0?'pos':''}">${pct(r.mtd)}</b>
-    <small>${esc(r.held||'Nakit')} · Ay farkı ${usd(r.equity-r.monthBase)} · Zirveden ${pct(r.dd)}<br>
-    Başlangıçtan beri ${nf(r.orders,0)} işlem · Toplam maliyet ${usd(r.drag)}</small></div>`;
-  const headline = rep.sessions===0
-    ? 'Başlangıç kaydı alındı. İlk sonuç, sonraki seansın kapanışında hesaplanacak.'
-    : `${rep.sessions} seans geçti. Bu ay 18 stratejinin ${above} tanesi SPY’ı geçti.`;
-  box.innerHTML = `<div class="league-top"><h3>ABD strateji yarışı</h3>
-    <span class="mute">Son kayıt · ${dt(rep.day)}</span></div>
-    ${old?'<p class="neg">Dört günden uzun süredir yeni kayıt yok. Veriler gecikmiş olabilir.</p>':''}
-    <p class="note">${headline}</p>
-    <p class="note">18 strateji ve SPY · Her biri 1.000 sanal dolar · Başlangıç ${dt(rep.start)}</p>
-    <details ${open?'open':''}><summary>Bakiyeleri ve aylık net getirileri gör</summary>
-    <p class="note">İlk ay yalnızca başlangıçtan sonraki dönemi kapsar. Sonraki aylarda önceki ayın son bakiyesi esas alınır. Açık pozisyonlar dahildir.</p>
-    ${line(spy)}${list.map(line).join('')}
-    <p class="note">Kapanıştaki seçim en erken sonraki açılışta uygulanır. Her alış ve satışta 1,50 $ komisyon ve %0,10 fiyat kayması düşülür. Vergi ve kur farkı dahil değildir. Sonuçlar simülasyondur.</p></details>`;
+  if (window.TradeRace) TradeRace.render(data?.reports?.paper_league);
+  else $('usLeague').textContent='Yarış görünümü yüklenemedi. Sayfayı yenile.';
 }
 
 async function loadUS() {
   if (!sb || !token) return;
   const session = token;
-  const { data, error } = await sb.rpc('us_overview', { p_token: session });
+  let response;
+  try { response = await sb.rpc('us_overview', { p_token: session }); }
+  catch { response={error:{message:'Bağlantı kurulamadı.'}}; }
+  const {data,error}=response;
   if (session !== token) return;
+  $('ownerPlan').hidden = !!error || data?.account?.is_admin!==true;
   showLeague(error ? null : data);
   if (error) $('usMonths').textContent = 'Aylık veriler alınamadı.';
   else showShadowMonths(data);
@@ -3206,7 +3222,7 @@ function onData(d) {
 const sb = window.supabase ? window.supabase.createClient('https://ctnvxllwkfqiypzowomy.supabase.co', 'sb_publishable_9-gWx-BOtvS65vFQS1Fupw_CWW9o7z_', { auth: { persistSession: false } }) : null;
 const store = t => { try { if (t === undefined) return localStorage.getItem('tb_token'); t ? localStorage.setItem('tb_token', t) : localStorage.removeItem('tb_token'); } catch (e) { return null; } };
 let token = store(), timer = null, reg = false;
-const TABS = ['ozet', 'kripto', 'islemler', 'abd', 'takip', 'bilgi', 'yonetim'];
+const TABS = ['ozet', 'yaris', 'abd', 'takip', 'kripto', 'islemler', 'bilgi', 'yonetim'];
 const TAB_ALIAS = { adminSec: 'yonetim' };
 let activeTab = null, desiredTab = null;
 const tabEl = id => $('tab-' + id);
@@ -3225,7 +3241,10 @@ function selectTab(id, opts) {
   opts = opts || {};
   const requested = TABS.includes(id) ? id : null;
   const usable = requested && tabVisible(requested) ? requested : (TABS.find(tabVisible) || TABS[0]);
+  const changed = activeTab !== usable;
   activeTab = usable;
+  document.body.dataset.tab = usable;
+  if(changed && !document.body.classList.contains('out')) window.scrollTo(0,0);
   if (requested) desiredTab = requested;
   for (const k of TABS) {
     const t = tabEl(k), p = panelEl(k);
@@ -3279,6 +3298,7 @@ function initTabs() {
   });
   window.addEventListener('hashchange', () => {
     const h = hashTab();
+    if (document.body.classList.contains('out')) { loginCopy(); return; }
     if (h) selectTab(h, { silentHash: true });
   });
 }
@@ -3397,9 +3417,18 @@ async function loadMacro() {
 }
 async function load() {
   const session = token;
-  const { data, error } = await sb.rpc('tb_dashboard', { p_token: session });
+  if(!session)return;
+  let response;
+  try { response=await sb.rpc('tb_dashboard', { p_token: session }); }
+  catch { response={error:{message:'Bağlantı kurulamadı.'}}; }
+  const {data,error}=response;
   if (session !== token) return;
-  if (error) { if (/Oturum/.test(error.message)) { logout(); $('lmsg').textContent = error.message; } else banner('Veri alınamadı: ' + error.message); return; }
+  if (error) {
+    if (/Oturum/.test(error.message)) { logout(true); return; }
+    banner('Veri alınamadı: ' + error.message);
+    loadUS();
+    return;
+  }
   onData(data);
   loadUS();
   loadRace();
@@ -3440,7 +3469,7 @@ $('users').addEventListener('click', e => {
     return adminCall('tb_admin_update_user', { p_username: u, p_profile: null, p_kill: !cur.kill_switch, p_reset_password: false }, 'Kaydedildi.'); }
   if (armed !== b) { armed = b; b.textContent = 'Emin misin? Tekrar bas'; return; }
   armed = null;
-  if (act === 'reset') adminCall('tb_admin_update_user', { p_username: u, p_profile: null, p_kill: null, p_reset_password: true }, `${u} yeni şifresini "İlk kez: şifremi belirle" ile girecek.`);
+  if (act === 'reset') adminCall('tb_admin_update_user', { p_username: u, p_profile: null, p_kill: null, p_reset_password: true }, `${u} yeni şifresini "İlk kez şifre belirle" ile girecek.`);
   if (act === 'delete') adminCall('tb_admin_delete_user', { p_username: u }, `${u} silindi.`);
 });
 $('users').addEventListener('change', e => { const sel = e.target.closest('select[data-act="profile"]');
@@ -3464,35 +3493,102 @@ function resetHeaderUS() {
   if ($('usMeta')) $('usMeta').textContent = '';
   if ($('usHeadSig')) $('usHeadSig').textContent = '';
 }
-function startApp() { document.body.classList.remove('out'); mcp = true; activateTab(); load(); loadAdmin(); clearInterval(timer); timer = setInterval(load, 15000); }
+$('calendarSwitch').addEventListener('click',()=>{
+  const panel=$('raceCalendar');
+  panel.hidden=!panel.hidden;
+  $('calendarSwitch').setAttribute('aria-expanded',String(!panel.hidden));
+});
+function startApp() {
+  $('usLeague').innerHTML='<p class="mute" role="status">Son seans yükleniyor…</p>';
+  document.body.classList.remove('out'); mcp = true; activateTab(); load(); loadAdmin(); clearInterval(timer); timer = setInterval(load, 15000); }
 function stopApp() {
   ++tkRequest; ++tkBatch; ++tkSearchId; ++tkPulseId;
+  window.TradeRace?.clear();
+  $('ownerPlan').hidden=$('raceCalendar').hidden=true;
+  $('calendarSwitch').setAttribute('aria-expanded','false');
+  banner('');
+  $('pwForm').reset(); $('pwMsg').textContent='';
+  $('ask').style.display='none'; $('ks').disabled=true; $('ksMsg').textContent='';
+  loginCopy();
+  setPasswordVisible(false);
+  $('lpass').value='';
   tkLastUpdate = 0; tkMutating = false; tkPulseData = null;
   tkDrafts.clear(); clearTimeout(tkSearchTimer); tkSelected = 'BTC-USDT';
   for (const id of ['tkInspector','tkUndo','tkList','tkPortfolioSum','tkDonutSlot','tkStatus','tkDrop','usMonths','usLeague','usBody','tkCryptoGrid','tkCount','users']) $(id)?.replaceChildren();
   $('tkSearch').value = ''; A = null; armed = null; setAdminTab(false);
   document.body.classList.add('out'); clearInterval(timer); stopUs3D(); stopTk3D(); tkLoaded = false; tkItems = []; tkQuotes = {}; tkChartData = null; D = null; RACE = null; LAST_US = null; LAST_US_SIG = ''; resetHeaderUS(); }
-async function logout() {
-  const session = token;
-  token = null; store(null); stopApp();
-  if (!session) return;
-  try {
-    const {error} = await sb.rpc('tb_logout', {p_token:session});
-    if (error) throw error;
-  } catch (_) { if (!token) $('lmsg').textContent = 'Cihazdan çıkıldı. Sunucu oturumu kapatılamadı.'; }
+// A new account must never inherit the previous account's charts or forms.
+function hideSession() {
+  token=null;
+  stopApp();
+  $('lform').inert=true; $('lsubmit').disabled=true;
+  $('lform').reset();
+  $('lmsg').textContent='Oturum kapatılıyor…';
+  window.scrollTo(0,0);
 }
+async function logout(expired=false) {
+  const session=token;
+  if(!session)return;
+  hideSession();
+  if(store()===session)store(null);
+  let message=expired?'Oturumun sona erdi. Tekrar giriş yap.':'';
+  try {
+    const response=await Promise.race([
+      sb.rpc('tb_logout',{p_token:session}),
+      new Promise(resolve=>setTimeout(()=>resolve({error:true}),4500))
+    ]);
+    if(response.error&&!expired) message='Cihazdan çıkıldı. Sunucu oturumu kapatılamadı.';
+  } catch { if(!expired)message='Cihazdan çıkıldı. Sunucu oturumu kapatılamadı.'; }
+  if(store()===session) {
+    $('lmsg').textContent='Oturum bilgisi silinemedi. Site verilerini temizle.';
+    return;
+  }
+  try { if(message)sessionStorage.setItem('tb_notice',message); } catch {}
+  location.reload();
+}
+function syncSession() {
+  if(token&&store()!==token) { hideSession(); location.reload(); }
+}
+window.addEventListener('storage',event=>{if(event.key==='tb_token'||event.key===null)syncSession();});
+window.addEventListener('pageshow',event=>{if(event.persisted)syncSession();});
+function loginCopy() {
+  const name = {yaris:'Strateji yarışı',abd:'ABD Botu',takip:'Takip listen',kripto:'Kripto Botu'}[hashTab()];
+  $('loginTitle').textContent=reg?'İlk şifreni belirle':'Hesabına giriş yap';
+  $('loginContext').textContent=reg?'Davet edildiğin kullanıcı adını ve yeni şifreni gir.':
+    name?'Girişten sonra açılacak bölüm · '+name:'ABD strateji yarışı, kripto ve takip listen burada.';
+}
+function setPasswordVisible(show) {
+  $('lpass').type=show?'text':'password';
+  $('seePass').textContent=show?'Gizle':'Göster';
+  $('seePass').setAttribute('aria-label',show?'Şifreyi gizle':'Şifreyi göster');
+  $('seePass').setAttribute('aria-pressed',String(show));
+}
+$('seePass').addEventListener('click',()=>setPasswordVisible($('lpass').type==='password'));
 $('signup').addEventListener('click', () => {
   reg = !reg; $('regBox').style.display = reg ? 'grid' : 'none';
-  $('lsubmit').textContent = reg ? 'Şifremi belirle ve başla' : 'Giriş yap'; $('signup').textContent = reg ? 'Vazgeç, giriş yap' : 'İlk kez: şifremi belirle';
+  $('lpass').autocomplete=reg?'new-password':'current-password';
+  $('lmsg').textContent=''; loginCopy(); setPasswordVisible(false);
+  $('lsubmit').textContent = reg ? 'Şifremi belirle ve başla' : 'Giriş yap'; $('signup').textContent = reg ? 'Vazgeç, giriş yap' : 'İlk kez şifre belirle';
 });
 $('lform').addEventListener('submit', async e => {
-  e.preventDefault(); $('lmsg').textContent = reg ? 'Hesap hazırlanıyor…' : 'Giriş yapılıyor…';
+  e.preventDefault();
+  if (!sb) { $('lmsg').textContent='Giriş servisi yüklenemedi. Sayfayı yenile veya geçmiş testleri aç.'; return; }
+  if ($('lsubmit').disabled) return;
+  $('lsubmit').disabled=$('signup').disabled=true;
+  $('lmsg').textContent = reg ? 'Hesap hazırlanıyor…' : 'Giriş yapılıyor…';
   const u = $('luser').value.trim().toLowerCase(), pw = $('lpass').value;
-  const { data, error } = reg
+  let result;
+  try {
+    result = reg
     ? await sb.rpc('tb_register', { p_username: u, p_password: pw, p_capital: Number($('lcap').value), p_profile: $('lprof').value })
     : await sb.rpc('tb_login', { p_username: u, p_password: pw });
-  if (error) { $('lmsg').textContent = error.message; return; }
-  token = data; store(token); $('lpass').value = ''; startApp();
+  } catch {
+    $('lmsg').textContent='Bağlantı kurulamadı. Tekrar dene.'; return;
+  } finally { $('lsubmit').disabled=$('signup').disabled=false; }
+  if (result.error || !result.data) { $('lmsg').textContent = result.error?.message || 'Oturum açılamadı.'; return; }
+  token = result.data; store(token); $('lpass').value = ''; $('lmsg').textContent = '';
+  if (reg) $('signup').click();
+  startApp(); window.scrollTo(0,0);
 });
 $('logout').addEventListener('click', e => { e.preventDefault(); logout(); });
 async function setKill(on) {
@@ -3505,8 +3601,16 @@ async function setKill(on) {
 $('ks').addEventListener('click', () => { $('ask').style.display = 'inline'; });
 $('no').addEventListener('click', () => { $('ask').style.display = 'none'; });
 $('yes').addEventListener('click', () => setKill(!(D && D.settings && D.settings.kill_switch)));
+loginCopy();
 if (!sb) banner('Bağlantı kütüphanesi yüklenemedi. Sayfayı yenile.');
-else token ? startApp() : stopApp();
+else if(token)startApp();
+else {
+  stopApp();
+  try {
+    const message=sessionStorage.getItem('tb_notice');
+    if(message) { $('lmsg').textContent=message; sessionStorage.removeItem('tb_notice'); }
+  } catch {}
+}
 }
 </script>
 </body></html>
