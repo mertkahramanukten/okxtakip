@@ -24,7 +24,7 @@ if (!sessionStorage.getItem('logoutDemo')) {
 token='demo'; document.body.classList.remove('out'); activeTab='takip';
 $('panel-takip').hidden=false;
 window.calls=[];
-window.api={loadWatchlist,inspectTicker,refreshWatchQuotes,showShadowMonths,showLeague,logout,
+window.api={strategyKeys:Object.keys({...STRAT,...EXTRA_STRAT}),loadWatchlist,inspectTicker,refreshWatchQuotes,showShadowMonths,showLeague,logout,
   state:()=>({sel:tkSelected,chart:tkChartData?.symbol,quotes:tkQuotes,items:tkItems})};
 fetchMarket=async ({action,symbol,symbols,range})=>{
   if(action==='quotes'){
@@ -45,13 +45,68 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
 
 def page_content(route):
     name = urlsplit(route.request.url).path.split("/")[-1] or "index.html"
-    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js"}:
+    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js", "rehber.html", "rehber.css", "rehber.js"}:
         raw = (ROOT / name).read_text(encoding="utf-8")
         if name == "index.html":
             raw = raw.replace("\n}\n</script>", "\n"+harness+"\n}\n</script>")
         route.fulfill(body=raw,content_type={".json":"application/json", ".css":"text/css", ".js":"text/javascript"}.get(Path(name).suffix,"text/html")+"; charset=utf-8")
     else:
         route.abort()
+
+
+def check_guide(p, strategy_keys, history_links):
+    p.goto("https://local.test/rehber.html")
+    cards = p.locator("details[data-kind]")
+    ids = cards.evaluate_all("els=>els.map(e=>e.id)")
+    assert len(ids) == len(set(ids))
+    assert set(strategy_keys) == set(p.locator('[data-kind=kripto]').evaluate_all("els=>els.map(e=>e.id)"))
+    assert len(strategy_keys) == 16
+    assert p.locator('[data-kind=abd]').count() == 13
+    assert p.locator('[data-kind=hisse]').count() == 5
+    assert p.locator('[data-kind=gecmis]').count() == 4
+    assert p.locator('[data-kind=kiyas]').count() == 1
+    assert set(history_links).issubset(ids)
+    assert p.evaluate("""() => Array.from(document.querySelectorAll(
+        '#abd details:not([data-kind=info])')).every(el =>
+        TradeGuideLink(el.querySelector('strong').textContent) === 'rehber.html#'+el.id)""")
+    assert p.locator("#abd").is_visible() and not p.locator("#kripto").is_visible()
+    p.locator("#markets a[href='#kripto']").click()
+    assert p.locator("#kripto").is_visible()
+    p.locator("#find").fill("KOSUCU SEYREK")
+    assert p.locator("details:visible").count() == 1
+    p.locator("#kosucu_seyrek summary").press("Enter")
+    assert "12 ATR" in p.locator("#kosucu_seyrek dd").nth(1).inner_text()
+    p.locator("#find").fill("kırılım")
+    assert p.locator("#abd").is_visible() and p.locator("#kripto").is_visible()
+    p.locator("#find").fill("<b>fixture</b>")
+    assert p.locator("#nothing").is_visible()
+    p.locator("#nothing button").click()
+    assert p.locator("#kripto").is_visible() and not p.locator("#abd").is_visible()
+    p.locator("#markets a[href='#sozluk']").click()
+    assert p.locator("#atr").is_visible()
+    p.go_back()
+    p.locator("#kripto").wait_for(state="visible")
+    p.goto("https://local.test/rehber.html#orkestra")
+    p.locator("#scenario").wait_for(state="visible")
+    out = p.locator("#scenario output")
+    assert "Sektör rotasyonu" in out.inner_text()
+    p.locator("#breadth").press("ArrowLeft")
+    assert "Sektör rotasyonu" in out.inner_text()
+    p.locator("#breadth").press("ArrowLeft")
+    assert "Kalkan V2" in out.inner_text()
+    p.locator("#bull").uncheck()
+    assert "BIL" in out.inner_text()
+    p.goto("https://local.test/rehber.html#kaplumbaga_20")
+    p.locator("#kaplumbaga_20[open]").wait_for(state="visible")
+    cards.evaluate_all("els=>els.forEach(e=>e.open=true)")
+    for w in (320,360,390,768,1280):
+        p.set_viewport_size({"width":w,"height":800})
+        for section in ("abd","kripto","sozluk"):
+            p.locator(f"#markets a[href='#{section}']").click()
+            assert p.locator("#"+section).is_visible()
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    p.locator(".tb-top .tb-link").click()
+    p.locator("#lform").wait_for(state="visible")
 
 
 def test_panel():
@@ -64,6 +119,8 @@ def test_panel():
         p.on("pageerror",lambda e: (print("JS error",e),errors.append(str(e))))
         p.add_init_script(mock)
         p.goto("https://local.test/index.html")
+        strategy_keys = p.evaluate("api.strategyKeys")
+        assert p.locator(".guide-home").is_visible()
         p.evaluate("api.loadWatchlist()")
         summary = p.locator("#tkPortfolioSum")
         assert "200,00" in summary.inner_text() and "+10,00" in summary.inner_text()
@@ -102,7 +159,7 @@ def test_panel():
         assert "İlk kayıttan beri" in p.locator("#usMonths").text_content()
         assert "+200,00 $ (+10,00%)" in p.locator("#usMonths").text_content()
         p.evaluate("""window.race={reports:{paper_league:{version:1,start:'2026-12-23',day:'2026-12-23',sessions:0,
-          rows:Array.from({length:19},(_,i)=>({name:i===0?'SPY':i===1?'<em>test</em>':i>13?'Hisse · Test '+i:'Kalkan '+i,
+          rows:Array.from({length:19},(_,i)=>({name:i===0?'SPY':i===1?'<em>test</em>':i===14?'Hisse · Swing':i>13?'Hisse · Test '+i:'Kalkan '+i,
           mtd:0,dd:0,drag:0,orders:0,monthBase:1000,equity:1000}))}}};
           api.showLeague(race);document.querySelector('#usLeague details').open=true;""")
         league = p.locator("#usLeague")
@@ -118,6 +175,8 @@ def test_panel():
         assert p.url.endswith('#yaris') and league.is_visible()
         league.locator('[data-group=stock]').click()
         assert league.locator('.league-line').count()==6
+        assert league.locator('[data-row="Hisse · Swing"] .guide-short').get_attribute('href') == 'rehber.html#hisse-swing'
+        assert league.locator('[data-row="SPY"] .guide-short').get_attribute('href') == 'rehber.html#spy'
         league.locator('[data-group=fund]').click()
         assert league.locator('.league-line').count()==14
         league.locator('[data-group=all]').click()
@@ -156,11 +215,15 @@ def test_panel():
         for w in (320,360,390,768,1280):
             p.set_viewport_size({"width":w,"height":800})
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        p.locator(".guide-home").click()
+        assert p.locator("#markets").is_visible()
+        p.locator(".tb-top .tb-link").click()
         p.locator('[data-sample=Orkestra]').click()
         assert p.locator('#samplePlot [data-label]').first.inner_text()=="Orkestra"
         p.locator('#allTests').click()
         p.wait_for_selector("#year")
         assert p.locator('#strategy option:checked').text_content()=="Orkestra"
+        assert p.locator('#strategyGuide').get_attribute('href') == 'rehber.html#orkestra'
         p.locator('#historyPlot input').press("Home")
         assert p.locator('#historyPlot [data-when]').text_content()=="Başlangıç"
         p.locator(".tb-top .tb-link").click()
@@ -188,6 +251,15 @@ def test_panel():
                 p.select_option("#group",key)
                 assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 assert p.locator("#calendar span").count() in [11,12]
+        links = []
+        for key in ("recent","prior","long","stocks","crypto"):
+            p.select_option("#group",key)
+            for n in range(p.locator("#strategy option").count()):
+                p.select_option("#strategy",index=n)
+                link = p.locator("#strategyGuide").get_attribute("href")
+                assert link.startswith("rehber.html#")
+                links.append(link.split("#")[1])
+        check_guide(p,strategy_keys,links)
         assert not errors,errors
         browser.close()
 

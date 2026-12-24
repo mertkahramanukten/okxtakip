@@ -56,7 +56,8 @@ h1.num,.hero-eq.num{white-space:normal;overflow-wrap:anywhere}
   <div class="tb-top">
     <span class="tb-brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/><path d="M7 23 15 15 20 20 29 11M21 11H29V19" fill="none" stroke="#0b191d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>tradebot</span>
     <span class="tb-mode">Sanal hesap</span>
-    <a class="tb-link" href="aylik.html">Geçmiş testler <span aria-hidden="true">↗</span></a>
+    <a class="tb-link guide-home" href="rehber.html" aria-label="Strateji rehberi">Rehber</a>
+    <a class="tb-link test-link" href="aylik.html" aria-label="Geçmiş testler"><span>Geçmiş testler ↗</span><span>Testler</span></a>
     <a href="#yonetim" id="adminLink" style="display:none">Yönetim</a><a href="#" id="logout">Çıkış</a>
   </div>
   <div class="hero-grid">
@@ -214,6 +215,7 @@ body.out .tabbar,body.out .tabpanel{display:none}
   <section class="band wide">
     <div class="tb-heading"><div><div class="tb-eyebrow">ABD BORSASI &nbsp; / &nbsp; SİMÜLASYON</div><h2>Strateji yarışı</h2></div>
     <button class="tb-calendar" type="button" aria-expanded="false" aria-controls="raceCalendar" id="calendarSwitch"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18"/></svg> Takvim</button></div>
+    <a class="guide-short" href="rehber.html#abd">Stratejiler nasıl çalışıyor? →</a>
     <div class="card tb-plan" id="raceCalendar" hidden>
       <h3>Otomatik takip</h3>
       <div><b>Seans kaydı</b><span>ABD işlem gününün ardından 01.15’te. Gerekirse 02.15’te tekrar denenir.</span></div>
@@ -298,7 +300,7 @@ body.out .tabbar,body.out .tabpanel{display:none}
   <div class="card">
     <div class="ov-sub">🪙 Kripto · OKX</div>
     <div class="macrogrid" id="macroGrid"><div class="mute">Piyasa verisi yükleniyor…</div></div>
-    <p class="note" id="macroNote" style="margin:8px 0 0">Trend stratejileri BTC 50 günlük ortalamanın üstündeyken alır; altındayken nakitte bekler.</p>
+    <p class="note" id="macroNote" style="margin:8px 0 0">Kaplumbağa Top-20 ve Lider Rotasyon için BTC 50 günlük ortalamasının üzerinde olmalı. Her botun ayrıca kendi koşulları var.</p>
     <div class="ov-sub sep">🇺🇸 ABD · Cboe &amp; FRED</div>
     <div class="macrogrid" id="macroUsGrid"><div class="mute">ABD makro verisi yükleniyor…</div></div>
   </div>
@@ -321,7 +323,7 @@ body.out .tabbar,body.out .tabpanel{display:none}
 </div>
 
 <div class="tabpanel" id="panel-kripto" role="tabpanel" aria-labelledby="tab-kripto" hidden>
-<section class="band wide"><h2>Elimizdeki coinler</h2><div class="holds" id="holds"><div class="card mute">Yükleniyor…</div></div></section>
+<section class="band wide"><h2>Elimizdeki coinler</h2><a class="guide-short" href="rehber.html#kripto">Kripto botlarını tanı →</a><div class="holds" id="holds"><div class="card mute">Yükleniyor…</div></div></section>
 
 <section class="band" id="panicSec" hidden><h2>Panik radarı</h2>
   <div class="card"><div id="panicBody"><div class="card mute">Yükleniyor…</div></div></div>
@@ -360,7 +362,7 @@ body.out .tabbar,body.out .tabpanel{display:none}
   </div>
 </section>
 
-<section class="band" id="safeSec"><h2>Haftalık güvenlik sınırı</h2>
+<section class="band" id="safeSec"><h2>Haftalık risk bütçesi</h2>
   <p id="safeTxt" style="margin:0"></p>
   <div class="bar" id="bbar"></div>
   <p class="note" id="safeNote"></p>
@@ -468,6 +470,7 @@ details.us-acc[open]>summary::before{transform:rotate(0deg)}
 details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;color:var(--mute);max-height:300px;overflow:auto}
 </style>
 <section class="band wide" id="usSec"><h2>ABD Botu</h2>
+  <a class="guide-short" href="rehber.html#kalkan">ETF Kalkan nasıl seçim yapıyor? →</a>
   <a class="tb-jump" href="#yaris"><span class="tb-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 19v-6H3v6h18V9h-5v10M8 13V5h8v14" stroke-linejoin="round"/></svg></span>
     <span><b>ABD strateji yarışı</b><small id="usRaceHint">18 strateji ve SPY ile aylık karşılaştırma</small></span>
     <span class="tb-arr" aria-hidden="true">→</span></a>
@@ -659,14 +662,10 @@ details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;co
 dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mute);font-size:15px}
 summary{cursor:pointer;font-size:17px}
 </style>
-<section class="band"><details class="card"><summary>Bu kelimeler ne demek?</summary><dl>
-  <dt>Sanal para</dt><dd>Gerçek para yok. Bot sahte 1.000 $ ile, gerçek fiyatlardan alıp satıyormuş gibi yapıyor. Sonuç, gerçek parayla ne olacağını gösterir.</dd>
-  <dt>Alım fiyatı</dt><dd>Bir coin son 100 dakikadaki en yüksek fiyatını geçerse yükseliş başlıyor sayılır. Bot o zaman alır.</dd>
-  <dt>24 saatlik ortalama</dt><dd>Coinin son bir gündeki ortalama fiyatı. Fiyat bunun altındaysa coin düşüşte sayılır, bot almaz.</dd>
-  <dt>Zarar kes</dt><dd>Aldığımız coin bu fiyata düşerse bot daha fazla kaybetmemek için satar.</dd>
-  <dt>Kâr al</dt><dd>Coin bu fiyata çıkarsa bot kârı cebe koyup satar. Kâr hedefi, olası zararın iki katı.</dd>
-  <dt>Hacim</dt><dd>Bir günde o coinde dönen para. Az olan coinde alıp satmak zorlaşır, o yüzden bot onlara dokunmaz.</dd>
-</dl></details></section>
+<section class="band wide">
+  <a class="tb-jump" href="rehber.html"><span><b>Strateji rehberi</b><small>ABD ve kripto botlarının alım, bekleme ve çıkış kuralları</small></span><span class="tb-arr" aria-hidden="true">→</span></a>
+  <a class="guide-short" href="rehber.html#sozluk">Bu kelimeler ne demek? Sözlüğü aç →</a>
+</section>
 
 <style>
 button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 20px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
@@ -704,15 +703,16 @@ select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-
       <label>Altcoinlerde ani düşüş payı (%)<input name="gap" type="number" min="5" max="50" required></label>
       <label style="align-content:end"><span><input name="killall" type="checkbox" style="width:20px;height:20px;vertical-align:-4px"> Tüm botu durdur</span></label>
     </div><button style="justify-self:start">Kaydet</button></form>
-    <p class="note">Zarar kuralı sabit: her hesap bir haftada kasasının en fazla %10'unu kaybedebilir. Bu buradan değiştirilemez.</p>
+    <p class="note">Haftalık ağır kayıp senaryosunda %10 risk sınırı kullanılır. Bu sınır yeni işlemleri kısıtlar. Gerçekleşen kayıp daha yüksek olabilir.</p>
   </div>
   <p class="note" id="adminMsg"></p>
 </section>
 </div>
 
-<link rel="stylesheet" href="panel.css?v=50">
+<link rel="stylesheet" href="panel.css?v=51">
 <script src="trend.js?v=50"></script>
-<script src="yaris.js?v=50"></script>
+<script src="rehber.js?v=51"></script>
+<script src="yaris.js?v=51"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -755,7 +755,7 @@ function render() {
     return `<article class="card hold"><header><b>${esc(coin(t.symbol))}</b><span class="num ${cls(u)}">${u >= 0 ? 'kârdayız ' : 'zarardayız '}${usd(u)}</span></header>
       <p>${tm(t.opened_at)}'te <b class="num">${money(t.qty * t.entry_price)}</b>'lık aldık. Şu anki değeri <b class="num">${money(t.qty * p)}</b>.</p>
       <div class="track"><s style="left:${at(+t.entry_price)}"></s><i style="left:${at(p)}"></i></div>
-      <div class="legend"><span class="neg">Zarar kes: ${px(lo)} $ (en fazla −${nf(t.worst_case_loss)} $)</span><span class="pos">Kâr al: ${px(hi)} $</span></div></article>`;
+      <div class="legend"><span class="neg">Zarar kes: ${px(lo)} $ (tahmini −${nf(t.worst_case_loss)} $)</span><span class="pos">Kâr al: ${px(hi)} $</span></div></article>`;
   }).join('') : '<div class="card mute">Şu an elimizde coin yok. Bot uygun bir yükseliş görünce alacak ve burada görünecek.</div>';
 
   const ev = [];
@@ -772,23 +772,23 @@ function render() {
   const HC = +(s.weekly_loss_hard_cap ?? cap * 0.1), ST = +(s.weekly_loss_stop ?? cap * 0.08), TG = cap * 0.2;
   const w = +D.week, lo = -HC, hi = Math.max(TG * 1.5, Math.ceil((w + TG * 0.3) / (TG / 2)) * (TG / 2));
   const at = v => ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100).toFixed(2);
-  $('safeNote').textContent = `Bir haftada en fazla ${nf(HC, 0)} $ kaybedebiliriz. Kayıp ${nf(ST, 0)} $'a gelirse bot o hafta yeni alım yapmaz. Kâr tarafında sınır yok; hedef haftada en az +${nf(TG, 0)} $.`;
+  $('safeNote').textContent = `Haftalık risk bütçesi ${nf(ST, 0)} $. Açık işlemler de bütçeyi kullanır. Ağır kayıp senaryosundaki ${nf(HC, 0)} $ eşiği yeni alımları sınırlar. Gerçekleşen zarar bu tutarı aşabilir.`;
   renderBoard();
   $('safeTxt').innerHTML = `Bu hafta şu ana kadar: <b class="num ${cls(w)}">${usd(w)}</b>`;
   $('bbar').style.background = `linear-gradient(90deg,rgba(255,143,163,.55) 0 ${at(-ST)}%,rgba(255,143,163,.22) ${at(-ST)}% ${at(0)}%,rgba(155,232,200,.18) ${at(0)}% ${at(TG)}%,rgba(155,232,200,.42) ${at(TG)}% 100%)`;
-  $('bbar').innerHTML = `<s style="left:0;transform:none">−${nf(HC, 0)} $ sınır</s><s style="left:${at(0)}%">0</s><s style="left:${at(TG)}%">+${nf(TG, 0)} $ hedef</s><b style="left:${at(w)}%"></b>`;
+  $('bbar').innerHTML = `<s style="left:0;transform:none">−${nf(HC, 0)} $ eşik</s><s style="left:${at(0)}%">0</s><s style="left:${at(TG)}%">+${nf(TG, 0)} $</s><b style="left:${at(w)}%"></b>`;
 
   const held = new Set(open.map(t => t.symbol));
   const cand = Object.entries(L).filter(([k]) => !held.has(k)).map(([k, x]) => ({k, x, d: (x.trigger - x.price) / x.price, up: x.price > x.trend}))
     .sort((a, b) => (b.up - a.up) || (a.d - b.d));
   const sc = D.live?.scan;
   $('scan').textContent = (sc ? `Bot her 15 dakikada OKX'teki ${sc.scanned} coine bakıyor. Günlük hacmi yeterli olan ${sc.liquid} coinden ${sc.picks} tanesini izliyor, her strateji kendi kuralına göre seçiyor. ` : '')
-    + `Alıma en yakın olanlar:`;
+    + `Klasik stratejisinin izlediği 5 dakikalık kırılım seviyeleri`;
   $('wait').innerHTML = cand.slice(0, 6).map(({k, x, d, up}) => {
     const fill = Math.max(4, Math.min(100, 100 - d * 2500));
-    const chg = x.change != null ? ` <span class="pos" style="font-size:13px">Son 24 saatte +%${nf(x.change * 100, 1)}</span>` : '';
+    const chg = x.change != null ? ` <span class="${cls(x.change)}" style="font-size:13px">Son 24 saatte ${x.change > 0 ? '+' : ''}%${nf(x.change * 100, 1)}</span>` : '';
     return `<div class="w"><b>${esc(coin(k))}</b><div class="meter"><i style="width:${fill}%"></i></div>
-      <p>Şu an <span class="num">${px(x.price)} $</span>.${chg} ${d > 0 ? `5 dakikalık bir mum <span class="num">${px(x.trigger)} $</span> üstünde kapanırsa alacak, <b>${pct(d)}</b> kaldı.` : 'Alım fiyatını geçti, 5 dakikalık mumun kapanmasını bekliyor.'}${up ? '' : ' <span class="neg">Ama son 24 saatte düşüşte olduğu için şimdilik almaz.</span>'}</p></div>`;
+      <p>Şu an <span class="num">${px(x.price)} $</span>.${chg} ${d > 0 ? `5 dakikalık bir mum <span class="num">${px(x.trigger)} $</span> üstünde kapanmalı. Eşiğe <b>${pct(d)}</b> kaldı.` : 'Fiyat eşiğe ulaştı. Kapanış ve risk kontrolü bekleniyor.'}${up ? '' : ' <span class="neg">Fiyat henüz 24 saatlik ortalamayı geçmedi.</span>'}</p></div>`;
   }).join('') + (cand.length > 6 ? `<p class="note">ve ${cand.length - 6} coin daha izleniyor.</p>` : '');
 
   $('ksText').textContent = s.kill_switch ? 'Bot durduruldu: fiyatları izliyor ama yeni alım yapmıyor.' : 'Bot çalışıyor, fırsat görürse sanal alım yapar.';
@@ -799,9 +799,9 @@ function render() {
 
 const PROF = {temkinli: 'temkinli', dengeli: 'dengeli', cesur: 'cesur'};
 const STRAT = {
-  klasik: ['🧱 Klasik', 'Eski bot: 5 dakikalık zirve kırılımında alır. Kıyas için yarışta.'],
-  sabirli: ['🐢 Sabırlı', '15 dakikalık kırılımda, hacim artıyorsa ve BTC iyiyse alır. Kâra geçince stopu alış fiyatına çeker.'],
-  kosucu: ['🏃 Koşucu', 'Güçlü hacimli kırılımda alır, kâr hedefi yok: fiyat çıktıkça stopu peşinden çeker.'],
+  klasik: ['🧱 Klasik', '5 dakikalık mumlarla son 20 mumun zirvesi aşılınca alım arar.'],
+  sabirli: ['🐢 Sabırlı', '15 dakikalık kırılımda, hacim artıyorsa ve BTC iyiyse alır. 1R ilerleyince stopu tahmini giderleri karşılayacak düzeye çeker.'],
+  kosucu: ['🏃 Koşucu', 'Yüksek hacimli kırılımda alır. İz süren stop ve 12 ATR uzakta bir hedef kullanır.'],
   dipci: ['🎣 Dipçi', 'Yükselen bir coin sert düşünce ilk toparlanmada alır, en fazla 2 saat tutar.'],
   hacimci: ['💥 Hacimci', 'Hacim 3 katına fırlayınca atlar, en fazla 1 saat tutar.'],
   klasik_seyrek: ['🧱 Klasik (seyrek)', 'Klasik ile aynı alım kuralı ama saatlik, az işlem: daha az alıp daha uzun tutar.'],
@@ -812,11 +812,11 @@ const STRAT = {
   kaplumbaga: ['🐢 Kaplumbağa (30/15)', 'Sadece BTC ve ETH: 30 günlük tepeyi kırınca alır, 15 günlük dibe inince nakde geçer; çok az işlem yapar.'],
   kaplumbaga_20: ['🐢 Kaplumbağa Top-20', 'En likit 20 saf kriptoda 30/15 günlük kırılım + BTC 50g kalkanı + %30 oynaklık hedefi (en fazla 5 coin).'],
   major_trend: ['🛡️ Majör Trend', 'Sadece BTC ve ETH: 50 günlük trendin üstündeyken alır, düşüşte nakitte bekler; oynaklığa göre boyutu ayarlar.'],
-  lider_rotasyon: ['🚀 Lider Rotasyon (Top-20)', 'En likit 20 saf kriptodan haftada 1 kez en güçlü 3 coini seçer (Top-6 tampon + %30 oynaklık hedefi); BTC 50g altında %100 nakit.'],
+  lider_rotasyon: ['🚀 Lider Rotasyon (Top-20)', 'En fazla üç coin taşır. Haftalık seçim yapar, tamamen nakitteyse hafta içinde de başlayabilir. BTC 50 günlük ortalamasını aşamazsa çıkar.'],
 };
 const EXTRA_STRAT = {
-  panik_1g: ['⚡ Panik 1 gün', 'Sert düşen coini 1 günlük ufukta toplar; sadece panik alıcıları girer.'],
-  panik_3g: ['⚡ Panik 3 gün', 'Sert düşen coini 3 günlük ufukta toplar; sadece panik alıcıları girer.'],
+  panik_1g: ['⚡ Panik 1 gün', '24 saatte BTC en az %5 ve aday en az %15 düştüğünde alım arar. En fazla 24 saat taşır.'],
+  panik_3g: ['⚡ Panik 3 gün', '24 saatte BTC en az %5 ve aday en az %15 düştüğünde alım arar. En fazla 72 saat taşır.'],
 };
 const SCOLOR = {
   klasik: '#ff8fa3', sabirli: '#ffb27a', kosucu: '#ffd47a', dipci: '#ff9f7a', hacimci: '#ff7fb0',
@@ -873,7 +873,7 @@ function renderBoard() {
     const wp = t1 && t1.win_pct != null ? (+t1.win_pct <= 1 ? +t1.win_pct * 100 : +t1.win_pct) : null;
     const turHtml = t1 ? `<span class="tur1" title="${prevLbl}: ${usd(tp)} · ${t1.trades ?? 0} işlem${wp != null ? ' · %' + nf(wp, 0) + ' kârlı' : ''}">${prevLbl}: <b class="${cls(tp)}">${usd(tp)}</b></span>` : '';
     return `<li style="grid-template-columns:2em 1fr auto"><b>${i + 1}.</b>`
-      + `<span><b>${esc(r.username)}</b>${r.username === D.me ? ' (sen)' : ''} <span class="mute">· ${money(+r.capital)} kasa · ${r.open} açık</span><br><span style="font-size:13px"><b>${esc(sname(r.strategy))}</b> <span class="mute">${esc(sdesc(r.strategy))}</span></span></span>`
+      + `<span><b>${esc(r.username)}</b>${r.username === D.me ? ' (sen)' : ''} <span class="mute">· ${money(+r.capital)} kasa · ${r.open} açık</span><br><span style="font-size:13px"><a class="guide-name" href="rehber.html#${Object.hasOwn(STRAT,r.strategy)||Object.hasOwn(EXTRA_STRAT,r.strategy)?esc(r.strategy):'kripto'}">${esc(sname(r.strategy))} ↗</a> <span class="mute">${esc(sdesc(r.strategy))}</span></span></span>`
       + `<span class="bval"><span class="num ${cls(+r.pnl)}">${usd(+r.pnl)} (%${nf(+r.pct * 100, 1)})</span>${spark}${turHtml}</span></li>`;
   }).join('');
 }
@@ -3378,7 +3378,7 @@ async function loadMacro() {
     const diff = (last / sma50 - 1) * 100;
     const up = last > sma50;
     const strong = up && sma20 > sma50;
-    cells.push(`<div class="mcell"><small>BTC 50g trendi</small><b class="${up ? 'pos' : 'neg'}">${strong ? 'Yükseliş (Alım açık)' : up ? 'Toparlanma' : 'Düşüş (Nakitte bekle)'}</b><span>50g ort. ${money(sma50)} (${diff >= 0 ? '+' : ''}${nf(diff, 1)}%)</span></div>`);
+    cells.push(`<div class="mcell"><small>BTC 50g trendi</small><b class="${up ? 'pos' : 'neg'}">${strong ? 'Yükseliş' : up ? 'Toparlanma' : 'Ortalamanın altında veya eşit'}</b><span>50g ort. ${money(sma50)} (${diff >= 0 ? '+' : ''}${nf(diff, 1)}%)</span></div>`);
     const rets = [];
     for (let i = rows.length - 20; i < rows.length; i++) if (rows[i - 1] > 0) rets.push(rows[i] / rows[i - 1] - 1);
     const mean = rets.reduce((a, b) => a + b, 0) / rets.length;

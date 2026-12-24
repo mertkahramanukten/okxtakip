@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strateji rehberi · tradebot</title>
+<meta name="description" content="Kripto ve ABD botlarının seçim, bekleme ve çıkış kuralları. Sanal işlemlerin maliyetleri, örnekleri ve riskleri.">
+<meta name="theme-color" content="#0c1019">
+<link rel="icon" href="favicon-32.png">
+<link rel="stylesheet" href="panel.css?v=51">
+<link rel="stylesheet" href="rehber.css?v=51">
+<script defer src="rehber.js?v=51"></script>
+</head>
+<body class="tb-history">
+<header class="tb-top"><a href="./" aria-label="Tradebot ana sayfa"><span class="tb-brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/><path d="M7 23 15 15 20 20 29 11M21 11H29V19" fill="none" stroke="#0b191d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>tradebot</span></a>
+<a class="tb-link" href="./">← Panele dön</a></header>
+<main>
+<div class="intro">
+  <div><div class="tag">SANAL İŞLEM &nbsp; / &nbsp; KILAVUZ</div>
+    <h1>Strateji rehberi</h1>
+    <p>Bot neyi bekler, hangi koşulda alır ve ne zaman çıkar?</p>
+  </div>
+  <div id="finder" hidden>
+    <label for="find"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input id="find" type="search" placeholder="Kalkan, panik, ATR…" aria-label="Rehberin tamamında ara" autocomplete="off" enterkeyhint="search"></label>
+    <button type="button" id="reset" aria-label="Aramayı temizle" hidden>×</button>
+  </div>
+</div>
+<nav aria-label="Rehber bölümleri" id="markets">
+  <a href="#abd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-6 10 6H2Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg><span>ABD<small>18 strateji + SPY</small></span></a>
+  <a href="#kripto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v4m0 7v4m7-18v4m0 8v3m7-9v4m0 6v4"/><rect x="3" y="9" width="4" height="7" rx="1"/><rect x="10" y="6" width="4" height="8" rx="1"/><rect x="17" y="12" width="4" height="6" rx="1"/></svg><span>Kripto<small>16 strateji</small></span></a>
+  <a href="#sozluk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg><span>Sözlük<small>Terimler ve raporlar</small></span></a>
+</nav>
+<div id="matches" role="status"></div>
+<div id="nothing" hidden><h2>Eşleşme bulunamadı</h2><p>“Trend”, “kırılım” veya “masraf” gibi daha kısa bir sözcük dene.</p><button type="button">Tümünü göster</button></div>
+<section id="abd" aria-label="ABD">
+  <div class="overview"><p><b>ABD Botu</b> aylık ETF Kalkan seçimini izler. <b>Yarış</b> ise her kuralı ayrı bir sanal hesapta dener. Her ay sonuç ölçülür. Bazı botlar ay içinde de işlem yapar.</p><a href="./#yaris">Yarışı aç →</a></div>
+<div class="group"><h2>Ana bot ve yarış</h2>
+  <details id="kalkan" data-kind="abd">
+    <summary><span><strong>Kalkan</strong> <small>Aylık · Ana bot</small><span class="summary">QQQ, SPY ve GLD arasından güçlü olan tek fonu seçer. Üçü de elenirse BIL’e geçer.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Her fonun son 63, 126 ve 252 seanslık getirilerinin ortalamasını alır. Kapanış 200 seanslık ortalamanın üzerinde ve puan kısa vadeli tahvil fonu BIL’in puanından yüksek olmalı. İki koşulu da geçenler arasında en yüksek puan kazanır.</dd></div>
+      <div><dt>Çıkış</dt><dd>Aylık kararda hedef değişirse eski fonu bırakır. Aynı hedef için gereksiz alım satım yapmaz. Ana bot bu fonlara günlük hisse zarar kes kuralı uygulamaz.</dd></div>
+      <div><dt>Örnek</dt><dd>QQQ’nun üç getirisi %12, %6 ve %3 ise puanı %7 olur. BIL’in puanı %4 ve diğer adaylar daha zayıf olsa bile QQQ kendi ortalamasının altındaysa elenir.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Ay içinde hızlı düşüş yaşayabilir. Tek fona yoğunlaşır. BIL de fiyatı değişebilen bir fondur.</dd></div>
+    </dl>
+    <p class="related"><a href="./#abd">ABD Botu’nu aç →</a></p>
+    <div class="foot"><a href="#kalkan">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="hesaplar" data-kind="info">
+    <summary><span><strong>Karar mı, işlem mi?</strong> <small>Hesaplar</small><span class="summary">Seçilen fon ile portföydeki fonun farklı görünmesinin üç nedeni.</span></span></summary>
+    <dl>
+      <div><dt>Ana hesap</dt><dd>ETF Kalkan raporundaki yıldız, son hesaplanan adayı gösterir. Aylık plan, mevcut pozisyon ve sanal emir kaydı ayrı adımlardır. Adayın değişmesi işlemin gerçekleştiği anlamına gelmez.</dd></div>
+      <div><dt>İki kayıt</dt><dd>Alpaca Paper sanal işlem kaydıdır. Midas gölge defteri işlem maliyetlerini ayrıca izler. Başlangıç günü, gösterim ölçeği, ücret ve gerçekleşme fiyatı sonuçları ayırabilir.</dd></div>
+      <div><dt>Yarış</dt><dd>13 fon stratejisi, 5 hisse stratejisi ve SPY ayrı ayrı 1.000 sanal dolarla başlar. İlk kapanış karar üretir. Uygulama en erken sonraki seansın açılışında olur. Aylık kurallar ilk girişten sonra yeni ayın ilk seansında değişebilir. Her hesap aynı anda en fazla bir varlık taşır.</dd></div>
+      <div><dt>Güncelleme</dt><dd>Bir sonraki seansın kaydı, o seans kapandıktan sonra işlenir. Türkiye saatiyle ertesi gün 01.15’te kayıt, gerekirse 02.15’te tekrar denenir. Tatil veya eksik veride son kayıt tarihini kontrol et.</dd></div>
+    </dl>
+    <div class="foot"><a href="#hesaplar">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="masraf" data-kind="info">
+    <summary><span><strong>İşlem gideri nasıl hesaplanır?</strong> <small>Yarış</small><span class="summary">Fiyat aynı kalsa bile bir alış ve bir satış bakiyeyi azaltır.</span></span></summary>
+    <dl>
+      <div><dt>Varsayım</dt><dd>Her yönde 1,50 $ sabit komisyon ve işlem tutarının %0,10’u kadar fiyat kayması modellenir. Masraflardan sonra 20 $ altındaki alışlar atlanır. Kesirli pay kullanılabilir. Vergi ve TL kuru hesaplanmaz.</dd></div>
+      <div><dt>Örnek</dt><dd>500 $ değerinde alışın maliyeti 2 $ olur. Fiyat değişmeden aynı tutarda satış da 2 $ tutar. Bu iki işlemde toplam gider 4 $ olur.</dd></div>
+      <div><dt>Net sonuç</dt><dd>Hesap değeri, eldeki nakit ile açık pozisyonun değerinin toplamıdır. Ücretler bakiyeden zaten düşülür. “Toplam maliyet” sütununu ikinci kez çıkarma.</dd></div>
+    </dl>
+    <div class="foot"><a href="#masraf">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="spy" data-kind="kiyas">
+    <summary><span><strong>SPY</strong> <small>Kıyas</small><span class="summary">S&P 500 endeksini izleyen fonu bir kez alıp tutar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>İlk uygun açılışta sanal bütçeyle SPY alır. Diğer 18 hesabı aynı dönemde buna göre ölçer.</dd></div>
+      <div><dt>Çıkış</dt><dd>Aylık seçim, süre sınırı veya düşüşte otomatik çıkış yoktur. Ay sonunda eldeki paylar değerlenir.</dd></div>
+      <div><dt>Örnek</dt><dd>Bot %2, SPY %5 kaybetmişse fark bot lehine 3 yüzde puandır. İki hesabın bakiyesi de düşmüştür.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Endeks düşerken fon da değer kaybedebilir. Bir strateji endeksi geçse bile zarar edebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#spy">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+<div class="group"><h2>Aylık fon seçimleri</h2><p class="context">Kalkan ailesi ve sektör rotasyonunda uygunluk için 200 seanslık ortalamanın üzerinde kapanış ve BIL’den yüksek 63, 126 ve 252 seanslık ortalama getiri gerekir.</p>
+  <details id="yarim-kalkan" data-kind="abd">
+    <summary><span><strong>Yarım Kalkan</strong> <small>Aylık</small><span class="summary">Kalkan’ın seçtiği fonu alırken nakdin yarısını kullanır.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Kalkan ile aynı adayları ve iki koşulu kullanır. Yeni bir pozisyonda kullanılabilir nakdin %50’sini ayırır. BIL seçilirse de bu kural geçerlidir.</dd></div>
+      <div><dt>Çıkış</dt><dd>Seçim değişince eski pozisyonu tamamen kapatır. Fon değişmezse her ay ağırlığı yeniden %50’ye getirmez.</dd></div>
+      <div><dt>Örnek</dt><dd>1.000 $ nakitte ilk emir için ücretler dahil 500 $ ayırır. Fon yükselse de sonraki ay aynı fon seçilirse fazlayı satmaz.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Yükselişe daha az parayla katılır. Sabit ücret, daha küçük işlem tutarının daha büyük kısmını götürür.</dd></div>
+    </dl>
+    <div class="foot"><a href="#yarim-kalkan">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="kalkan-v2" data-kind="abd">
+    <summary><span><strong>Kalkan V2</strong> <small>Aylık</small><span class="summary">Uzun vadeli tahvil fonu TLT’yi ekler ve daha sakin yükselişlere ağırlık verir.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>QQQ, SPY, GLD ve TLT için Kalkan filtresini uygular. Uygun fonların getiri puanını son 63 seanstaki günlük getirilerin standart sapmasına böler. En yüksek oranı seçer.</dd></div>
+      <div><dt>Çıkış</dt><dd>Ay değişiminde yeni lider varsa ona geçer. Uygun aday yoksa BIL’i seçer.</dd></div>
+      <div><dt>Örnek</dt><dd>İkisi de uygunsa %8 puan ve %1 günlük oynaklık, %12 puan ve %2 oynaklıktan yüksek oran verir. İlk fon kazanır.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Geçmişte az dalgalanan fon bir sonraki ay sert düşebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#kalkan-v2">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="sektor-rotasyonu" data-kind="abd">
+    <summary><span><strong>Sektör rotasyonu</strong> <small>Aylık</small><span class="summary">Dokuz sektör fonu içinde tek bir lider arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>XLY, XLP, XLK, XLE, XLV, XLF, XLI, XLU ve XLB arasından Kalkan filtresini geçen en yüksek puanlı fonu seçer. SPY için ayrı bir eşik aramaz.</dd></div>
+      <div><dt>Çıkış</dt><dd>Aylık değerlendirmede lider değişirse geçiş yapar. Hiçbiri uygun değilse BIL’e geçer.</dd></div>
+      <div><dt>Örnek</dt><dd>Teknoloji fonu en yüksek puana sahipken 200 seanslık ortalamasının altındaysa elenir. Sıradaki uygun fon öne çıkar.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Tek sektörle sınırlıdır. Piyasanın ilgisi hızla başka bir sektöre kayabilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#sektor-rotasyonu">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="orkestra" data-kind="abd">
+    <summary><span><strong>Orkestra</strong> <small>Aylık</small><span class="summary">Yükselişin kaç sektöre yayıldığına bakarak hangi kuralı kullanacağını seçer.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>SPY kendi 200 seanslık ortalamasını aşamazsa BIL’i seçer. Aşarsa dokuz sektörün kaçının kendi ortalamasının üstünde olduğunu sayar. En az altı sektörde Sektör rotasyonu, daha azında Kalkan V2 çalışır.</dd></div>
+      <div><dt>Çıkış</dt><dd>Aylık değerlendirmede çıkan fon değişirse eskisini bırakır. Seçtiği alt kural da uygun fon bulamazsa BIL’e dönebilir.</dd></div>
+      <div><dt>Örnek</dt><dd>SPY güçlü ve dokuz sektörden yedisi ortalamasının üzerinde olsun. Orkestra önce sektör kuralına gider, sonra o kural fonu seçer.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Beş ve altı sektör arasındaki küçük fark bütün seçimi değiştirebilir. Dönüşleri geç yakalayabilir.</dd></div>
+    </dl>
+    <fieldset id="scenario" hidden>
+      <legend>Orkestra’yı dene</legend>
+      <label><input type="checkbox" id="bull" checked> SPY ortalamasının üzerinde</label>
+      <label for="breadth">Güçlü sektör sayısı <b id="count">7 / 9</b></label>
+      <input type="range" id="breadth" min="0" max="9" value="7">
+      <output aria-live="polite" for="bull breadth"></output>
+    </fieldset>
+    <div class="foot"><a href="#orkestra">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+<div class="group"><h2>Sektör fonu stratejileri</h2><p class="context">Bu beş strateji, Sektör rotasyonu ile aynı dokuz fonu tarar. Aynı adla çalışan hisse sürümleri ayrı hesaplarda izlenir.</p>
+  <details id="swing" data-kind="abd">
+    <summary><span><strong>Swing</strong> <small>8 seans</small><span class="summary">Kısa bir düşüşten sonra ilk tepkiyi arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>9 sektör fonundan seçim yapar. SPY 200 seanslık, aday kendi 100 seanslık ortalamasının üzerinde olmalı. Son 5 seanstaki kayıp %2,5’i aşmalı ve son kapanış bir önceki kapanıştan yüksek olmalı. Koşulları geçenler içinde beş günde en çok düşeni seçer.</dd></div>
+      <div><dt>Çıkış</dt><dd>Giriş seansı dahil 8 seans taşır, sonraki açılışta çıkar. Bu sürede yeni aday için yer değiştirmez.</dd></div>
+      <div><dt>Örnek</dt><dd>Beş seansta %4 düşen aday bugün %1 toparlandıysa ve iki ortalama koşulu da sağlandıysa listeye girer.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>İlk tepki geçici olabilir. Süre dolmadan zarar büyüyebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#swing">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="ortalamaya-donus" data-kind="abd">
+    <summary><span><strong>Ortalamaya dönüş</strong> <small>5 seans</small><span class="summary">Uzun eğilim yukarıdayken olağandışı ucuzlayan bir aday arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>9 sektör fonundan seçim yapar. Kapanış 100 seanslık ortalamanın üzerinde, 20 seanslık ortalamanın ise iki standart sapmadan fazla altında olmalı. En büyük göreli sapmayı seçer. SPY filtresi ve yeşil gün koşulu yoktur.</dd></div>
+      <div><dt>Çıkış</dt><dd>5 seansı tamamlayıp sonraki açılışta çıkar. Ortalama daha erken görülse bile sürenin dolmasını bekler.</dd></div>
+      <div><dt>Örnek</dt><dd>20 seanslık ortalama 100 ve standart sapma 3 ise kapanış 94’ün altına inmeli. Tam 94 yetmez.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Fiyatın düştüğü yeni düzey kalıcı olabilir. Toparlanma beş seanstan uzun sürebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#ortalamaya-donus">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="momentum" data-kind="abd">
+    <summary><span><strong>Momentum</strong> <small>Aylık</small><span class="summary">Son 63 seansta en fazla güçlenen uygun adayı arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>9 sektör fonundan seçim yapar. Aday hem 100 seanslık ortalamasının üzerinde olmalı hem de 63 seanslık getirisi pozitif olmalı. En yüksek getiriyi seçer. SPY veya BIL eşiği yoktur.</dd></div>
+      <div><dt>Çıkış</dt><dd>Yeni ayda lider değişirse pozisyonu değiştirir. Koşulları sağlayan aday yoksa nakitte bekler.</dd></div>
+      <div><dt>Örnek</dt><dd>Getirileri %9 ve %6 olan iki adaydan ilki 100 seanslık ortalamasının altındaysa yalnız ikincisi seçilebilir.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Geçmiş dönemin lideri hızla gerileyebilir. Aylık kararı beklerken kayıp büyüyebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#momentum">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="kirilim" data-kind="abd">
+    <summary><span><strong>Kırılım</strong> <small>Günlük</small><span class="summary">Önceki 20 seansın en yüksek kapanışını aşan adayı izler.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>9 sektör fonundan seçim yapar. SPY 200 seanslık ortalamasının üzerindeyken ve hesap boştayken yeni kırılım arar. Birden fazla aday varsa önceki 20 seansın zirvesini oransal olarak en fazla aşanı seçer.</dd></div>
+      <div><dt>Çıkış</dt><dd>Kapanış önceki 10 seansın en düşük kapanışının altına inerse veya SPY ortalamasında veya altında kapanırsa sonraki açılışta çıkar. Yeni bir lider görmek tek başına satış nedeni olmaz.</dd></div>
+      <div><dt>Örnek</dt><dd>Önceki 20 seansın en yüksek kapanışı 100 ise gün içinde 102’yi görüp 99’da kapanmak alım için yetmez.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Yatay piyasadaki sahte kırılımlar art arda maliyet yaratabilir. Seanslar arası fiyat farkı zararı büyütebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#kirilim">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="kaplumbaga-abd" data-kind="abd">
+    <summary><span><strong>Kaplumbağa ABD</strong> <small>Günlük</small><span class="summary">Önceki 55 seansın en yüksek kapanışını aşan adayı izler.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>9 sektör fonundan seçim yapar. SPY 200 seanslık ortalamasının üzerindeyken ve hesap boştayken yeni kırılım arar. Birden fazla aday varsa önceki 55 seansın zirvesini oransal olarak en fazla aşanı seçer.</dd></div>
+      <div><dt>Çıkış</dt><dd>Kapanış önceki 20 seansın en düşük kapanışının altına inerse veya SPY ortalamasında veya altında kapanırsa sonraki açılışta çıkar. Yeni bir lider görmek tek başına satış nedeni olmaz.</dd></div>
+      <div><dt>Örnek</dt><dd>Önceki 55 seansın en yüksek kapanışı 100 ise gün içinde 102’yi görüp 99’da kapanmak alım için yetmez.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Yatay piyasadaki sahte kırılımlar art arda maliyet yaratabilir. Seanslar arası fiyat farkı zararı büyütebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#kaplumbaga-abd">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+<div class="group"><h2>Hisse stratejileri</h2><p class="context">Sabit örneklem MSFT, AAPL, IBM, JNJ, WMT, MCD, KO, PG, JPM, HD, CAT ve DIS. Sonuçlar bu şirket seçimine bağlıdır.</p>
+  <details id="hisse-swing" data-kind="hisse">
+    <summary><span><strong>Hisse · Swing</strong> <small>8 seans</small><span class="summary">Kısa bir düşüşten sonra ilk tepkiyi arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>12 hisseden seçim yapar. SPY 200 seanslık, aday kendi 100 seanslık ortalamasının üzerinde olmalı. Son 5 seanstaki kayıp %2,5’i aşmalı ve son kapanış bir önceki kapanıştan yüksek olmalı. Koşulları geçenler içinde beş günde en çok düşeni seçer.</dd></div>
+      <div><dt>Çıkış</dt><dd>Giriş seansı dahil 8 seans taşır, sonraki açılışta çıkar. Bu sürede yeni aday için yer değiştirmez.</dd></div>
+      <div><dt>Örnek</dt><dd>Beş seansta %4 düşen aday bugün %1 toparlandıysa ve iki ortalama koşulu da sağlandıysa listeye girer.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>İlk tepki geçici olabilir. Süre dolmadan zarar büyüyebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#hisse-swing">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="hisse-ortalamaya-donus" data-kind="hisse">
+    <summary><span><strong>Hisse · Ortalamaya dönüş</strong> <small>5 seans</small><span class="summary">Uzun eğilim yukarıdayken olağandışı ucuzlayan bir aday arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>12 hisseden seçim yapar. Kapanış 100 seanslık ortalamanın üzerinde, 20 seanslık ortalamanın ise iki standart sapmadan fazla altında olmalı. En büyük göreli sapmayı seçer. SPY filtresi ve yeşil gün koşulu yoktur.</dd></div>
+      <div><dt>Çıkış</dt><dd>5 seansı tamamlayıp sonraki açılışta çıkar. Ortalama daha erken görülse bile sürenin dolmasını bekler.</dd></div>
+      <div><dt>Örnek</dt><dd>20 seanslık ortalama 100 ve standart sapma 3 ise kapanış 94’ün altına inmeli. Tam 94 yetmez.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Fiyatın düştüğü yeni düzey kalıcı olabilir. Toparlanma beş seanstan uzun sürebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#hisse-ortalamaya-donus">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="hisse-momentum" data-kind="hisse">
+    <summary><span><strong>Hisse · Momentum</strong> <small>Aylık</small><span class="summary">Son 63 seansta en fazla güçlenen uygun adayı arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>12 hisseden seçim yapar. Aday hem 100 seanslık ortalamasının üzerinde olmalı hem de 63 seanslık getirisi pozitif olmalı. En yüksek getiriyi seçer. SPY veya BIL eşiği yoktur.</dd></div>
+      <div><dt>Çıkış</dt><dd>Yeni ayda lider değişirse pozisyonu değiştirir. Koşulları sağlayan aday yoksa nakitte bekler.</dd></div>
+      <div><dt>Örnek</dt><dd>Getirileri %9 ve %6 olan iki adaydan ilki 100 seanslık ortalamasının altındaysa yalnız ikincisi seçilebilir.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Geçmiş dönemin lideri hızla gerileyebilir. Aylık kararı beklerken kayıp büyüyebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#hisse-momentum">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="hisse-kirilim" data-kind="hisse">
+    <summary><span><strong>Hisse · Kırılım</strong> <small>Günlük</small><span class="summary">Önceki 20 seansın en yüksek kapanışını aşan adayı izler.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>12 hisseden seçim yapar. SPY 200 seanslık ortalamasının üzerindeyken ve hesap boştayken yeni kırılım arar. Birden fazla aday varsa önceki 20 seansın zirvesini oransal olarak en fazla aşanı seçer.</dd></div>
+      <div><dt>Çıkış</dt><dd>Kapanış önceki 10 seansın en düşük kapanışının altına inerse veya SPY ortalamasında veya altında kapanırsa sonraki açılışta çıkar. Yeni bir lider görmek tek başına satış nedeni olmaz.</dd></div>
+      <div><dt>Örnek</dt><dd>Önceki 20 seansın en yüksek kapanışı 100 ise gün içinde 102’yi görüp 99’da kapanmak alım için yetmez.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Yatay piyasadaki sahte kırılımlar art arda maliyet yaratabilir. Seanslar arası fiyat farkı zararı büyütebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#hisse-kirilim">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="hisse-kaplumbaga-abd" data-kind="hisse">
+    <summary><span><strong>Hisse · Kaplumbağa ABD</strong> <small>Günlük</small><span class="summary">Önceki 55 seansın en yüksek kapanışını aşan adayı izler.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>12 hisseden seçim yapar. SPY 200 seanslık ortalamasının üzerindeyken ve hesap boştayken yeni kırılım arar. Birden fazla aday varsa önceki 55 seansın zirvesini oransal olarak en fazla aşanı seçer.</dd></div>
+      <div><dt>Çıkış</dt><dd>Kapanış önceki 20 seansın en düşük kapanışının altına inerse veya SPY ortalamasında veya altında kapanırsa sonraki açılışta çıkar. Yeni bir lider görmek tek başına satış nedeni olmaz.</dd></div>
+      <div><dt>Örnek</dt><dd>Önceki 55 seansın en yüksek kapanışı 100 ise gün içinde 102’yi görüp 99’da kapanmak alım için yetmez.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Yatay piyasadaki sahte kırılımlar art arda maliyet yaratabilir. Seanslar arası fiyat farkı zararı büyütebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#hisse-kaplumbaga-abd">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+<div class="group"><h2>Tek fonla izlenen yaklaşımlar</h2>
+  <details id="kalite-sphq" data-kind="abd">
+    <summary><span><strong>Kalite · SPHQ</strong> <small>Al ve tut</small><span class="summary">Kalite ölçütleriyle şirket seçen SPHQ fonunu taşır.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>İlk uygun açılışta SPHQ alır. Şirket seçimini fonun kuralları belirler. Bot tek tek bilançoları puanlamaz.</dd></div>
+      <div><dt>Çıkış</dt><dd>Sabit süre, zarar kes veya aylık fon değişimi yoktur. Hesap fonu her kapanışta yeniden değerler.</dd></div>
+      <div><dt>Örnek</dt><dd>SPHQ bir ay SPY’ın gerisinde kalsa bile sonraki ay yine SPHQ tutulur.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Bu yaklaşım piyasanın başka şirketleri öne çıkardığı dönemlerde geride kalabilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#kalite-sphq">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="temettu-buyumesi-vig" data-kind="abd">
+    <summary><span><strong>Temettü büyümesi · VIG</strong> <small>Al ve tut</small><span class="summary">Temettüsünü artıran şirketlere odaklanan VIG fonunu taşır.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>İlk uygun açılışta VIG alır. Şirket seçimini fonun kuralları belirler. Bot tek tek bilançoları puanlamaz.</dd></div>
+      <div><dt>Çıkış</dt><dd>Sabit süre, zarar kes veya aylık fon değişimi yoktur. Hesap fonu her kapanışta yeniden değerler.</dd></div>
+      <div><dt>Örnek</dt><dd>VIG bir ay SPY’ın gerisinde kalsa bile sonraki ay yine VIG tutulur.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Geçmişte temettü artırmış şirketlerin payları da düşebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#temettu-buyumesi-vig">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="deger-vtv" data-kind="abd">
+    <summary><span><strong>Değer · VTV</strong> <small>Al ve tut</small><span class="summary">Değer hisselerini izleyen VTV fonunu taşır.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>İlk uygun açılışta VTV alır. Şirket seçimini fonun kuralları belirler. Bot tek tek bilançoları puanlamaz.</dd></div>
+      <div><dt>Çıkış</dt><dd>Sabit süre, zarar kes veya aylık fon değişimi yoktur. Hesap fonu her kapanışta yeniden değerler.</dd></div>
+      <div><dt>Örnek</dt><dd>VTV bir ay SPY’ın gerisinde kalsa bile sonraki ay yine VTV tutulur.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Düşük değerlemeler uzun süre devam edebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#deger-vtv">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+</section>
+<section id="kripto" aria-label="Kripto">
+  <div class="overview"><p><b>Kripto Botu</b> OKX spot fiyatlarını izler. Bir hesap tek stratejiyle sanal alım yapar. Kaldıraç veya açığa satış kullanmaz. Sinyal gelse bile risk kontrolü işlemi durdurabilir.</p><a href="./#kripto">Kripto paneli →</a></div>
+<div class="group"><h2>Hangi bot neyi bekliyor?</h2><p class="context">24 Aralık 2026’da beş strateji sanal bot hesaplarında açıktı. Bu kayıt anlık durumu göstermez. Diğer seçenekler de aşağıda açıklanıyor.</p>
+  <details id="kontrol" data-kind="info">
+    <summary><span><strong>Neden alım olmadı?</strong> <small>Karar sırası</small><span class="summary">Aday listesi, kapanış, koşullar ve bütçe sırayla kontrol edilir.</span></span></summary>
+    <dl>
+      <div><dt>1 · Liste</dt><dd>Tarayıcı işlem hacmi ve fiyat hareketine göre aday toplar. Normal listede 24 saatte %15 veya daha fazla düşen ya da %50 ve üzeri yükselenler elenir. Panik radarı sert düşenleri ayrı izler. Günlük stratejilerin kendi listesi vardır. Paneldeki 5 dakikalık kırılım seviyesi Klasik için bir referanstır.</dd></div>
+      <div><dt>2 · Kapanış</dt><dd>Henüz bitmemiş bir mumdaki hareket yeterli olmaz. Günlük karar UTC gününün sonunda, Türkiye saatiyle 03.00 civarında alınır. Veri gecikirse hesaplama da gecikebilir.</dd></div>
+      <div><dt>3 · Sinyal</dt><dd>Örneğin Sabırlı’da kırılım tek başına yetmez. Hacim de artmalı, Bitcoin filtresi de geçmelidir. Aynı hesapta aynı coin için ikinci pozisyon açılmaz.</dd></div>
+      <div><dt>4 · Bütçe</dt><dd>Açık risk, kullanılabilir para, işlem sayısı, hedefin masraflara oranı ve duraklatma durumu kontrol edilir. Hesaplanan tutar 10 USDT’nin altındaysa alım atlanır.</dd></div>
+      <div><dt>5 · Takip</dt><dd>Yeni alım kapalıyken mevcut işlemlerin çıkış kuralları çalışmaya devam edebilir. Uzun süre işlem olmaması tek başına arıza belirtisi sayılmaz. Son veri zamanına da bak.</dd></div>
+    </dl>
+    <div class="foot"><a href="#kontrol">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="limit" data-kind="info">
+    <summary><span><strong>İşlem tutarı ve zarar sınırları</strong> <small>Risk</small><span class="summary">Risk yüzdesi, stopa kadar planlanan kaybı ifade eder. Alım tutarı daha büyük olabilir.</span></span></summary>
+    <dl>
+      <div><dt>Profiller</dt><dd>Standart işlem başı risk Temkinli’de %0,15, Dengeli’de %0,30 ve Cesur’da %0,60’tır. Açık işlem sınırları sırasıyla 8, 15 ve 15’tir. Panik ve günlük yaklaşımlar kendi işlem risklerini kullanır.</dd></div>
+      <div><dt>Örnek</dt><dd>1.000 USDT’lik Dengeli hesapta tek işlem için risk payı 3 USDT’dir. Giriş ile stop arasındaki fark %5 ise masrafları yok sayan ilk hesap 60 USDT’lik alım verir. Ücretler ve kalan bütçe tutarı azaltabilir.</dd></div>
+      <div><dt>Bütçe</dt><dd>Motor başlangıç tutarını kapanmış işlemlerin net sonucuyla günceller. Günlük stratejilerde gün içi risk bütçesi %8, diğerlerinde %5’tir. Haftalık risk bütçesi %8, ayrıca sert fiyat sıçraması senaryosu için %10 sınırı uygulanır. Açık işlemlerin riski de bu bütçeyi kullanır.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Bu eşikler yeni işlemleri sınırlar. Fiyat boşluğu, eş zamanlı düşüş veya veride gecikme nedeniyle gerçekleşen kayıp tahmini aşabilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#limit">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="stop" data-kind="info">
+    <summary><span><strong>Stop, hedef ve masraf</strong> <small>5 dk kontrol</small><span class="summary">Aynı mumda hem satış hedefi hem zarar kes görülürse önce zarar kes sayılır.</span></span></summary>
+    <dl>
+      <div><dt>Çıkış</dt><dd>Açık işlemlerde stop ve hedef kapanmış 5 dakikalık mumlarla kontrol edilir. Fiyat stopun altında açılırsa daha düşük açılış esas alınır. Süre ve günlük trend çıkışı ayrıca uygulanabilir.</dd></div>
+      <div><dt>Gider</dt><dd>Sanal modelde alış komisyonu %0,10, hedef satışında %0,08 ve stopta %0,10’dur. Alışta %0,05 ve stopta %0,10 olumsuz fiyat kayması varsayılır. Süre, trend ve haftalık rotasyon çıkışlarında da stopla aynı komisyon ve kayma kullanılır. Bunlar uygulamanın simülasyon ayarlarıdır.</dd></div>
+      <div><dt>Eşik</dt><dd>Brüt hedef kazancı tahmini gidiş dönüş komisyonunun standartta en az 2,5 katı, seyrek sürümlerde 5 katı, günlük stratejilerde 3 katı olmalı. Hedefe ulaşma olasılığını ölçmez.</dd></div>
+      <div><dt>Örnek</dt><dd>100’den alım, 97’de stop ve 106’da hedef varsay. Aynı mum 96 ile 107 arasındaysa hangi fiyatın önce görüldüğü bilinmez. Simülasyon stopu seçer. Açılış 95 ise kayma öncesinde 95’ten çıkar.</dd></div>
+    </dl>
+    <div class="foot"><a href="#stop">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="duraklatma" data-kind="info">
+    <summary><span><strong>Bot neden duraklatılır?</strong> <small>BTC kıyası</small><span class="summary">Bir bot uzun süre Bitcoin’in gerisinde kalırsa yeni alımlar otomatik kapanabilir.</span></span></summary>
+    <dl>
+      <div><dt>Süre</dt><dd>En az 21 günün ardından peş peşe üç 7 günlük dönemde BTC’den düşük getiri aranır. Açık pozisyonların değeri de hesaba katılır.</dd></div>
+      <div><dt>Ek koşul</dt><dd>Başlangıçtan beri BTC’nin arkasında olmak ve ayrıca toplamda zararda olmak ya da BTC’den en az 2 yüzde puan geride kalmak gerekir.</dd></div>
+      <div><dt>İstisna</dt><dd>Korunan hesaplar ile değerlendirme döneminde işlemsiz bekleyen Panik stratejileri için istisnalar vardır. Duraklatma yeni alımları kapatır. Eski sonuçlar silinmez.</dd></div>
+    </dl>
+    <div class="foot"><a href="#duraklatma">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+<div class="group"><h2>Trend ve lider seçimi</h2><p class="context">Gün sonu kapanışlarını kullanır. Dört kuralda da geniş bir zarar kes ve sinyal fiyatının üç katında uzak bir satış hedefi bulunur. Oynaklık hedefi ve pay sınırları yeni alımın büyüklüğünü belirler. Açık pozisyonların ağırlığı her gün yeniden ayarlanmaz.</p>
+  <details id="kaplumbaga_20" data-kind="kripto">
+    <summary><span><strong>Kaplumbağa Top-20</strong> <small>Günlük · 24 Ara’da açık</small><span class="summary">Bitcoin güçlüyken likit coinlerde yeni 30 günlük zirve arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>BTC 50 günlük ortalamasının üstünde olmalı. Taranan uygun coinlerin son 30 günlük ortalama USDT hacmiyle ilk 20’sine bakar. Önceki 30 kapanışı aşan ve yıllıklandırılmış 20 günlük oynaklığı %5’i geçen adayları 21 günlük getiri / oynaklık oranıyla sıralar. En fazla 5 pozisyon, coin başına en çok %35 pay ve %30 yıllık oynaklık hedefi kullanır.</dd></div>
+      <div><dt>Çıkış</dt><dd>Coin önceki 15 kapanışın altına düşerse veya BTC 50 günlük ortalamasının üstünde kalamazsa çıkar. Ayrıca başlangıç stopu sinyalin %15 altındadır. İşlem başına risk bütçesi %1,6’dır.</dd></div>
+      <div><dt>Örnek</dt><dd>Önceki 30 günün en yüksek kapanışı 10 ise 10,10 yeni zirvedir. BTC kendi eşiğini geçmediyse alım yapılmaz.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Birden çok coin aynı anda düşebilir. BTC filtresi günlük kapanışı bekler.</dd></div>
+    </dl>
+    <div class="foot"><a href="#kaplumbaga_20">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="major_trend" data-kind="kripto">
+    <summary><span><strong>Majör Trend</strong> <small>Günlük · 24 Ara’da açık</small><span class="summary">Bitcoin ve Ethereum’u kendi eğilimlerine göre ayrı ayrı değerlendirir.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Her varlığın kapanışı 50 günlük ortalamanın üzerinde, 20 günlük ortalaması da 50 günlüğün üzerinde olmalı. İkisini birlikte taşıyabilir. Yıllık oynaklık hedefi %25, tek varlık payı en çok %85 ve işlem risk bütçesi %4’tür.</dd></div>
+      <div><dt>Çıkış</dt><dd>İki koşuldan biri bozulduğunda o varlıktan çıkar. İkisi de uygun değilse USDT’de bekler. Başlangıç stop mesafesi en az 2,5 ATR’dir ve oynaklığa göre genişleyebilir.</dd></div>
+      <div><dt>Örnek</dt><dd>BTC fiyatı 50 günlüğün üstüne çıksa bile 20 günlük ortalaması henüz 50 günlüğü aşmadıysa BTC bekler. ETH bağımsız seçilebilir.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>İki ortalama kesişene kadar yükselişin ilk kısmını kaçırabilir. Yatay piyasada sık yön değiştirebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#major_trend">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="lider_rotasyon" data-kind="kripto">
+    <summary><span><strong>Lider Rotasyon (Top-20)</strong> <small>Haftalık · 24 Ara’da açık</small><span class="summary">Yükselişi dalgalanmasına göre güçlü olan en fazla üç coini taşır.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>BTC 50 günlüğün üzerinde olmalı. Hacme göre seçilen 20 coin içinde kendi 30 günlük ortalamasını aşan, son 21 günde getirisi pozitif ve yıllıklandırılmış oynaklığı %5’in üstündeki adayları getiri / oynaklık oranıyla sıralar. Pazar gününün UTC kapanışında seçim yapar. Hesap tamamen nakitteyse diğer günlerde de başlayabilir.</dd></div>
+      <div><dt>Çıkış</dt><dd>Günlük kontrolde BTC filtresi veya coinin 30 günlük koşulu bozulursa çıkar. Haftalık seçimde uygun ilk 6’da kalan eski pozisyon korunabilir. Başlangıç stopu %15 aşağıda, işlem riski %2,6, tek coin üst payı %45 ve yıllık oynaklık hedefi %30’dur.</dd></div>
+      <div><dt>Örnek</dt><dd>Portföydeki ikinci coin haftalık seçimde beşinciliğe gerilese bile koşulları sağlıyorsa kalabilir. Sırf yeni bir üçüncü çıktı diye zorunlu satış olmaz.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>En güçlü coinler aynı anda yön değiştirebilir. İlk altı kuralı zayıflayan bir coini bir süre daha taşıyabilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#lider_rotasyon">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="kaplumbaga" data-kind="kripto">
+    <summary><span><strong>Kaplumbağa (30/15)</strong> <small>Günlük</small><span class="summary">Sadece BTC ve ETH’de 30 günlük kapanış rekorunu izler.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Kapanış önceki 30 kapanışın en yükseğini aşmalı. Her iki varlığı da alabilir. Ayrı bir BTC filtresi yoktur. Yıllık oynaklık hedefi %25, tek varlık payı en çok %85 ve işlem başına risk bütçesi %4’tür.</dd></div>
+      <div><dt>Çıkış</dt><dd>Kapanış önceki 15 kapanışın en düşüğünün altına inerse çıkar. Başlangıç stopu en az 2,5 ATR uzaktadır ve oynaklığa göre genişleyebilir.</dd></div>
+      <div><dt>Örnek</dt><dd>ETH gün içinde rekor kırıp eski seviyenin altında kapanırsa alım olmaz. Önceki zirveye eşit kapanış da yetmez.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Yükselişin bittiğini anlamak için beklerken açık kâr gerileyebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#kaplumbaga">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+<div class="group"><h2>Panik alıcıları</h2><p class="context">Saatlik kapanışta son 24 saati kontrol eder. BTC ve hisse tokenleri alım listesinin dışındadır. Önceki saatten açık işlem varsa yeni bir grup açılmaz.</p>
+  <details id="panik_1g" data-kind="kripto">
+    <summary><span><strong>Panik 1 gün</strong> <small>Saatlik · 24 Ara’da açık</small><span class="summary">Piyasadaki sert düşüşten sonra en fazla 24 saatlik tepki arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>BTC en az %5, uygun altcoin de en az %15 düşmüş olmalı. İki ölçüm de 24 saatliktir. Günde en çok 5 alım yapabilir. İşlem başına planlanan risk %0,95’tir.</dd></div>
+      <div><dt>Çıkış</dt><dd>Sinyal fiyatının %20 altında stop, iki katında satış hedefi vardır. İkisine de ulaşılmazsa 24 saat dolduğunda süre çıkışı uygulanır.</dd></div>
+      <div><dt>Örnek</dt><dd>BTC %6, altcoin %17 düşmüşse iki eşik de sağlanır. BTC yalnızca %4 düşmüşse altcoin %25 kaybetse bile alım tetiklenmez.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Sert düşüş devam edebilir. Stop uzak olduğu için işlem tutarı risk bütçesiyle kısılır.</dd></div>
+    </dl>
+    <div class="foot"><a href="#panik_1g">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="panik_3g" data-kind="kripto">
+    <summary><span><strong>Panik 3 gün</strong> <small>Saatlik</small><span class="summary">Piyasadaki sert düşüşten sonra en fazla 72 saatlik tepki arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>BTC en az %5, uygun altcoin de en az %15 düşmüş olmalı. İki ölçüm de 24 saatliktir. Günde en çok 5 alım yapabilir. İşlem başına planlanan risk %0,95’tir.</dd></div>
+      <div><dt>Çıkış</dt><dd>Sinyal fiyatının %20 altında stop, iki katında satış hedefi vardır. İkisine de ulaşılmazsa 72 saat dolduğunda süre çıkışı uygulanır.</dd></div>
+      <div><dt>Örnek</dt><dd>BTC %6, altcoin %17 düşmüşse iki eşik de sağlanır. BTC yalnızca %4 düşmüşse altcoin %25 kaybetse bile alım tetiklenmez.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Sert düşüş devam edebilir. Stop uzak olduğu için işlem tutarı risk bütçesiyle kısılır. Üç günlük sürüm düşüşe daha uzun süre maruz kalabilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#panik_3g">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+<div class="group"><h2>Seyrek sürümler</h2><p class="context">Tüm fiyat ve hacim pencereleri saatlik mumlarla hesaplanır. BTC’nin saatlik ve günlük kontrolleri aynı kalır.</p>
+  <details id="sabirli_seyrek" data-kind="kripto">
+    <summary><span><strong>Sabırlı (seyrek)</strong> <small>1 saat · 24 Ara’da açık</small><span class="summary">Hacim artışını ve BTC’nin de güçlü olmasını bekler.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Kapanış önceki 20 mumun tepesini ve en fazla 96 mumluk ortalamayı aşmalı. Hacim önceki 20 mum ortalamasının en az 1,5 katı olmalı. BTC son günün ortalamasının üzerinde olmalı ve son saatteki değişimi −%1’den yüksek kalmalı. Saatlik mumlarla günde en çok 3 giriş yapılır. Brüt hedef, tahmini toplam komisyonun en az 5 katı olmalı.</dd></div>
+      <div><dt>Çıkış</dt><dd>Stop 2 ATR aşağıda, hedef 4 ATR yukarıdadır. Fiyat 1R ilerlediğinde stopu tahmini giderleri karşılayacak düzeye yükseltir. İlk saat hedef ve süre çıkışı bekler. Stop hemen geçerlidir.</dd></div>
+      <div><dt>Örnek</dt><dd>Ortalama hacim 100 birimse en az 150 birim gerekir. 149’da fiyat zirveyi aşsa da bekler.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Kısa bir geri çekilme pozisyonu kapatıp sonraki yükselişi kaçırabilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#sabirli_seyrek">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="klasik_seyrek" data-kind="kripto">
+    <summary><span><strong>Klasik (seyrek)</strong> <small>1 saat</small><span class="summary">Fiyatın yakın geçmişteki en yüksek seviyeyi aşmasını bekler.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Kapanış önceki 20 mumun en yüksek fiyatından ve 288 mumluk ortalamadan yüksek olmalı. Ek hacim çarpanı veya BTC eğilim filtresi yoktur. Saatlik mumlarla günde en çok 3 giriş yapılır. Brüt hedef, tahmini toplam komisyonun en az 5 katı olmalı.</dd></div>
+      <div><dt>Çıkış</dt><dd>Stop 1,5 ATR aşağıda, hedef 3 ATR yukarıdadır. Sabit süre sınırı yoktur. İlk saat hedef ve süre çıkışı bekler. Stop hemen geçerlidir.</dd></div>
+      <div><dt>Örnek</dt><dd>Sinyal fiyatı 100 ve ATR 2 ise stop 97, hedef 106 olur. Net sonuç için masraflar da düşülür.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Fiyat kısa bir süre zirveyi aşarak yanıltıcı sinyal verebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#klasik_seyrek">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="kosucu_seyrek" data-kind="kripto">
+    <summary><span><strong>Koşucu (seyrek)</strong> <small>1 saat</small><span class="summary">Hacimli bir kırılımın devamını hareketli stopla izler.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Fiyat önceki 20 mumun zirvesi ve 288 mum ortalamasının üzerinde kapanmalı. Hacim önceki 20 mum ortalamasının en az iki katı olmalı. BTC 24 saatlik ortalamanın üzerinde ve son bir saatlik değişimi −%1’den yüksek olmalı. Saatlik mumlarla günde en çok 3 giriş yapılır. Brüt hedef, tahmini toplam komisyonun en az 5 katı olmalı.</dd></div>
+      <div><dt>Çıkış</dt><dd>İlk stop 1,5 ATR aşağıda, uzak hedef 12 ATR yukarıdadır. Fiyat 1R ilerleyince stopu görülen tepenin 2 ATR gerisine taşır. Yükseltilen stopu indirmez. İlk saat hedef ve süre çıkışı bekler. Stop hemen geçerlidir.</dd></div>
+      <div><dt>Örnek</dt><dd>İzleme başladıktan sonra tepe 110 ve girişteki ATR 2 ise yeni stop en az 106 olur.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Ani düşüşte biriken açık kârın bir kısmını geri verebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#kosucu_seyrek">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="dipci_seyrek" data-kind="kripto">
+    <summary><span><strong>Dipçi (seyrek)</strong> <small>1 saat</small><span class="summary">Yükselen bir coinde sert satıştan sonra yeşil mum arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Önceki RSI(14) 30’un altında olmalı. Mum açılışının ve 288 mumluk ortalamanın üstünde kapanmalı. BTC son saatte %1,5’ten fazla düşmemiş olmalı. Saatlik mumlarla günde en çok 3 giriş yapılır. Brüt hedef, tahmini toplam komisyonun en az 5 katı olmalı.</dd></div>
+      <div><dt>Çıkış</dt><dd>Stop 1,5 ATR aşağıda, hedef 2 ATR yukarıdadır. Süre sınırı 24 saattir. İlk saat hedef ve süre çıkışı bekler. Stop hemen geçerlidir.</dd></div>
+      <div><dt>Örnek</dt><dd>Önceki RSI 27 olsa bile son mum açıldığı fiyatın altında kapandıysa alım yoktur.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Satışın bitmesi için tek bir yeşil mum yetersiz kalabilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#dipci_seyrek">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="hacimci_seyrek" data-kind="kripto">
+    <summary><span><strong>Hacimci (seyrek)</strong> <small>1 saat</small><span class="summary">Çok yüksek hacimle tepeye yakın kapanış arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Hacim önceki 20 mum ortalamasının en az 3 katına ulaşmalı. Yeşil mum kendi aralığının üst dörtte birinde kapanmalı, önceki 12 mumun zirvesini ve 288 mumluk ortalamayı aşmalı. Saatlik mumlarla günde en çok 3 giriş yapılır. Brüt hedef, tahmini toplam komisyonun en az 5 katı olmalı.</dd></div>
+      <div><dt>Çıkış</dt><dd>Stop 1,2 ATR aşağıda, hedef 2,4 ATR yukarıdadır. 1R ilerleyince stopu tahmini giderleri karşılayacak düzeye yükseltir. Süre sınırı 12 saattir. İlk saat hedef ve süre çıkışı bekler. Stop hemen geçerlidir.</dd></div>
+      <div><dt>Örnek</dt><dd>Mum 96 ile 100 arasındaysa üst çeyrek 99’dan başlar. 98,90 kapanışta hacim dört katına çıksa bile bekler.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Yüksek hacim yükselişin sonuna da denk gelebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#hacimci_seyrek">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+<div class="group"><h2>Kısa vadeli sürümler</h2><p class="context">ATR son 14 mumdaki tipik hareketi ölçer. 1R, giriş ile ilk stop arasındaki mesafedir. 288 adet 5 dakikalık mum bir gün eder.</p>
+  <details id="sabirli" data-kind="kripto">
+    <summary><span><strong>Sabırlı</strong> <small>15 dk</small><span class="summary">Hacim artışını ve BTC’nin de güçlü olmasını bekler.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Kapanış önceki 20 mumun tepesini ve en fazla 96 mumluk ortalamayı aşmalı. Hacim önceki 20 mum ortalamasının en az 1,5 katı olmalı. BTC son günün ortalamasının üzerinde olmalı ve son saatteki değişimi −%1’den yüksek kalmalı.</dd></div>
+      <div><dt>Çıkış</dt><dd>Stop 2 ATR aşağıda, hedef 4 ATR yukarıdadır. Fiyat 1R ilerlediğinde stopu tahmini giderleri karşılayacak düzeye yükseltir.</dd></div>
+      <div><dt>Örnek</dt><dd>Ortalama hacim 100 birimse en az 150 birim gerekir. 149’da fiyat zirveyi aşsa da bekler.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Kısa bir geri çekilme pozisyonu kapatıp sonraki yükselişi kaçırabilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#sabirli">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="klasik" data-kind="kripto">
+    <summary><span><strong>Klasik</strong> <small>5 dk</small><span class="summary">Fiyatın yakın geçmişteki en yüksek seviyeyi aşmasını bekler.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Kapanış önceki 20 mumun en yüksek fiyatından ve 288 mumluk ortalamadan yüksek olmalı. Ek hacim çarpanı veya BTC eğilim filtresi yoktur.</dd></div>
+      <div><dt>Çıkış</dt><dd>Stop 1,5 ATR aşağıda, hedef 3 ATR yukarıdadır. Sabit süre sınırı yoktur.</dd></div>
+      <div><dt>Örnek</dt><dd>Sinyal fiyatı 100 ve ATR 2 ise stop 97, hedef 106 olur. Net sonuç için masraflar da düşülür.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Fiyat kısa bir süre zirveyi aşarak yanıltıcı sinyal verebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#klasik">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="kosucu" data-kind="kripto">
+    <summary><span><strong>Koşucu</strong> <small>5 dk</small><span class="summary">Hacimli bir kırılımın devamını hareketli stopla izler.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Fiyat önceki 20 mumun zirvesi ve 288 mum ortalamasının üzerinde kapanmalı. Hacim önceki 20 mum ortalamasının en az iki katı olmalı. BTC 24 saatlik ortalamanın üzerinde ve son bir saatlik değişimi −%1’den yüksek olmalı.</dd></div>
+      <div><dt>Çıkış</dt><dd>İlk stop 1,5 ATR aşağıda, uzak hedef 12 ATR yukarıdadır. Fiyat 1R ilerleyince stopu görülen tepenin 2 ATR gerisine taşır. Yükseltilen stopu indirmez.</dd></div>
+      <div><dt>Örnek</dt><dd>İzleme başladıktan sonra tepe 110 ve girişteki ATR 2 ise yeni stop en az 106 olur.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Ani düşüşte biriken açık kârın bir kısmını geri verebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#kosucu">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="dipci" data-kind="kripto">
+    <summary><span><strong>Dipçi</strong> <small>5 dk</small><span class="summary">Yükselen bir coinde sert satıştan sonra yeşil mum arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Önceki RSI(14) 30’un altında olmalı. Mum açılışının ve 288 mumluk ortalamanın üstünde kapanmalı. BTC son saatte %1,5’ten fazla düşmemiş olmalı.</dd></div>
+      <div><dt>Çıkış</dt><dd>Stop 1,5 ATR aşağıda, hedef 2 ATR yukarıdadır. Süre sınırı 2 saattir.</dd></div>
+      <div><dt>Örnek</dt><dd>Önceki RSI 27 olsa bile son mum açıldığı fiyatın altında kapandıysa alım yoktur.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Satışın bitmesi için tek bir yeşil mum yetersiz kalabilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#dipci">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="hacimci" data-kind="kripto">
+    <summary><span><strong>Hacimci</strong> <small>5 dk</small><span class="summary">Çok yüksek hacimle tepeye yakın kapanış arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Hacim önceki 20 mum ortalamasının en az 3 katına ulaşmalı. Yeşil mum kendi aralığının üst dörtte birinde kapanmalı, önceki 12 mumun zirvesini ve 288 mumluk ortalamayı aşmalı.</dd></div>
+      <div><dt>Çıkış</dt><dd>Stop 1,2 ATR aşağıda, hedef 2,4 ATR yukarıdadır. 1R ilerleyince stopu tahmini giderleri karşılayacak düzeye yükseltir. Süre sınırı 1 saattir.</dd></div>
+      <div><dt>Örnek</dt><dd>Mum 96 ile 100 arasındaysa üst çeyrek 99’dan başlar. 98,90 kapanışta hacim dört katına çıksa bile bekler.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Yüksek hacim yükselişin sonuna da denk gelebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#hacimci">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+<div class="group"><h2>Geçmiş testler · BTC ve ETH</h2><p class="context">Bu dört karşılaştırma geçmiş günlük USD verisiyle, işlem yönü başına %0,20 maliyetle yapılır. Aynı anda tek varlık taşınır. Sinyal en erken sonraki açılışta uygulanır.</p>
+  <details id="btc" data-kind="gecmis">
+    <summary><span><strong>BTC</strong> <small>Kıyas</small><span class="summary">Bitcoin’i alıp tutmanın sonucunu gösterir.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>İlk uygun açılışta BTC alır.</dd></div>
+      <div><dt>Çıkış</dt><dd>Dönem boyunca tutar. Ay sonunda açık pozisyonun değeri hesaplanır.</dd></div>
+      <div><dt>Örnek</dt><dd>ETH daha çok yükselse de varlık değişmez.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Bitcoin’in tüm düşüşlerine katılır.</dd></div>
+    </dl>
+    <div class="foot"><a href="#btc">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="ikili-trend" data-kind="gecmis">
+    <summary><span><strong>İkili trend</strong> <small>Aylık</small><span class="summary">İki büyük coin arasından tek bir aday seçer.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>Kapanışı ve 20 günlük ortalaması 50 günlük ortalamanın üzerinde olan BTC veya ETH’den 30 günlük getirisi daha yüksek olanı seçer.</dd></div>
+      <div><dt>Çıkış</dt><dd>Aylık değerlendirmede lider değişirse yeni adaya, ikisi de elenirse nakde geçer.</dd></div>
+      <div><dt>Örnek</dt><dd>İkisi de uygunsa ve ETH’nin getirisi daha yüksekse yalnızca ETH tutulur.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Aylık seçim ani düşüşlere geç tepki verebilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#ikili-trend">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="kirilim-30-15" data-kind="gecmis">
+    <summary><span><strong>Kırılım 30/15</strong> <small>Günlük</small><span class="summary">BTC eğilimini iki coin için ortak filtre olarak kullanır.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>BTC’nin kapanışı ve 20 günlük ortalaması 50 günlüğün üzerindeyken önceki 30 kapanışı oransal olarak en çok aşan adayı seçer.</dd></div>
+      <div><dt>Çıkış</dt><dd>BTC koşulu bozulursa veya eldeki varlık önceki 15 kapanışın altına düşerse çıkar.</dd></div>
+      <div><dt>Örnek</dt><dd>ETH kırılım yaptı ama BTC filtresi kapalıysa nakitte bekler.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>BTC zayıfken ETH’deki yükseliş kaçabilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#kirilim-30-15">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="toparlanma" data-kind="gecmis">
+    <summary><span><strong>Toparlanma</strong> <small>3 gün</small><span class="summary">Haftalık düşüşten sonra günlük tepki arar.</span></span></summary>
+    <dl>
+      <div><dt>Seçim</dt><dd>7 günlük kayıp %12’den, son günlük yükseliş %2,5’ten fazla olmalı. Uygunlar arasından haftalık kaybı en yüksek olanı seçer.</dd></div>
+      <div><dt>Çıkış</dt><dd>Üç günlük tutma süresi dolduğunda sonraki açılışta çıkar.</dd></div>
+      <div><dt>Örnek</dt><dd>Haftada %14 düşüp son gün %3 yükselen coin koşulları geçer.</dd></div>
+      <div class="risk"><dt>Risk</dt><dd>Düşüş henüz sona ermemiş olabilir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#toparlanma">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+</section>
+<section id="sozluk" aria-label="Sözlük">
+  <div class="overview"><p><b>Sonucu okurken</b> önce döneme, ardından giderlere ve düşüşe bak. Örneklerdeki sayılar kuralları göstermek için seçildi.</p><a href="aylik.html">Geçmiş testler →</a></div>
+<div class="group"><h2>Sonuçları anlama</h2>
+  <details id="aylik" data-kind="info">
+    <summary><span><strong>Bu ay ne kadar kazandı?</strong> <small>Getiri</small><span class="summary">Aylık sonuç, toplam getiri ve kapanmış işlem kârı farklı soruları yanıtlar.</span></span></summary>
+    <dl>
+      <div><dt>Bu ay</dt><dd>Yarışta ayın ilk seansından önceki son bakiye ile güncel hesap değeri karşılaştırılır. İlk ay yalnızca başlangıçtan sonraki günleri kapsar. 1.000 $’dan 1.030 $’a çıkış %3’tür.</dd></div>
+      <div><dt>Başlangıç</dt><dd>İlk sermayeden bugüne değişimdir. Aylık yüzdeleri toplamak yanıltır. %10 artan 1.000 $ sonraki ay %10 düşerse 990 $ kalır.</dd></div>
+      <div><dt>Açık kâr</dt><dd>Satılmamış varlığın değişken kâr veya zararıdır. Gerçekleşen sonuç kapanmış işlemlerden gelir. Bu yüzden hesap değeri, nakit ve kapanmış işlem kârı farklı görünebilir.</dd></div>
+      <div><dt>Artı ay</dt><dd>Bir ayın kapanış bakiyesi öncekinden yüksekse artı aydır. Ortanca ay sıralamadaki orta sonucu, ortalama ay ise aylık yüzdelerin aritmetik ortalamasını verir.</dd></div>
+      <div><dt>Düşüş</dt><dd>Zirveden düşüş, en yüksek hesap değerine göre kayıptır. 1.200 $’dan 1.080 $’a iniş %10 düşüştür. En büyük düşüş dönem içinde görülen en derin gerilemedir. Kârlı ay sayısı kayıpların ne kadar büyük olduğunu anlatmaz.</dd></div>
+    </dl>
+    <div class="foot"><a href="#aylik">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="test" data-kind="info">
+    <summary><span><strong>Geçmiş test ile sanal yarış</strong> <small>Ölçüm</small><span class="summary">Aynı isim, farklı tarihler ve başlangıç koşullarıyla farklı sonuç verebilir.</span></span></summary>
+    <dl>
+      <div><dt>Geçmiş test</dt><dd>Kural geçmiş veriye uygulanır. Her dönem sıfırdan başlar. ABD serilerinde bölünme ve temettü düzeltmesi vardır. Dönemler örtüşebilir. Bugünden seçilen 12 hisse geçmişi olduğundan iyi gösterebilir.</dd></div>
+      <div><dt>Sanal yarış</dt><dd>Kaydedilen son seansın kararı sonraki açılışı bekler. İlk kayıtta birikmiş getiri yoktur. Yeni bir kırılım gerektiren strateji geçmişten açık pozisyon getirmez.</dd></div>
+      <div><dt>2× gider</dt><dd>Aynı simülasyonu iki kat maliyetle tekrar hesaplar. Sonuç çok değişiyorsa strateji işlem giderlerine duyarlıdır.</dd></div>
+      <div><dt>Aylık takip</dt><dd>Bir ayı değerlendirirken aynı tarihteki kıyası, işlem sayısını, maliyeti ve düşüşü birlikte oku. Tek bir iyi ay, sonraki ayın kazancını göstermez.</dd></div>
+    </dl>
+    <div class="foot"><a href="#test">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+<div class="group"><h2>Botların kullandığı terimler</h2>
+  <details id="gostergeler" data-kind="info">
+    <summary><span><strong>Mum, trend ve kırılım</strong> <small>Fiyat</small><span class="summary">Botun hangi fiyatı beklediğini gösterir.</span></span></summary>
+    <dl>
+      <div><dt>Mum</dt><dd>Belirli bir zaman dilimindeki açılış, en yüksek, en düşük ve kapanış fiyatlarını bir arada gösterir. Yeşil mum açıldığından yukarıda kapanır. Seans, borsanın işlem günüdür.</dd></div>
+      <div><dt>SMA</dt><dd>Son belirli sayıda kapanışın basit ortalamasıdır. Örneğin 20 günlük ortalama daha yakın döneme, 50 günlük ortalama daha uzun döneme bakar.</dd></div>
+      <div><dt>Kırılım</dt><dd>Fiyatın önceki sınırı aşmasıdır. Bazı kurallar eski mumların tepelerini, bazıları kapanışlarını kullanır. Donchian kanalı belirli bir pencerenin üst ve alt sınırlarını izler.</dd></div>
+      <div><dt>Hacim</dt><dd>Dönem boyunca el değiştiren miktar veya tutardır. Likidite, istenen büyüklükte işlem yapmanın ne kadar kolay olduğuyla ilgilidir.</dd></div>
+      <div><dt>Momentum</dt><dd>Belirli süredeki fiyat değişimiyle ölçülen güçtür. Rotasyon, kurala göre bir varlığı bırakıp diğerine geçmektir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#gostergeler">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="atr" data-kind="info">
+    <summary><span><strong>ATR, RSI ve oynaklık</strong> <small>Ölçüler</small><span class="summary">Kuralın bir fiyat hareketini ne kadar büyük gördüğünü anlatır.</span></span></summary>
+    <dl>
+      <div><dt>ATR</dt><dd>Fiyatın tipik hareket aralığıdır. Önceki kapanışla oluşan boşluğu da hesaba katar. ATR 2 iken 1,5 ATR uzaklık 3 fiyat birimidir.</dd></div>
+      <div><dt>RSI</dt><dd>Yakın zamandaki yükseliş ve düşüşleri karşılaştıran 0–100 arası göstergedir. 30’un altı Dipçi için bir koşuldur. Tek başına dönüşü kanıtlamaz.</dd></div>
+      <div><dt>Oynaklık</dt><dd>Değişimlerin ne kadar dağıldığını ölçer. %30 yıllık oynaklık hedefi pozisyon boyutunu ayarlamak için kullanılır. Getiri veya azami kayıp vaadi içermez.</dd></div>
+      <div><dt>Z puanı</dt><dd>Fiyatın ortalamadan kaç standart sapma uzakta olduğunu gösterir. −2, fiyatın ortalamanın iki standart sapma altında olmasıdır.</dd></div>
+      <div><dt>Hurst</dt><dd>Panelde son 90 günlük hareketin devamlılığına dair gözlemdir. Tek başına emir oluşturmaz.</dd></div>
+    </dl>
+    <div class="foot"><a href="#atr">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="emir" data-kind="info">
+    <summary><span><strong>Zarar kes, 1R ve kayma</strong> <small>İşlem</small><span class="summary">Sinyal fiyatı ile işlem fiyatı neden farklı olabilir?</span></span></summary>
+    <dl>
+      <div><dt>Pozisyon</dt><dd>Alınan ve henüz satılmayan varlıktır. Nakitte beklemek pozisyon taşımamak demektir. Kripto botunda bekleme birimi USDT’dir.</dd></div>
+      <div><dt>1R</dt><dd>İlk giriş ile ilk zarar kes arasındaki mesafedir. 100’den giriş ve 97’den stop için 1R yükseliş 103’e ulaşmaktır.</dd></div>
+      <div><dt>Zarar kes</dt><dd>Stop, olumsuz harekette çıkış seviyesidir. İz süren stop fiyat yükseldikçe yukarı taşınabilir. Başa baş stopu maliyetleri de karşılamaya çalışır.</dd></div>
+      <div><dt>Kâr al</dt><dd>Olumlu harekette hedefe varınca satış yapılır. Süre çıkışı ise kârda veya zararda olduğuna bakmadan belirlenen süre dolunca çalışır.</dd></div>
+      <div><dt>Kayma</dt><dd>İşlemin beklenen fiyattan farklı gerçekleşmesidir. Simülasyon bunu olumsuz yönde modeller. Komisyon ise ayrıca ödenen işlem ücretidir.</dd></div>
+    </dl>
+    <div class="foot"><a href="#emir">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+  <details id="etf" data-kind="info">
+    <summary><span><strong>ETF ve fon kodları</strong> <small>ABD</small><span class="summary">Botun seçtiği kısaltmalar neyi temsil ediyor?</span></span></summary>
+    <dl>
+      <div><dt>ETF</dt><dd>Borsada pay olarak işlem gören fondur. Bot bir fon alarak fonun izlediği varlık grubuna katılır.</dd></div>
+      <div><dt>QQQ ve SPY</dt><dd>QQQ Nasdaq-100’ü, SPY S&P 500’ü izler. SPY ayrıca yarışın karşılaştırma ölçütüdür.</dd></div>
+      <div><dt>GLD</dt><dd>Altın fiyatını izleyen fon olarak Kalkan adayları arasındadır.</dd></div>
+      <div><dt>BIL ve TLT</dt><dd>BIL kısa vadeli ABD Hazine bonolarını, TLT uzun vadeli ABD Hazine tahvillerini izler. BIL seçildiğinde de hesap fon taşır.</dd></div>
+      <div><dt>Sektörler</dt><dd>XLY isteğe bağlı tüketim, XLP temel tüketim, XLK teknoloji, XLE enerji, XLV sağlık, XLF finans, XLI sanayi, XLU kamu hizmetleri ve XLB temel malzemeler.</dd></div>
+    </dl>
+    <div class="foot"><a href="#etf">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+<div class="group"><h2>Paneldeki diğer araştırmalar</h2>
+  <details id="raporlar" data-kind="info">
+    <summary><span><strong>Raporlar, radar ve tahminler</strong> <small>Gözlem</small><span class="summary">Her rapor ayrı bir alım satım botu çalıştırmaz.</span></span></summary>
+    <dl>
+      <div><dt>Piyasa havası</dt><dd>VIX eğrisi ve makro veriler ABD piyasasındaki koşulları izler. Kripto tarafındaki açık sözleşme miktarı (OI), fonlama ve CFTC pozisyonları türev piyasasını özetler. Spot bot bunlardan otomatik olarak kaldıraçlı işlem açmaz.</dd></div>
+      <div><dt>Alternatifler</dt><dd>All Weather farklı varlıkları birlikte taşıma, VRP beklenen ve gerçekleşen oynaklık arasındaki farkı inceleme yaklaşımıdır. 2N stopu hareket aralığını, Çeyrek Kelly ise tahmini avantajın sınırlı bir bölümünü kullanarak işlem boyutunu araştırır.</dd></div>
+      <div><dt>Kronos</dt><dd>Ayrı tutulan fiyat tahmini deneyidir. ETF Kalkan seçimini yönetmez. Test dışı dönem, modelin değerlendirilmesi için ayrılan veriyi ifade eder.</dd></div>
+      <div><dt>ABD radarı</dt><dd>Şirket içinden alımlar ve açıklama temelli deneylerde olayın kamuya duyurulduğu tarih önemlidir. Önceki işlem gününü bilmek o tarihte sinyal alınabildiği anlamına gelmez.</dd></div>
+      <div><dt>Eski testler</dt><dd>Sermaye eşiği, işlem sıklığı ve eski varyant raporları komisyonun farklı bütçelere ve kurallara etkisini inceler. Tarihlerini güncel yarışın başlangıcıyla karıştırma.</dd></div>
+    </dl>
+    <div class="foot"><a href="#raporlar">Bu karta git ↗</a><a href="#markets">Başa dön ↑</a></div>
+  </details>
+</div>
+</section>
+<footer><p>Kurallar 24 Aralık 2026 sürümüne göre açıklanmıştır. Tüm işlemler sanaldır. Örnekler yatırım tavsiyesi veya getiri taahhüdü içermez.</p>
+<a href="aylik.html">Geçmiş testler ↗</a><a href="./">Panele dön →</a></footer>
+</main>
+</body>
+</html>

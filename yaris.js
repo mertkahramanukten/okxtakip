@@ -109,6 +109,7 @@ window.TradeRace=(()=>{
           <span class="race-chevron" aria-hidden="true"></span>
         </summary>
         <div class="race-detail"><p>${escape(note)}</p>
+          <a class="guide-short" href="${window.TradeGuideLink && note ? TradeGuideLink(name,isStock(r)) : 'rehber.html#abd'}">Kurallar, örnek ve risk →</a>
           <dl><div><dt>SPY farkı</dt><dd>${ref?'Kıyas':signed(diff)+' puan'}</dd></div>
           <div><dt>Zirveden düşüş</dt><dd>${rate(r.dd)}</dd></div>
           <div><dt>Toplam işlem</dt><dd>${r.orders}</dd></div>
