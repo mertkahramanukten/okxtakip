@@ -105,7 +105,9 @@ def test_panel():
           r.rows[2].equity=1010;r.rows[2].mtd=1;api.showLeague(race);api.showLeague(race)""")
         assert "1 tanesi" in league.text_content() and "+1,00%" in league.text_content()
         assert league.locator('details[open]').count()==1
-        p.evaluate("document.querySelector('#panel-abd').hidden=false")
+        p.evaluate("api.showLeague({reports:{paper_league:{}}});api.showLeague(race)")
+        assert "1 tanesi" in league.text_content()
+        p.evaluate("document.querySelector('#panel-abd').hidden=false;document.querySelector('#usLeague details').open=true")
         for w in (360,390,1280):
             p.set_viewport_size({"width":w,"height":800})
             assert league.evaluate("el=>el.clientWidth>0&&el.scrollWidth<=el.clientWidth")

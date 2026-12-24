@@ -2242,6 +2242,7 @@ function showLeague(data) {
   if (!spy || rep.version!==1 || rows.length!==19 || !Number.isInteger(rep.sessions)
       || !/^\d{4}-\d{2}-\d{2}$/.test(rep.day) || !rows.every(r=>r && typeof r.name==='string'
       && [r.equity,r.mtd,r.orders,r.drag,r.dd,r.monthBase].every(Number.isFinite))) {
+    box._sig = '';
     box.textContent = rep ? 'Strateji yarışının verisi eksik.' : '';
     return;
   }
