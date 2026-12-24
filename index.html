@@ -416,6 +416,16 @@ details.us-acc[open]>summary::before{transform:rotate(0deg)}
 .us-acc-body{padding:0 14px 14px;border-top:1px solid rgba(255,255,255,.07)}
 .us-acc-body h4{margin:12px 0 6px;font:600 13.5px Inter,sans-serif;color:var(--mint)}
 details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;color:var(--mute);max-height:300px;overflow:auto}
+#usLeague:empty{display:none}
+#usLeague{margin-bottom:16px;background:linear-gradient(120deg,rgba(155,232,200,.07),rgba(180,140,255,.05))}
+#usLeague h3{font-size:18px;margin:0}
+#usLeague summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--mint);font-weight:600}
+.league-top{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;justify-content:space-between}
+.league-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:baseline;gap:4px clamp(8px,3vw,30px);padding:11px 0;border-top:1px solid var(--line)}
+.league-line small{grid-column:1/-1;line-height:1.45;color:var(--mute)}
+.league-line strong{overflow-wrap:anywhere}
+.league-line .num{text-align:right;min-width:5.2em}
+@media(max-width:540px){.league-line{font-size:14px}.league-line strong{grid-column:1/-1}.league-line .num{text-align:left}.league-line .num:last-of-type{grid-column:2/-1;text-align:right}}
 </style>
 <section class="band wide" id="usSec"><h2>ABD Botu</h2>
   <div class="card" style="margin-bottom:16px">
@@ -425,6 +435,7 @@ details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;co
     </div>
     <div id="usMonths" class="note">Komisyon sonrası hesap özeti bekleniyor…</div>
   </div>
+  <div class="card" id="usLeague"></div>
   <div id="usBody"><div class="card mute">Yükleniyor…</div></div>
 </section>
 </div>
@@ -1619,7 +1630,7 @@ function mountAllUs3D(u) {
 }
 
 function usReportsAccordion(reports) {
-  const r = obj(reports), keys = Object.keys(r);
+  const r = obj(reports), keys = Object.keys(r).filter(k=>k!=='paper_league');
   if (!keys.length) return `<p class="note">${US_EMPTY}</p>`;
   const order = Object.keys(US_REPORT_NAMES);
   keys.sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)));
@@ -1955,7 +1966,7 @@ function renderUS(u, force) {
   const totalDiff = last != null ? last - cap : null;
   const kalkan = usExtractKalkan(u.reports);
   const macro = usExtractMacro(u.reports);
-  const repCount = Object.keys(obj(u.reports)).length;
+  const repCount = Object.keys(obj(u.reports)).filter(k=>k!=='paper_league').length;
   const posArr = arr(u.positions);
   const posMetrics = posArr.map(usPosMetrics);
   const totalCost = posMetrics.reduce((s, m) => s + m.cost, 0);
@@ -2224,11 +2235,51 @@ function showShadowMonths(data) {
   } else box.textContent = 'Aylık fark için art arda iki ayın komisyon sonrası kayıtları gerekiyor.';
 }
 
+// BM-049. Each independent account always starts with $1,000, regardless of user scale.
+function showLeague(data) {
+  const box = $('usLeague'), rep = data?.reports?.paper_league;
+  const rows = arr(rep?.rows), spy = rows.find(r=>r?.name==='SPY');
+  if (!spy || rep.version!==1 || rows.length!==19 || !Number.isInteger(rep.sessions)
+      || !/^\d{4}-\d{2}-\d{2}$/.test(rep.day) || !rows.every(r=>r && typeof r.name==='string'
+      && [r.equity,r.mtd,r.orders,r.drag,r.dd,r.monthBase].every(Number.isFinite))) {
+    box.textContent = rep ? 'Strateji yarışının verisi eksik.' : '';
+    return;
+  }
+  const old = Date.now()-Date.parse(rep.day+'T22:00:00Z')>4*86400000;
+  const sig = JSON.stringify([rep,old]);
+  if (box.firstChild && box._sig===sig) return;
+  const open = !!box.querySelector('details[open]');
+  box._sig = sig;
+  const list = rows.filter(r=>r!==spy).sort((a,b)=>b.mtd-a.mtd);
+  const above = list.filter(r=>r.mtd>spy.mtd+1e-8).length;
+  const pct = n=>(n>0?'+':'')+nf(n,2)+'%';
+  const usd = n=>nf(n,2)+' $';
+  const line = r=>`<div class="league-line">
+    <strong>${esc(r.name)}${r===spy?' · kıyas':''}</strong>
+    <span class="num">${usd(r.equity)}</span>
+    <b class="num ${r.mtd<0?'neg':r.mtd>0?'pos':''}">${pct(r.mtd)}</b>
+    <small>${esc(r.held||'Nakit')} · Ay farkı ${usd(r.equity-r.monthBase)} · Zirveden ${pct(r.dd)}<br>
+    Başlangıçtan beri ${nf(r.orders,0)} işlem · Toplam maliyet ${usd(r.drag)}</small></div>`;
+  const headline = rep.sessions===0
+    ? 'Başlangıç kaydı alındı. İlk sonuç, sonraki seansın kapanışında hesaplanacak.'
+    : `${rep.sessions} seans geçti. Bu ay 18 stratejinin ${above} tanesi SPY’ı geçti.`;
+  box.innerHTML = `<div class="league-top"><h3>ABD strateji yarışı</h3>
+    <span class="mute">Son kayıt · ${dt(rep.day)}</span></div>
+    ${old?'<p class="neg">Dört günden uzun süredir yeni kayıt yok. Veriler gecikmiş olabilir.</p>':''}
+    <p class="note">${headline}</p>
+    <p class="note">18 strateji ve SPY · Her biri 1.000 sanal dolar · Başlangıç ${dt(rep.start)}</p>
+    <details ${open?'open':''}><summary>Bakiyeleri ve aylık net getirileri gör</summary>
+    <p class="note">İlk ay yalnızca başlangıçtan sonraki dönemi kapsar. Sonraki aylarda önceki ayın son bakiyesi esas alınır. Açık pozisyonlar dahildir.</p>
+    ${line(spy)}${list.map(line).join('')}
+    <p class="note">Kapanıştaki seçim en erken sonraki açılışta uygulanır. Her alış ve satışta 1,50 $ komisyon ve %0,10 fiyat kayması düşülür. Vergi ve kur farkı dahil değildir. Sonuçlar simülasyondur.</p></details>`;
+}
+
 async function loadUS() {
   if (!sb || !token) return;
   const session = token;
   const { data, error } = await sb.rpc('us_overview', { p_token: session });
   if (session !== token) return;
+  showLeague(error ? null : data);
   if (error) $('usMonths').textContent = 'Aylık veriler alınamadı.';
   else showShadowMonths(data);
   if (error) {
@@ -3417,7 +3468,7 @@ function stopApp() {
   ++tkRequest; ++tkBatch; ++tkSearchId; ++tkPulseId;
   tkLastUpdate = 0; tkMutating = false; tkPulseData = null;
   tkDrafts.clear(); clearTimeout(tkSearchTimer); tkSelected = 'BTC-USDT';
-  for (const id of ['tkInspector','tkUndo','tkList','tkPortfolioSum','tkDonutSlot','tkStatus','tkDrop','usMonths','usBody','tkCryptoGrid','tkCount','users']) $(id)?.replaceChildren();
+  for (const id of ['tkInspector','tkUndo','tkList','tkPortfolioSum','tkDonutSlot','tkStatus','tkDrop','usMonths','usLeague','usBody','tkCryptoGrid','tkCount','users']) $(id)?.replaceChildren();
   $('tkSearch').value = ''; A = null; armed = null; setAdminTab(false);
   document.body.classList.add('out'); clearInterval(timer); stopUs3D(); stopTk3D(); tkLoaded = false; tkItems = []; tkQuotes = {}; tkChartData = null; D = null; RACE = null; LAST_US = null; LAST_US_SIG = ''; resetHeaderUS(); }
 async function logout() {
