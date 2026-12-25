@@ -109,3 +109,82 @@ test('3. Backtest signal guard blocks unverified publication dates and revised n
   assert.equal(res.eligibility.eligibleForBacktestSignal, true);
   assert.deepEqual(res.aligned, [313.207, 313.225], 'Point-in-time ALFRED alignment must prevent lookahead before release date');
 });
+
+test('4. BM-058 relative performance ratios: all 8 pairs, exact 20d/60d math, common-day alignment, missing-leg guard, contextual non-signal role', () => {
+  const EXPECTED_PAIRS = [
+    'QQQ / SPY', 'IWM / SPY', 'RSP / SPY', 'XLY / XLP',
+    'HYG / LQD', 'SPY / TLT', 'GLD / SPY', 'ETH / BTC'
+  ];
+  assert.deepEqual(macro.RELATIVE_RATIO_SPECS.map(s => s.pair), EXPECTED_PAIRS);
+
+  // Build 70 common daily dates (indices 0..69 -> last=69, 20d ago=49, 60d ago=9)
+  const days = [];
+  let d = new Date('2026-09-01T12:00:00Z');
+  for (let i = 0; i < 70; i++) {
+    days.push(d.toISOString().slice(0, 10));
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  const flat = (val) => days.map(day => ({ day, close: val }));
+  // QQQ/SPY exact math: at idx 9 ratio = 1.00, at idx 49 ratio = 1.10, at idx 69 ratio = 1.21
+  // => 20d change = (1.21 / 1.10 - 1) * 100 = +10.00%, 60d change = (1.21 / 1.00 - 1) * 100 = +21.00%
+  const qqqSeries = days.map((day, i) => ({
+    day,
+    close: i === 69 ? 121 : (i >= 49 ? 110 : 100)
+  }));
+  // Add an extra non-matching day to QQQ only to verify common-day intersection ignores unmatched legs
+  qqqSeries.push({ day: '2026-12-31', close: 999 });
+
+  // ETH-USDT / BTC-USDT: declining ratio (idx 9 = 0.05, idx 49 = 0.04, idx 69 = 0.036 => 20d = -10.00%, 60d = -28.00%)
+  const ethSeries = days.map((day, i) => ({
+    day,
+    close: i === 69 ? 3600 : (i >= 49 ? 4000 : 5000)
+  }));
+  const btcSeries = flat(100000);
+
+  const rawMap = {
+    QQQ: qqqSeries,
+    SPY: flat(100),
+    IWM: flat(200),
+    RSP: flat(180),
+    XLY: flat(220),
+    XLP: flat(80),
+    HYG: flat(78),
+    LQD: flat(108),
+    TLT: flat(90),
+    // Intentionally omit GLD to verify missing-leg handling (must NOT zero-fill!)
+    'ETH-USDT': ethSeries,
+    'BTC-USDT': btcSeries
+  };
+
+  const out = macro.computeRelativeRatios(rawMap);
+  assert.equal(out.directTradeSignal, false, 'Relative ratios must never be flagged as direct trade signals');
+  assert.equal(out.signalRole, 'contextual_market_indicator');
+  assert.match(out.disclaimer, /yardımcı göstergelerdir/i);
+  assert.equal(out.totalCount, 8);
+  assert.equal(out.availableCount, 7, 'Missing GLD must reduce availableCount to 7 instead of zero-filling');
+
+  const qqqSpy = out.rows.find(r => r.id === 'QQQ_SPY');
+  assert.equal(qqqSpy.available, true);
+  assert.equal(qqqSpy.commonDays, 70, 'Unmatched extra day on QQQ must be excluded from common trading days');
+  assert.equal(qqqSpy.ratio, 1.21);
+  assert.equal(qqqSpy.chg20dPct, 10.0);
+  assert.equal(qqqSpy.chg60dPct, 21.0);
+  assert.equal(qqqSpy.direction, 'num_leading');
+  assert.equal(qqqSpy.sparkline.length, 60);
+  assert.equal(qqqSpy.directTradeSignal, false);
+
+  const ethBtc = out.rows.find(r => r.id === 'ETH_BTC');
+  assert.equal(ethBtc.available, true);
+  assert.equal(ethBtc.ratio, 0.036);
+  assert.equal(ethBtc.chg20dPct, -10.0);
+  assert.equal(ethBtc.chg60dPct, -28.0);
+  assert.equal(ethBtc.direction, 'den_leading');
+
+  const gldSpy = out.rows.find(r => r.id === 'GLD_SPY');
+  assert.equal(gldSpy.available, false);
+  assert.equal(gldSpy.ratio, null);
+  assert.equal(gldSpy.chg20dPct, null);
+  assert.equal(gldSpy.chg60dPct, null);
+  assert.equal(gldSpy.context, 'Veri yok');
+});
+

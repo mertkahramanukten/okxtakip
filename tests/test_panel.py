@@ -238,6 +238,21 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
       rawSeries
     };
   }
+  if(action==='ratios'){
+    const rDays=Array.from({length:80},(_,i)=>new Date(Date.UTC(2026,8,1+i)).toISOString().slice(0,10));
+    const mkS=(base,drift)=>rDays.map((day,i)=>({day,close:Number((base*Math.pow(drift,i)).toFixed(4))}));
+    return {
+      version:'1.0.0-bm058',
+      sources:['yahoo_finance','okx_spot'],
+      directTradeSignal:false,
+      rawSeries:{
+        QQQ:mkS(500,1.0018), SPY:mkS(550,1.0010), IWM:mkS(210,1.0005), RSP:mkS(175,1.0012),
+        XLY:mkS(190,1.0016), XLP:mkS(80,1.0004), HYG:mkS(78,1.0009), LQD:mkS(109,1.0003),
+        TLT:mkS(92,0.9996), GLD:mkS(240,1.0002),
+        'ETH-USDT':mkS(2800,1.0022), 'BTC-USDT':mkS(90000,1.0011)
+      }
+    };
+  }
   if(action==='alfred_vintage'){
     return {seriesId:'CPIAUCSL',vintageDate:'2024-06-15',lastObservationDay:'2024-05-01',vintageValue:313.225,latestRevisedValue:313.175,revisionDelta:-0.05,revisedSinceVintage:true,eligibleForBacktestSignal:true};
   }
@@ -444,6 +459,16 @@ def test_panel():
         assert "Kredi Riski Değişimi" in m_txt
         assert "ABD Doları Eğilimi" in m_txt
         assert "12 / 12 Aktif" in m_txt
+        assert "Göreceli Performans Oranları" in m_txt
+        assert "8 / 8 Aktif" in m_txt
+        assert "Doğrudan yatırım sinyali değildir" in m_txt
+        for pair in ("QQQ / SPY", "IWM / SPY", "RSP / SPY", "XLY / XLP", "HYG / LQD", "SPY / TLT", "GLD / SPY", "ETH / BTC"):
+            assert pair in m_txt, f"Missing ratio pair in UI: {pair}"
+        assert p.locator("#kfRelRatiosCard svg.spark").count() == 8
+        for w in (320,360,390,768,1280):
+            p.set_viewport_size({"width":w,"height":800})
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        p.set_viewport_size({"width":1280,"height":800})
         p.locator('#kfAlfredForm button[type="submit"]').click()
         p.wait_for_timeout(120)
         assert "313,225" in p.locator("#kfAlfredOut").inner_text()

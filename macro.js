@@ -391,13 +391,121 @@
     };
   }
 
+  // --- BM-058: Relative Performance Ratios (Contextual Market Condition Indicators — NOT direct trade signals) ---
+  const RELATIVE_RATIO_DISCLAIMER =
+    'Piyasa koşullarını değerlendiren yardımcı göstergelerdir; doğrudan alım-satım veya yatırım sinyali değildir.';
+
+  const RELATIVE_RATIO_SPECS = [
+    { id: 'QQQ_SPY', pair: 'QQQ / SPY', num: 'QQQ', den: 'SPY', market: 'us', behavior: 'Teknoloji ve büyüme hisselerinin göreceli performansı', numLabel: 'Teknoloji / Büyüme', denLabel: 'Genel Piyasa (S&P 500)' },
+    { id: 'IWM_SPY', pair: 'IWM / SPY', num: 'IWM', den: 'SPY', market: 'us', behavior: 'Küçük şirketlerin göreceli performansı', numLabel: 'Küçük Şirketler (Russell 2000)', denLabel: 'Büyük Şirketler (S&P 500)' },
+    { id: 'RSP_SPY', pair: 'RSP / SPY', num: 'RSP', den: 'SPY', market: 'us', behavior: 'Eşit ağırlıklı piyasanın göreceli performansı', numLabel: 'Eşit Ağırlıklı S&P 500', denLabel: 'Piyasa Değeri Ağırlıklı S&P 500' },
+    { id: 'XLY_XLP', pair: 'XLY / XLP', num: 'XLY', den: 'XLP', market: 'us', behavior: 'Döngüsel ve defansif tüketim hisseleri', numLabel: 'Döngüsel Tüketim', denLabel: 'Defansif Tüketim' },
+    { id: 'HYG_LQD', pair: 'HYG / LQD', num: 'HYG', den: 'LQD', market: 'us', behavior: 'Kredi piyasasındaki göreceli risk iştahı', numLabel: 'Yüksek Getirili Tahvil (HY)', denLabel: 'Yatırım Yapılabilir Tahvil (IG)' },
+    { id: 'SPY_TLT', pair: 'SPY / TLT', num: 'SPY', den: 'TLT', market: 'us', behavior: 'Hisse senedi ve uzun vadeli tahvil performansı', numLabel: 'ABD Hisse Senetleri', denLabel: 'Uzun Vadeli ABD Tahvili (20Y+)' },
+    { id: 'GLD_SPY', pair: 'GLD / SPY', num: 'GLD', den: 'SPY', market: 'us', behavior: 'Altının hisse senetlerine göre performansı', numLabel: 'Altın (GLD)', denLabel: 'ABD Hisse Senetleri (SPY)' },
+    { id: 'ETH_BTC', pair: 'ETH / BTC', num: 'ETH-USDT', den: 'BTC-USDT', market: 'crypto', behavior: 'Ethereum’un Bitcoin’e göre performansı', numLabel: 'Ethereum (ETH)', denLabel: 'Bitcoin (BTC)' }
+  ];
+
+  function cleanPriceSeries(arr) {
+    if (!Array.isArray(arr)) return [];
+    const byDay = new Map();
+    for (const p of arr) {
+      if (!p || typeof p.day !== 'string') continue;
+      const day = p.day.slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+      const raw = p.close ?? p.val;
+      if (raw === null || raw === undefined || raw === '' || raw === '.') continue;
+      const v = Number(raw);
+      if (Number.isFinite(v) && v > 0) byDay.set(day, v);
+    }
+    return [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  }
+
+  function computeRelativeRatios(rawSeriesMap = {}) {
+    const cleaned = {};
+    for (const [k, v] of Object.entries(rawSeriesMap || {})) {
+      cleaned[k] = new Map(cleanPriceSeries(v?.series || v?.bars || v));
+    }
+
+    const rows = RELATIVE_RATIO_SPECS.map(spec => {
+      const mNum = cleaned[spec.num] || new Map();
+      const mDen = cleaned[spec.den] || new Map();
+      const commonDays = [...mNum.keys()].filter(d => mDen.has(d)).sort();
+      if (commonDays.length < 2) {
+        return {
+          ...spec,
+          available: false,
+          asOfDay: null,
+          ratio: null,
+          chg20dPct: null,
+          chg60dPct: null,
+          context: 'Veri yok',
+          direction: 'unknown',
+          commonDays: commonDays.length,
+          sparkline: [],
+          directTradeSignal: false
+        };
+      }
+      const ratios = commonDays.map(d => mNum.get(d) / mDen.get(d));
+      const n = ratios.length;
+      const last = ratios[n - 1];
+      const chg20dPct = n > 20 ? Number(((last / ratios[n - 1 - 20] - 1) * 100).toFixed(2)) : null;
+      const chg60dPct = n > 60 ? Number(((last / ratios[n - 1 - 60] - 1) * 100).toFixed(2)) : null;
+
+      let direction = 'balanced';
+      let context = 'Dengeli';
+      if (chg20dPct !== null && chg60dPct !== null) {
+        if (chg20dPct > 0.5 && chg60dPct > 0.5) {
+          direction = 'num_leading';
+          context = `${spec.numLabel} öne çıkıyor`;
+        } else if (chg20dPct < -0.5 && chg60dPct < -0.5) {
+          direction = 'den_leading';
+          context = `${spec.denLabel} öne çıkıyor`;
+        } else if (chg20dPct > 0.5 && chg60dPct < -0.5) {
+          direction = 'turning_up';
+          context = `Kısa vadede ${spec.numLabel} toparlanıyor`;
+        } else if (chg20dPct < -0.5 && chg60dPct > 0.5) {
+          direction = 'turning_down';
+          context = `Kısa vadede ${spec.denLabel} güçleniyor`;
+        }
+      }
+
+      return {
+        ...spec,
+        available: true,
+        asOfDay: commonDays[n - 1],
+        ratio: Number(last.toFixed(spec.id === 'ETH_BTC' ? 5 : 4)),
+        chg20dPct,
+        chg60dPct,
+        context,
+        direction,
+        commonDays: n,
+        sparkline: ratios.slice(-60).map(v => Number(v.toFixed(5))),
+        directTradeSignal: false
+      };
+    });
+
+    return {
+      version: MACRO_VERSION,
+      directTradeSignal: false,
+      signalRole: 'contextual_market_indicator',
+      disclaimer: RELATIVE_RATIO_DISCLAIMER,
+      availableCount: rows.filter(r => r.available).length,
+      totalCount: rows.length,
+      rows
+    };
+  }
+
   return {
     MACRO_VERSION,
     FRED_CATALOG,
+    RELATIVE_RATIO_SPECS,
+    RELATIVE_RATIO_DISCLAIMER,
     cleanSeries,
     computeMonthlyYoYSeries,
     validateBacktestSignalEligibility,
     alignMacroForBacktest,
-    computeDerivedIndicators
+    computeDerivedIndicators,
+    computeRelativeRatios
   };
 });
