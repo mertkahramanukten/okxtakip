@@ -87,28 +87,69 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
   if(action==='rf_series'){
     const out=[]; let d=new Date('2019-01-02T12:00:00Z');
     for(let i=0;i<1900;i++){
-      if(d.getUTCDay()!==0&&d.getUTCDay()!==6) out.push({day:d.toISOString().slice(0,10),ratePct:i>800?4.25:1.5});
+      if(d.getUTCDay()!==0&&d.getUTCDay()!==6){
+        const day=d.toISOString().slice(0,10);
+        out.push({day,timestamp:day+'T12:00:00.000Z',available_at:day+'T12:00:00.000Z',ratePct:i>800?4.25:1.5});
+      }
       d.setUTCDate(d.getUTCDate()+1);
     }
-    return {source:'FRED:DGS3MO',unit:'annual_pct',count:out.length,series:out};
+    return {symbol:'DGS3MO',source:'FRED:DGS3MO',currency:'USD',adjustment_type:'none',quality_status:'verified',unit:'annual_pct',count:out.length,series:out};
+  }
+  if(action==='fx_series'){
+    const mkPair=(sym,ccy,fn)=>{
+      const out=[]; let d=new Date('2019-01-02T12:00:00Z');
+      for(let i=0;i<2400;i++){
+        if(d.getUTCDay()!==0&&d.getUTCDay()!==6){
+          const day=d.toISOString().slice(0,10);
+          const v=Number(fn(i).toFixed(5));
+          out.push({day,timestamp:day+'T18:00:00.000Z',available_at:day+'T18:00:00.000Z',open:v,close:v});
+        }
+        d.setUTCDate(d.getUTCDate()+1);
+      }
+      return {symbol:sym,source:'yahoo_finance',currency:ccy,adjustment_type:'fx_spot_close',quality_status:'verified',count:out.length,series:out};
+    };
+    return {
+      source:'yahoo_finance',
+      pairs:{
+        USDTRY:mkPair('USDTRY=X','TRY',i=>6.0+i*0.015),
+        EURUSD:mkPair('EURUSD=X','USD',i=>1.12-Math.sin(i/120)*0.04),
+        USDTUSD:mkPair('USDT-USD','USD',i=>0.9995+Math.sin(i/45)*0.0015),
+      }
+    };
   }
   if(action==='backtest_bars'){
     const bars=[]; let d=new Date('2019-06-03T12:00:00Z');
     let p=100;
     const seed=symbol.split('').reduce((a,c)=>a+c.charCodeAt(0),0);
-    for(let i=0;i<2200;i++){
+    const totalSteps=2200;
+    for(let i=0;i<totalSteps;i++){
       if(d.getUTCDay()!==0&&d.getUTCDay()!==6){
+        const day=d.toISOString().slice(0,10);
         const wave=Math.sin((i+seed)/23)*0.008;
         const drift=symbol==='QQQ'?0.0007:symbol==='SPY'?0.0005:symbol==='GLD'?0.0004:symbol==='BIL'?0.00016:0.00055;
         const shock=(i>200&&i<235&&symbol!=='BIL')?-0.009:0;
         const open=Number(p.toFixed(4));
         p=Math.max(10,p*(1+drift+wave+shock));
         const close=Number(p.toFixed(4));
-        bars.push({day:d.toISOString().slice(0,10),open,close,adjOpen:open,adjClose:close,volume:25000000});
+        const divFactor=symbol.endsWith('-USDT')?1:(0.92+0.08*(i/totalSteps));
+        const adjOpen=Number((open*divFactor).toFixed(4));
+        const adjClose=Number((close*divFactor).toFixed(4));
+        bars.push({day,timestamp:day+'T21:00:00.000Z',available_at:day+'T21:00:00.000Z',open,close,adjOpen,adjClose,volume:25000000});
       }
       d.setUTCDate(d.getUTCDate()+1);
     }
-    return {symbol,market:symbol.endsWith('-USDT')?'crypto':'us',volumeUnit:symbol.endsWith('-USDT')?'quote_usd':'shares',adjusted:true,totalReturnMethod:'yahoo_adjclose_reinvested',corporateEvents:{dividendsCount:20,splitsCount:0},count:bars.length,bars};
+    const isCr=symbol.endsWith('-USDT');
+    const ccy=isCr?'USDT':(symbol.endsWith('.IS')?'TRY':'USD');
+    return {
+      symbol,source:isCr?'okx_spot':'yahoo_finance',currency:ccy,market:isCr?'crypto':'us',
+      volumeUnit:isCr?'quote_usd':'shares',adjusted:true,
+      adjustment_type:isCr?'spot_close':'total_return_adj',
+      quality_status:window.degradeData?'degraded':'verified',
+      quality:window.degradeData?{warnings:['Mock düşük veri kalitesi uyarısı']}:undefined,
+      totalReturnMethod:isCr?'okx_spot_daily':'yahoo_adjclose_reinvested',
+      corporateEvents:{dividendsCount:isCr?0:20,splitsCount:0},
+      count:bars.length,bars
+    };
   }
   if(action==='chart'){
     if(symbol==='AAA') await new Promise(r=>setTimeout(r,80));
@@ -350,7 +391,11 @@ def test_panel():
         assert "Bakiye ($)" in p.locator("#stChart .tb-yunit").inner_text()
         assert "Excess Sharpe" in p.locator("#stKpis").inner_text()
         assert "VaR / CVaR" in p.locator("#stKpis").inner_text()
+        assert "Doğrulandı" in p.locator("#stKpis").inner_text()
+        assert p.locator("#stQualityBanner").is_hidden()
         val_txt = p.locator("#stValPanel").inner_text()
+        assert "Finansal Veri Bütünlüğü" in val_txt
+        assert "Para Birimi Normalizasyonu" in val_txt
         assert "Deflated Sharpe (DSR)" in val_txt
         assert "Overfitting Olasılığı (PBO)" in val_txt
         assert "Bağımsız Test (Holdout %25)" in val_txt
@@ -358,6 +403,16 @@ def test_panel():
         assert "Finansal Varsayımlar" in val_txt
         p.locator('#stChart [data-stunit="pct"]').click()
         assert "Getiri (%)" in p.locator("#stChart .tb-yunit").inner_text()
+        # BM-055: Switch portfolio currency to TRY -> historical USD/TRY FX conversion & FX attribution
+        p.locator("#stPortfolioCurrency").select_option("TRY")
+        p.locator('#stChart [data-stunit="money"]').click()
+        p.locator("#stSimBtn").click()
+        p.wait_for_timeout(150)
+        assert "Bakiye (₺)" in p.locator("#stChart .tb-yunit").inner_text()
+        assert "USDTRY" in p.locator("#stFxCard").inner_text()
+        assert "Döviz Kuru Etkisi (FX)" in p.locator("#stFxCard").inner_text()
+        # Switch back to USD and save 2 strategies (USD + Crypto/USDT), top up & combine in TRY
+        p.locator("#stPortfolioCurrency").select_option("USD")
         p.locator("#stSaveBtn").click()
         p.locator("#stSavedList .st-card").first.wait_for(state="visible")
         p.locator("#stPreset").select_option("kirilim")
@@ -367,9 +422,12 @@ def test_panel():
         p.locator('#stSavedList [data-stact="topup"][data-delta="250"]').first.click()
         p.wait_for_timeout(100)
         assert p.evaluate("customStrats[0].capital === 1250")
+        p.locator("#stCombinedCurrency").select_option("TRY")
         p.locator("#stCombinedBtn").click()
         p.locator("#stCombinedChart .tb-yunit").wait_for(state="visible")
+        assert "Bakiye (₺)" in p.locator("#stCombinedChart .tb-yunit").inner_text()
         assert "Excess Sharpe" in p.locator("#stCombinedKpis").inner_text()
+        assert "Yerel / Kur Etkisi" in p.locator("#stCombinedKpis").inner_text()
         for w in (320,360,390,768,1280):
             p.set_viewport_size({"width":w,"height":800})
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")

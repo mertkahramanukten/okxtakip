@@ -366,4 +366,7 @@ dialog.imp-dialog::backdrop{background:rgba(5,9,16,.76);backdrop-filter:blur(6px
 .st-assump{margin:8px 0 0;padding-left:18px;display:grid;gap:5px;font-size:12.5px;color:var(--mute);line-height:1.45;overflow-wrap:anywhere}
 .st-assump b{color:var(--ink)}
 .st-warn-banner{margin-top:8px;padding:9px 11px;border-radius:10px;border:1px solid rgba(247,213,139,.38);background:rgba(247,213,139,.07);font-size:12.5px;color:#f7d58b;line-height:1.45;overflow-wrap:anywhere}
+.st-warn-banner.st-warn-bad{border-color:rgba(255,137,159,.48);background:rgba(255,137,159,.1);color:#ffb3c1}
 .st-trial-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
+.st-comb-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}
+.st-ccy-select{min-height:44px;padding:0 11px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.32);color:var(--ink);font:600 13.5px Inter,sans-serif;max-width:100%}

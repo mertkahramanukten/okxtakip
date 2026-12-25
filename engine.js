@@ -22,10 +22,15 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const ENGINE_VERSION = '2.0.0-bm054';
+  const ENGINE_VERSION = '3.0.0-bm055';
   const EULER_MASCHERONI = 0.5772156649015329;
 
   const TRADING_DAYS = { us: 252, crypto: 365 };
+  const SUPPORTED_CURRENCIES = ['USD', 'TRY', 'EUR', 'USDT'];
+  const STANDARD_RECORD_FIELDS = [
+    'symbol', 'source', 'currency', 'timestamp',
+    'available_at', 'fetched_at', 'adjustment_type', 'quality_status'
+  ];
 
   const SECTOR_MAP = {
     SPY: 'Broad Equity', VOO: 'Broad Equity', VTI: 'Broad Equity', IVV: 'Broad Equity', IWM: 'Broad Equity', DIA: 'Broad Equity',
@@ -291,11 +296,195 @@
     return Math.max(lo, Math.min(hi, n));
   }
 
-  // --- 1. Risk-Free Rate Alignment (Zero Lookahead Forward-Fill) ---
-  function alignRiskFree(days, rfSeries, annDays, fallbackAnnualPct = null) {
-    const clean = (Array.isArray(rfSeries) ? rfSeries : [])
-      .filter(p => p && typeof p.day === 'string' && Number.isFinite(Number(p.ratePct)) && Number(p.ratePct) >= 0)
-      .map(p => ({ day: p.day.slice(0, 10), rate: Number(p.ratePct) / 100 }))
+  function inferCurrency(symbol, explicitCurrency) {
+    const raw = String(explicitCurrency || '').trim().toUpperCase();
+    if (SUPPORTED_CURRENCIES.includes(raw)) return raw;
+    const sym = String(symbol || '').toUpperCase();
+    if (sym.endsWith('-USDT')) return 'USDT';
+    if (sym.endsWith('.IS')) return 'TRY';
+    if (/\.(DE|PA|AS|MI|MC|BR|VI)$/.test(sym)) return 'EUR';
+    return 'USD';
+  }
+
+  function defaultBarTimes(day, symbol) {
+    const sym = String(symbol || '').toUpperCase();
+    if (sym.endsWith('-USDT')) {
+      const next = new Date(Date.parse(day + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+      return { timestamp: `${day}T00:00:00Z`, available_at: `${next}T00:00:00Z` };
+    }
+    if (sym.endsWith('.IS')) return { timestamp: `${day}T15:10:00Z`, available_at: `${day}T15:10:00Z` };
+    return { timestamp: `${day}T21:00:00Z`, available_at: `${day}T21:00:00Z` };
+  }
+
+  // --- 0. Common Financial Data Integrity Validator (all providers) ---
+  function validateFinancialSeries(input, options = {}) {
+    const kind = options.kind || 'price'; // 'price' | 'rf' | 'fx'
+    const isObj = input && !Array.isArray(input);
+    const records = isObj
+      ? (Array.isArray(input.bars) ? input.bars : (Array.isArray(input.series) ? input.series : []))
+      : (Array.isArray(input) ? input : []);
+    const symbol = String(options.symbol || (isObj ? input.symbol : '') || 'UNKNOWN').toUpperCase();
+    const source = String(options.source || (isObj ? input.source : '') || 'unspecified');
+    const currency = inferCurrency(symbol, options.currency || (isObj ? input.currency : ''));
+    const fetchedAt = (isObj && input.fetched_at) ? String(input.fetched_at) : (options.fetchedAt || null);
+    const asOfDay = options.asOfDay || (fetchedAt ? fetchedAt.slice(0, 10) : null);
+    const maxStaleDays = options.maxStaleDays ?? (currency === 'USDT' ? 3 : (kind === 'rf' ? 10 : 7));
+    const maxGapDays = options.maxGapDays ?? (currency === 'USDT' ? 3 : 9);
+    const adjustmentType = (isObj && input.adjustment_type)
+      ? String(input.adjustment_type)
+      : (kind === 'rf' ? 'rate_annual_pct' : (kind === 'fx' ? 'fx_spot_close' : (isObj && input.adjusted ? 'total_return_adj' : 'raw')));
+
+    let missingCount = 0;
+    let invalidCount = 0;
+    let duplicateCount = 0;
+    let outOfOrderCount = 0;
+    const seen = new Set();
+    let prevDay = '';
+    const validDays = [];
+
+    for (let i = 0; i < records.length; i++) {
+      const r = records[i];
+      if (!r || typeof r !== 'object' || !r.day) { missingCount++; continue; }
+      const day = String(r.day).slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { invalidCount++; continue; }
+      if (prevDay && day < prevDay) outOfOrderCount++;
+      prevDay = day;
+      if (seen.has(day)) { duplicateCount++; continue; }
+
+      if (kind === 'rf') {
+        if (r.ratePct === null || r.ratePct === undefined || r.ratePct === '') { missingCount++; continue; }
+        const v = Number(r.ratePct);
+        if (!Number.isFinite(v) || v < 0 || v > 50) { invalidCount++; continue; }
+      } else {
+        const c = r.close;
+        const o = r.open ?? r.close;
+        if (c === null || c === undefined || c === '' || o === null || o === undefined || o === '') {
+          missingCount++;
+          continue;
+        }
+        const cn = Number(c), on = Number(o);
+        if (!Number.isFinite(cn) || !Number.isFinite(on) || cn <= 0 || on <= 0) { invalidCount++; continue; }
+        if (kind === 'price' && r.volume !== undefined && r.volume !== null && Number(r.volume) < 0) {
+          invalidCount++;
+          continue;
+        }
+      }
+      seen.add(day);
+      validDays.push(day);
+    }
+
+    validDays.sort();
+    let maxInternalGapDays = 0;
+    for (let i = 1; i < validDays.length; i++) {
+      const g = dayDiffCalendar(validDays[i - 1], validDays[i]);
+      if (g > maxInternalGapDays) maxInternalGapDays = g;
+    }
+
+    const lastDay = validDays[validDays.length - 1] || null;
+    const staleDays = (lastDay && asOfDay) ? Math.max(0, dayDiffCalendar(lastDay, asOfDay)) : 0;
+    const warnings = [];
+
+    // Check upstream quality_status & warnings (never hide upstream degradation!)
+    const upstreamStatus = isObj && input.quality_status ? String(input.quality_status) : null;
+    if (isObj && input.quality && Array.isArray(input.quality.warnings)) {
+      for (const w of input.quality.warnings) warnings.push(String(w));
+    }
+
+    // Adjustment sanity check for dividend/split paying equities/ETFs
+    let adjustmentSuspect = false;
+    if (kind === 'price' && adjustmentType === 'total_return_adj' && isObj && input.corporateEvents) {
+      const ev = input.corporateEvents;
+      if ((ev.dividendsCount > 0 || ev.splitsCount > 0) && records.length >= 2) {
+        const first = records.find(r => r && Number(r.close) > 0 && Number(r.adjClose) > 0);
+        if (first && Math.abs(Number(first.adjClose) / Number(first.close) - 1) < 1e-5) {
+          adjustmentSuspect = true;
+          warnings.push(`${symbol}: ${ev.dividendsCount} temettü / ${ev.splitsCount} bölünme olmasına rağmen adjClose ham close ile aynı.`);
+        }
+      }
+    }
+
+    if (!validDays.length) warnings.push(`${symbol}: Geçerli finansal veri kaydı bulunamadı.`);
+    if (missingCount > 0) warnings.push(`${symbol}: ${missingCount} eksik kayıt tespit edildi (sıfırla doldurulmadı).`);
+    if (invalidCount > 0) warnings.push(`${symbol}: ${invalidCount} geçersiz değer (<=0 veya NaN) elendi.`);
+    if (duplicateCount > 0) warnings.push(`${symbol}: ${duplicateCount} tekrarlanan tarih tespit edildi.`);
+    if (outOfOrderCount > 0) warnings.push(`${symbol}: ${outOfOrderCount} kronolojik sıra bozukluğu tespit edildi.`);
+    if (maxInternalGapDays > maxGapDays) warnings.push(`${symbol}: ${maxInternalGapDays} takvim günlük veri boşluğu (eşik: ${maxGapDays}g).`);
+    if (asOfDay && staleDays > maxStaleDays) warnings.push(`${symbol}: Son kayıt ${staleDays} gün eski (${lastDay}).`);
+
+    let status = 'verified';
+    if (!validDays.length || upstreamStatus === 'invalid') status = 'invalid';
+    else if (upstreamStatus === 'stale' || (asOfDay && staleDays > maxStaleDays)) status = 'stale';
+    else if (
+      upstreamStatus === 'degraded' ||
+      adjustmentSuspect ||
+      missingCount > 0 ||
+      invalidCount > 0 ||
+      duplicateCount > 0 ||
+      outOfOrderCount > 0 ||
+      maxInternalGapDays > maxGapDays
+    ) {
+      status = 'degraded';
+    }
+
+    const lastRec = validDays.length ? records.find(r => r && String(r.day).slice(0, 10) === lastDay) : null;
+    const defTimes = lastDay ? defaultBarTimes(lastDay, symbol) : { timestamp: null, available_at: null };
+    return {
+      symbol,
+      source,
+      currency,
+      timestamp: (isObj && input.timestamp) || lastRec?.timestamp || defTimes.timestamp,
+      available_at: (isObj && input.available_at) || lastRec?.available_at || defTimes.available_at,
+      fetched_at: fetchedAt,
+      adjustment_type: adjustmentSuspect ? 'unverified' : adjustmentType,
+      quality_status: status,
+      reliable: status === 'verified',
+      validCount: validDays.length,
+      missingCount,
+      invalidCount,
+      duplicateCount,
+      outOfOrderCount,
+      staleDays,
+      maxInternalGapDays,
+      firstDay: validDays[0] || null,
+      lastDay,
+      warnings: [...new Set(warnings)]
+    };
+  }
+
+  function mergeQualityReports(reports) {
+    const rank = { verified: 0, degraded: 1, stale: 2, invalid: 3 };
+    let worst = 'verified';
+    const warnings = [];
+    const perSymbol = {};
+    for (const r of reports) {
+      if (!r) continue;
+      if ((rank[r.quality_status] || 0) > (rank[worst] || 0)) worst = r.quality_status;
+      for (const w of (r.warnings || [])) warnings.push(w);
+      perSymbol[r.symbol] = r;
+    }
+    return {
+      status: worst,
+      reliable: worst === 'verified',
+      warnings: [...new Set(warnings)],
+      perSymbol
+    };
+  }
+
+  // --- 1. Risk-Free Rate Alignment (Point-in-Time, Zero Lookahead Forward-Fill) ---
+  function alignRiskFree(days, rfInput, annDays, fallbackAnnualPct = null, decisionTimestamps = null) {
+    const isObj = rfInput && !Array.isArray(rfInput) && Array.isArray(rfInput.series);
+    const rawList = isObj ? rfInput.series : (Array.isArray(rfInput) ? rfInput : []);
+    const qualityReport = rawList.length
+      ? validateFinancialSeries(isObj ? rfInput : { symbol: 'DGS3MO', source: 'fred_csv', currency: 'USD', series: rawList }, { kind: 'rf' })
+      : null;
+
+    const clean = rawList
+      .filter(p => p && typeof p.day === 'string' && p.ratePct !== null && p.ratePct !== undefined && p.ratePct !== '' && Number.isFinite(Number(p.ratePct)) && Number(p.ratePct) >= 0)
+      .map(p => {
+        const day = p.day.slice(0, 10);
+        const availTs = p.available_at ? Date.parse(p.available_at) : null;
+        return { day, availTs: Number.isFinite(availTs) ? availTs : null, rate: Number(p.ratePct) / 100 };
+      })
       .sort((a, b) => a.day.localeCompare(b.day));
 
     const annualRates = new Array(days.length);
@@ -308,22 +497,30 @@
 
     for (let i = 0; i < days.length; i++) {
       const d = days[i];
-      while (ptr + 1 < clean.length && clean[ptr + 1].day <= d) ptr++;
+      const decTs = decisionTimestamps && Number.isFinite(decisionTimestamps[i]) ? decisionTimestamps[i] : null;
+      while (ptr + 1 < clean.length) {
+        const nxt = clean[ptr + 1];
+        // Point-in-time guard: when both available_at and decision timestamp exist, require available_at <= decisionTs
+        if (decTs !== null && nxt.availTs !== null) {
+          if (nxt.availTs <= decTs) ptr++;
+          else break;
+        } else if (nxt.day <= d) {
+          ptr++;
+        } else {
+          break;
+        }
+      }
       let annRate;
       if (ptr >= 0) {
         annRate = clean[ptr].rate;
         matchedCount++;
-      } else if (clean.length > 0 && hasFallback) {
-        annRate = fbRate;
-        missingCount++;
       } else if (hasFallback) {
         annRate = fbRate;
         missingCount++;
       } else if (clean.length > 0) {
-        // Explicit failure instead of silently assuming 0% when dates precede RF series without fallback
         throw new FinancialEngineError(
           'RF_DATA_MISSING',
-          `Risksiz faiz serisi ${d} tarihini kapsamıyor (seri başlangıcı: ${clean[0].day}).`,
+          `Risksiz faiz serisi ${d} tarihini kapsamıyor (ilk erişilebilir kayıt: ${clean[0].day}).`,
           { firstDay: d, rfStart: clean[0].day }
         );
       } else {
@@ -340,14 +537,138 @@
     return {
       annualRates,
       dailyRates,
-      verified: matchedCount === days.length,
+      verified: matchedCount === days.length && (!qualityReport || qualityReport.reliable),
       matchedCount,
       missingCount,
-      avgAnnualPct: mean(annualRates) * 100
+      avgAnnualPct: mean(annualRates) * 100,
+      quality: qualityReport
     };
   }
 
-  // --- 2. Strict Dataset Alignment & Corporate-Action Verification ---
+  // --- 1b. Multi-Currency Historical FX Converter (USD, TRY, EUR, USDT — never assumes USDT===USD!) ---
+  function alignSingleFxPair(days, pairObj, decisionTimestamps = null) {
+    const rawList = pairObj && Array.isArray(pairObj.series)
+      ? pairObj.series
+      : (pairObj && Array.isArray(pairObj.bars) ? pairObj.bars : (Array.isArray(pairObj) ? pairObj : []));
+    const quality = validateFinancialSeries(
+      Array.isArray(pairObj) ? { symbol: 'FX', source: 'yahoo_finance', series: rawList } : pairObj,
+      { kind: 'fx' }
+    );
+    const clean = rawList
+      .filter(p => p && p.day && Number(p.close) > 0 && Number(p.open ?? p.close) > 0)
+      .map(p => ({
+        day: String(p.day).slice(0, 10),
+        availTs: p.available_at ? Date.parse(p.available_at) : null,
+        open: Number(p.open ?? p.close),
+        close: Number(p.close)
+      }))
+      .sort((a, b) => a.day.localeCompare(b.day));
+
+    const openArr = new Array(days.length);
+    const closeArr = new Array(days.length);
+    let ptr = -1;
+    for (let i = 0; i < days.length; i++) {
+      const d = days[i];
+      const decTs = decisionTimestamps && Number.isFinite(decisionTimestamps[i]) ? decisionTimestamps[i] : null;
+      while (ptr + 1 < clean.length) {
+        const nxt = clean[ptr + 1];
+        if (decTs !== null && Number.isFinite(nxt.availTs)) {
+          if (nxt.availTs <= decTs) ptr++;
+          else break;
+        } else if (nxt.day <= d) {
+          ptr++;
+        } else {
+          break;
+        }
+      }
+      if (ptr < 0) {
+        throw new FinancialEngineError(
+          'FX_RATE_MISSING',
+          `${quality.symbol} döviz kuru ${d} tarihini kapsamıyor (kur başlangıcı: ${clean[0]?.day || 'yok'}).`,
+          { symbol: quality.symbol, day: d }
+        );
+      }
+      openArr[i] = clean[ptr].open;
+      closeArr[i] = clean[ptr].close;
+    }
+    return { open: openArr, close: closeArr, quality };
+  }
+
+  function buildFxRates(days, fxInput, neededCurrencies, baseCurrency, decisionTimestamps = null) {
+    const base = String(baseCurrency || 'USD').toUpperCase();
+    if (!SUPPORTED_CURRENCIES.includes(base)) {
+      throw new FinancialEngineError('UNSUPPORTED_CURRENCY', `Desteklenmeyen portföy para birimi: ${base}`);
+    }
+    const pairsRaw = fxInput && fxInput.pairs && typeof fxInput.pairs === 'object' ? fxInput.pairs : (fxInput || {});
+    const needed = [...new Set(neededCurrencies.map(c => String(c || 'USD').toUpperCase()))];
+    const ones = new Array(days.length).fill(1);
+    const ratesOpen = { [base]: ones };
+    const ratesClose = { [base]: ones };
+    const qualityReports = [];
+    const pairSummary = {};
+
+    // Determine which USD-hub pairs are required (never assume USDT === 1 USD!)
+    const allInvolved = new Set([...needed, base]);
+    const needPair = (ccy) => ccy !== 'USD' && allInvolved.has(ccy) && (allInvolved.size > 1);
+    const alignedHub = {};
+    const loadHub = (key, label) => {
+      if (alignedHub[key]) return alignedHub[key];
+      const src = pairsRaw[key];
+      if (!src) {
+        throw new FinancialEngineError(
+          'FX_RATE_MISSING',
+          `${label} döviz kuru verisi eksik. Farklı para birimlerindeki (${[...allInvolved].join(', ')}) tutarlar kur verisi olmadan doğrudan toplanamaz.`,
+          { missingPair: key, currencies: [...allInvolved], baseCurrency: base }
+        );
+      }
+      const res = alignSingleFxPair(days, src, decisionTimestamps);
+      alignedHub[key] = res;
+      qualityReports.push(res.quality);
+      pairSummary[key] = {
+        symbol: res.quality.symbol,
+        startRate: res.close[0],
+        endRate: res.close[res.close.length - 1],
+        chgPct: (res.close[res.close.length - 1] / res.close[0] - 1) * 100,
+        quality_status: res.quality.quality_status
+      };
+      return res;
+    };
+
+    if (needPair('TRY')) loadHub('USDTRY', 'USD/TRY');
+    if (needPair('EUR')) loadHub('EURUSD', 'EUR/USD');
+    if (needPair('USDT')) loadHub('USDTUSD', 'USDT/USD');
+
+    // Convert any currency C -> USD (units of USD per 1 unit of C)
+    const toUsd = (ccy, field, i) => {
+      if (ccy === 'USD') return 1;
+      if (ccy === 'TRY') return 1 / alignedHub.USDTRY[field][i];
+      if (ccy === 'EUR') return alignedHub.EURUSD[field][i];
+      if (ccy === 'USDT') return alignedHub.USDTUSD[field][i];
+      throw new FinancialEngineError('UNSUPPORTED_CURRENCY', `Desteklenmeyen varlık para birimi: ${ccy}`);
+    };
+
+    for (const ccy of needed) {
+      if (ccy === base) continue;
+      const oArr = new Array(days.length);
+      const cArr = new Array(days.length);
+      for (let i = 0; i < days.length; i++) {
+        oArr[i] = toUsd(ccy, 'open', i) / toUsd(base, 'open', i);
+        cArr[i] = toUsd(ccy, 'close', i) / toUsd(base, 'close', i);
+      }
+      ratesOpen[ccy] = oArr;
+      ratesClose[ccy] = cArr;
+    }
+
+    return {
+      baseCurrency: base,
+      ratesOpen,
+      ratesClose,
+      qualityReports,
+      pairSummary
+    };
+  }
+
+  // --- 2. Strict Dataset Alignment, Unified Schema & Signal/Execution Price Separation ---
   function alignDataset(barMap, options = {}) {
     const dividendMode = options.dividendMode || 'total_return_adj'; // 'total_return_adj' | 'raw_plus_div_reinvest' | 'raw_plus_div_cash'
     const applyCashDividends = options.applyCashDividends ?? (dividendMode !== 'total_return_adj');
@@ -362,6 +683,8 @@
 
     const normalized = {};
     const meta = {};
+    const currency = {};
+    const qualityReports = [];
     let bottleneckSymbol = syms[0];
     let bottleneckCount = Infinity;
 
@@ -369,6 +692,8 @@
       const raw = barMap[s];
       const isObj = raw && !Array.isArray(raw) && Array.isArray(raw.bars);
       const bars = isObj ? raw.bars : (Array.isArray(raw) ? raw : []);
+      const symCcy = inferCurrency(s, isObj ? raw.currency : undefined);
+      currency[s] = symCcy;
       const adjusted = isObj ? raw.adjusted === true : Boolean(bars.length && bars.every(b => Number.isFinite(Number(b.adjClose)) && Number(b.adjClose) > 0 && b.adjusted !== false));
       const volumeUnit = isObj ? (raw.volumeUnit || 'shares') : (/-USDT$/.test(s) ? 'quote_usd' : 'shares');
       const totalReturnMethod = isObj ? (raw.totalReturnMethod || (adjusted ? 'adjusted_verified' : 'unverified')) : (adjusted ? 'adjusted_verified' : 'unverified');
@@ -391,13 +716,22 @@
         );
       }
 
+      // Common financial data validator per symbol (never zero-fills missing data!)
+      const qReport = validateFinancialSeries(
+        isObj ? raw : { symbol: s, currency: symCcy, adjusted, bars },
+        { kind: 'price', symbol: s, currency: symCcy, maxGapDays, asOfDay: options.asOfDay }
+      );
+      qualityReports.push(qReport);
+
       const byDay = new Map();
       for (const b of bars) {
         if (!b || !b.day) continue;
         const day = String(b.day).slice(0, 10);
+        if (b.close === null || b.close === undefined || b.close === '') continue;
         const close = Number(b.close);
         const open = Number(b.open ?? b.close);
-        const adjClose = Number(b.adjClose ?? (adjusted ? b.close : NaN));
+        const hasAdjClose = b.adjClose !== null && b.adjClose !== undefined && Number(b.adjClose) > 0;
+        const adjClose = hasAdjClose ? Number(b.adjClose) : (adjusted ? close : NaN);
         const adjOpen = Number(b.adjOpen ?? (Number.isFinite(adjClose) && close > 0 ? open * (adjClose / close) : NaN));
         const volume = Number.isFinite(Number(b.volume)) && Number(b.volume) >= 0 ? Number(b.volume) : 0;
         const div = Number.isFinite(Number(b.div)) && Number(b.div) > 0 ? Number(b.div) : 0;
@@ -408,8 +742,13 @@
         } else {
           if (!(close > 0) || !(open > 0)) continue;
         }
+        const defTimes = defaultBarTimes(day, s);
+        const timestamp = b.timestamp || defTimes.timestamp;
+        const available_at = b.available_at || timestamp;
         const dollarVol = volumeUnit === 'quote_usd' ? volume : volume * (close > 0 ? close : adjClose);
-        byDay.set(day, { day, open, close, adjOpen, adjClose, volume, dollarVol, div, split });
+        if (!byDay.has(day)) {
+          byDay.set(day, { day, timestamp, available_at, open, close, adjOpen, adjClose, volume, dollarVol, div, split });
+        }
       }
 
       if (byDay.size < bottleneckCount) {
@@ -419,6 +758,14 @@
       normalized[s] = byDay;
       meta[s] = {
         symbol: s,
+        source: qReport.source,
+        currency: symCcy,
+        timestamp: qReport.timestamp,
+        available_at: qReport.available_at,
+        fetched_at: qReport.fetched_at,
+        adjustment_type: qReport.adjustment_type,
+        quality_status: qReport.quality_status,
+        quality: qReport,
         adjusted,
         volumeUnit,
         totalReturnMethod,
@@ -437,25 +784,47 @@
       );
     }
 
+    // Separate signalPrice (split/div adjusted close) from execOpen (execution fill) and markClose (valuation)
+    const signalPrice = {}, execOpen = {}, markClose = {};
     const open = {}, close = {}, volume = {}, dollarVol = {}, div = {}, split = {};
+    const timestamp = {}, availableAt = {};
+    const decisionTs = new Array(days.length);
+
     for (const s of syms) {
-      open[s] = new Array(days.length);
-      close[s] = new Array(days.length);
+      signalPrice[s] = new Array(days.length);
+      execOpen[s] = new Array(days.length);
+      markClose[s] = new Array(days.length);
+      open[s] = execOpen[s];
+      close[s] = markClose[s];
       volume[s] = new Array(days.length);
       dollarVol[s] = new Array(days.length);
       div[s] = new Array(days.length);
       split[s] = new Array(days.length);
+      timestamp[s] = new Array(days.length);
+      availableAt[s] = new Array(days.length);
+
       for (let i = 0; i < days.length; i++) {
         const b = normalized[s].get(days[i]);
-        // In total_return_adj mode, both signal & execution use adjusted total-return prices
-        // In raw modes, both signal & execution use raw prices + explicit div & split corporate actions
-        open[s][i] = dividendMode === 'total_return_adj' ? b.adjOpen : b.open;
-        close[s][i] = dividendMode === 'total_return_adj' ? b.adjClose : b.close;
+        // Signal calculation ALWAYS uses split/div-adjusted total-return close when present
+        // so stock splits & ex-dividend drops never trigger false technical signals!
+        signalPrice[s][i] = Number.isFinite(b.adjClose) && b.adjClose > 0 ? b.adjClose : b.close;
+        execOpen[s][i] = dividendMode === 'total_return_adj' ? b.adjOpen : b.open;
+        markClose[s][i] = dividendMode === 'total_return_adj' ? b.adjClose : b.close;
         volume[s][i] = b.volume;
         dollarVol[s][i] = b.dollarVol;
         div[s][i] = dividendMode === 'total_return_adj' ? 0 : b.div;
         split[s][i] = dividendMode === 'total_return_adj' ? 1 : b.split;
+        timestamp[s][i] = Date.parse(b.timestamp);
+        availableAt[s][i] = Date.parse(b.available_at);
       }
+    }
+
+    for (let i = 0; i < days.length; i++) {
+      let maxTs = -Infinity;
+      for (const s of syms) {
+        if (timestamp[s][i] > maxTs) maxTs = timestamp[s][i];
+      }
+      decisionTs[i] = maxTs;
     }
 
     // Stale/missing-data calendar gap detection
@@ -467,19 +836,29 @@
       if (gap > maxGapDays) staleHalted[i] = true;
     }
 
+    const dataQuality = mergeQualityReports(qualityReports);
+
     return {
       days,
       symbols: syms,
+      currency,
+      signalPrice,
+      execOpen,
+      markClose,
       open,
       close,
       volume,
       dollarVol,
       div,
       split,
+      timestamp,
+      availableAt,
+      decisionTs,
       calendarGaps,
       staleHalted,
       dividendMode,
       meta,
+      dataQuality,
       bottleneckSymbol,
       bottleneckCount
     };
@@ -541,11 +920,12 @@
     const riskApplied = [];
     const riskySyms = Object.keys(weights).filter(s => s !== safeSymbol);
 
-    // 4a. Volatility Targeting (position sizing)
+    // 4a. Volatility Targeting (position sizing — strictly on signalPrice!)
+    const sigMap = dataset.signalPrice || dataset.close;
     if (risk.volTargetAnnual > 0 && riskySyms.length > 0) {
       let scaledAny = false;
       for (const s of riskySyms) {
-        const rs = computeAssetDailyReturns(dataset.close[s], i, risk.volLookback);
+        const rs = computeAssetDailyReturns(sigMap[s], i, risk.volLookback);
         const dailySd = stdev(rs);
         if (Number.isFinite(dailySd) && dailySd > 1e-6) {
           const annVol = dailySd * Math.sqrt(annDays);
@@ -562,7 +942,7 @@
     // 4b. Correlation-Based Diversification (penalize highly correlated co-held risky assets)
     if (risk.maxPairCorr < 0.999 && riskySyms.length >= 2) {
       const retMap = {};
-      for (const s of riskySyms) retMap[s] = computeAssetDailyReturns(dataset.close[s], i, risk.corrLookback);
+      for (const s of riskySyms) retMap[s] = computeAssetDailyReturns(sigMap[s], i, risk.corrLookback);
       let corrScaled = false;
       const mult = {};
       for (const s of riskySyms) mult[s] = 1;
@@ -578,7 +958,6 @@
           }
         }
         if (excessCnt > 0) {
-          // Smooth reduction up to 50% per highly correlated cluster
           mult[riskySyms[a]] = 1 / (1 + 0.5 * (excessSum / excessCnt));
           corrScaled = true;
         }
@@ -632,27 +1011,42 @@
       riskApplied.push('gross_cap');
     }
 
-    // Clean tiny weights
     for (const s of Object.keys(weights)) {
       if (!(weights[s] > 1e-6)) delete weights[s];
     }
     return { weights, riskApplied };
   }
 
-  // --- 5. Core Zero-Lookahead Portfolio Backtest Engine ---
+  // --- 5. Core Zero-Lookahead, Multi-Currency, Point-in-Time Portfolio Backtest Engine ---
   function runBacktest(cfg, dataset, rfInput, options = {}) {
     const market = cfg.market === 'crypto' ? 'crypto' : 'us';
     const annDays = TRADING_DAYS[market];
     const risk = normalizeRisk(cfg);
 
-    const { days, open, close, dollarVol, div, split, staleHalted, dividendMode } = dataset;
+    const { days, dollarVol, div, split, staleHalted, dividendMode } = dataset;
+    const signalPrice = dataset.signalPrice || dataset.close;
+    const execOpen = dataset.execOpen || dataset.open;
+    const markClose = dataset.markClose || dataset.close;
+    const symCurrency = dataset.currency || Object.fromEntries(dataset.symbols.map(s => [s, inferCurrency(s)]));
+    const availableAt = dataset.availableAt || null;
+    const decisionTs = dataset.decisionTs || null;
+
     const n = days.length;
-    const pool = (cfg.symbols || []).filter(s => close[s]);
+    const pool = (cfg.symbols || []).filter(s => markClose[s]);
     if (!pool.length) {
       throw new FinancialEngineError('EMPTY_POOL', 'Varlık havuzunda geçerli sembol bulunamadı.');
     }
-    const bench = close[cfg.benchmark] ? cfg.benchmark : pool[0];
-    const safe = cfg.safeSymbol && close[cfg.safeSymbol] ? cfg.safeSymbol : '';
+    const bench = markClose[cfg.benchmark] ? cfg.benchmark : pool[0];
+    const safe = cfg.safeSymbol && markClose[cfg.safeSymbol] ? cfg.safeSymbol : '';
+    const allTradable = [...new Set([...pool, ...(safe ? [safe] : [])])];
+    const allNeededSyms = [...new Set([...allTradable, bench])];
+    const assetCurrencies = [...new Set(allNeededSyms.map(s => symCurrency[s] || 'USD'))];
+
+    // Resolve portfolio currency: explicit config wins; if omitted and all assets share one currency use it, else default USD (and require FX!)
+    const explicitBase = cfg.portfolioCurrency || options.portfolioCurrency;
+    const portfolioCurrency = explicitBase
+      ? String(explicitBase).toUpperCase()
+      : (assetCurrencies.length === 1 ? assetCurrencies[0] : 'USD');
 
     const smaD = Math.max(0, Math.min(252, Math.round(Number(cfg.smaDays) || 0)));
     const momD = Math.max(5, Math.min(252, Math.round(Number(cfg.momDays) || 63)));
@@ -708,22 +1102,63 @@
       );
     }
 
-    // Align Risk-Free series to exact trading calendar (strictly no lookahead)
+    // Align Risk-Free series & Historical FX rates (strictly point-in-time: available_at <= decisionTs)
     const rfAligned = rfInput && rfInput.dailyRates && rfInput.dailyRates.length === n
       ? rfInput
-      : alignRiskFree(days, rfInput, annDays, options.fallbackRfAnnualPct ?? null);
+      : alignRiskFree(days, rfInput, annDays, options.fallbackRfAnnualPct ?? null, decisionTs);
 
-    // Precomputed helpers strictly indexing [0 .. i]
-    const sliceClose = (s, i, len, lag = 0) => {
+    const fxAligned = options.fxAligned && options.fxAligned.baseCurrency === portfolioCurrency && options.fxAligned.ratesClose[portfolioCurrency]?.length === n
+      ? options.fxAligned
+      : buildFxRates(days, options.fxSeries || cfg.fxSeries || null, assetCurrencies, portfolioCurrency, decisionTs);
+
+    const fxOpenOf = (s, i) => fxAligned.ratesOpen[symCurrency[s] || 'USD'][i];
+    const fxCloseOf = (s, i) => fxAligned.ratesClose[symCurrency[s] || 'USD'][i];
+    const execPriceBase = (s, i) => execOpen[s][i] * fxOpenOf(s, i);
+    const markPriceBase = (s, i) => markClose[s][i] * fxCloseOf(s, i);
+
+    // Point-in-time guard for signal indicators: ensures bar k is accessible at decision i (available_at <= decisionTs[i])
+    let pointInTimeBlocked = 0;
+    const isAvailableAtDecision = (s, k, decisionIdx) => {
+      if (!availableAt || !decisionTs) return true;
+      const avail = availableAt[s]?.[k];
+      const dec = decisionTs[decisionIdx];
+      if (Number.isFinite(avail) && Number.isFinite(dec) && avail > dec) {
+        pointInTimeBlocked++;
+        return false;
+      }
+      return true;
+    };
+
+    // Signal helpers strictly read separated `signalPrice` (split/div adjusted) & enforce point-in-time availability
+    const sliceSignal = (s, i, len, lag = 0) => {
       const end = i + 1 - lag;
       const start = end - len;
       if (start < 0) {
         throw new FinancialEngineError('WARMUP_VIOLATION', `İç hata: ${s} için ${len} günlük pencere bar ${i}'de taşma yaptı.`);
       }
-      return close[s].slice(start, end);
+      const out = [];
+      for (let k = start; k < end; k++) {
+        if (isAvailableAtDecision(s, k, i)) out.push(signalPrice[s][k]);
+      }
+      return out;
     };
-    const upSma = (s, i, len = smaD) => !len || close[s][i] > mean(sliceClose(s, i, len));
-    const retBack = (s, i, len) => close[s][i] / close[s][i - len] - 1;
+    const latestSignal = (s, i) => {
+      for (let k = i; k >= 0; k--) {
+        if (isAvailableAtDecision(s, k, i)) return signalPrice[s][k];
+      }
+      return NaN;
+    };
+    const upSma = (s, i, len = smaD) => {
+      if (!len) return true;
+      const sl = sliceSignal(s, i, len);
+      const cur = latestSignal(s, i);
+      return sl.length >= Math.max(1, len - 1) && Number.isFinite(cur) && cur > mean(sl);
+    };
+    const retBack = (s, i, len) => {
+      const cur = latestSignal(s, i);
+      const past = isAvailableAtDecision(s, i - len, i) ? signalPrice[s][i - len] : NaN;
+      return Number.isFinite(cur) && Number.isFinite(past) && past > 0 ? cur / past - 1 : NaN;
+    };
     const momScore = (s, i) => {
       const wShort = Math.max(10, Math.round(momD * 0.5));
       const wMid = momD;
@@ -731,18 +1166,18 @@
       return (retBack(s, i, wShort) + retBack(s, i, wMid) + retBack(s, i, wLong)) / 3;
     };
     const vol63 = (s, i) => {
-      const rs = computeAssetDailyReturns(close[s], i, 63);
+      const rs = computeAssetDailyReturns(signalPrice[s], i, 63);
       return Math.max(0.002, stdev(rs) || 0.01);
     };
     const vol20 = (s, i) => {
-      const rs = computeAssetDailyReturns(close[s], i, 20);
+      const rs = computeAssetDailyReturns(signalPrice[s], i, 20);
       return Math.max(0.001, stdev(rs) || 0.01);
     };
     const adv20 = (s, i) => {
       const start = Math.max(0, i - 19);
       let sum = 0, cnt = 0;
       for (let k = start; k <= i; k++) {
-        if (dollarVol[s][k] > 0) { sum += dollarVol[s][k]; cnt++; }
+        if (dollarVol[s][k] > 0) { sum += dollarVol[s][k] * fxCloseOf(s, k); cnt++; }
       }
       return cnt > 0 ? sum / cnt : 0;
     };
@@ -806,8 +1241,8 @@
       if (rt === 'sma_trend') {
         const fastLen = Math.max(5, Math.min(momD, Math.max(10, Math.round((smaD || 50) * 0.4))));
         const slowLen = Math.max(fastLen + 5, smaD || 50);
-        const cands = pool.filter(s => mean(sliceClose(s, i, fastLen)) > mean(sliceClose(s, i, slowLen)));
-        const picks = rankTopK(cands, s => mean(sliceClose(s, i, fastLen)) / mean(sliceClose(s, i, slowLen)) - 1, risk.topK);
+        const cands = pool.filter(s => mean(sliceSignal(s, i, fastLen)) > mean(sliceSignal(s, i, slowLen)));
+        const picks = rankTopK(cands, s => mean(sliceSignal(s, i, fastLen)) / mean(sliceSignal(s, i, slowLen)) - 1, risk.topK);
         if (!picks.length) return { rawWeights: safeOut, primary: safe };
         const w = 1 / picks.length;
         const out = {};
@@ -817,13 +1252,13 @@
 
       if (rt === 'breakout') {
         if (!bullRegime) return { rawWeights: safeOut, primary: safe };
-        if (currentPrimary && currentPrimary !== safe && close[currentPrimary]) {
-          const lowN = Math.min(...sliceClose(currentPrimary, i, exD, 1));
-          if (close[currentPrimary][i] < lowN) return { rawWeights: safeOut, primary: safe };
+        if (currentPrimary && currentPrimary !== safe && signalPrice[currentPrimary]) {
+          const lowN = Math.min(...sliceSignal(currentPrimary, i, exD, 1));
+          if (latestSignal(currentPrimary, i) < lowN) return { rawWeights: safeOut, primary: safe };
           return { rawWeights: { [currentPrimary]: 1 }, primary: currentPrimary };
         }
-        const broke = pool.filter(s => close[s][i] > Math.max(...sliceClose(s, i, boD, 1)));
-        const picks = rankTopK(broke, s => close[s][i] / Math.max(...sliceClose(s, i, boD, 1)), risk.topK);
+        const broke = pool.filter(s => latestSignal(s, i) > Math.max(...sliceSignal(s, i, boD, 1)));
+        const picks = rankTopK(broke, s => latestSignal(s, i) / Math.max(...sliceSignal(s, i, boD, 1)), risk.topK);
         if (!picks.length) return { rawWeights: safeOut, primary: safe };
         const w = 1 / picks.length;
         const out = {};
@@ -850,9 +1285,9 @@
           return holdAge >= holdD ? { rawWeights: safeOut, primary: safe } : { rawWeights: { [currentPrimary]: 1 }, primary: currentPrimary };
         }
         const zOf = s => {
-          const t = sliceClose(s, i, 20);
+          const t = sliceSignal(s, i, 20);
           const sd = stdev(t);
-          return sd > 0 ? (close[s][i] - mean(t)) / sd : 0;
+          return sd > 0 ? (latestSignal(s, i) - mean(t)) / sd : 0;
         };
         const cands = pool.filter(s => upSma(s, i, smaD || 100) && zOf(s) < -dipP);
         const picks = rankTopK(cands, s => -zOf(s), risk.topK);
@@ -866,8 +1301,7 @@
       return { rawWeights: safeOut, primary: safe };
     }
 
-    // Portfolio State
-    const allTradable = [...new Set([...pool, ...(safe ? [safe] : [])])];
+    // Portfolio State (denominated in portfolioCurrency)
     const shares = {};
     for (const s of allTradable) shares[s] = 0;
 
@@ -889,9 +1323,15 @@
     let totalReinvestedDividends = 0;
     const riskEvents = { vol_target: 0, corr_div: 0, max_asset_cap: 0, max_sector_cap: 0, gross_cap: 0, dd_breaker: 0, stale_halt: 0 };
 
-    // Benchmark state (matched total-return methodology!)
-    let benchShares = cap0 / close[bench][evalStart];
+    // Benchmark state (matched total-return methodology & matched portfolioCurrency!)
+    let benchShares = cap0 / markPriceBase(bench, evalStart);
     let benchCash = 0;
+
+    // Local vs FX multiplicative attribution accumulators
+    let prevCloseWeights = {};
+    let prevCloseEq = cap0;
+    let cumLocalFactor = 1.0;
+    let cumFxFactor = 1.0;
 
     let pendingTargetWeights = null;
     let pendingPrimary = '';
@@ -905,7 +1345,7 @@
       const slippage = notional * slipRate;
       let impact = 0;
       if (risk.impactCoeff > 0) {
-        const adv = adv20(sym, Math.max(0, idx - 1)); // strictly trailing ADV (prior bar)
+        const adv = adv20(sym, Math.max(0, idx - 1));
         if (adv > 0) {
           const sig = vol20(sym, Math.max(1, idx - 1));
           const impactRate = Math.min(0.05, risk.impactCoeff * sig * Math.sqrt(notional / adv));
@@ -924,13 +1364,14 @@
             if (sp !== 1 && sp > 0) shares[s] *= sp;
             const dPerShare = div[s][i];
             if (dPerShare > 0) {
-              const divAmt = shares[s] * dPerShare;
+              const divAmtLocal = shares[s] * dPerShare;
+              const divAmtBase = divAmtLocal * fxOpenOf(s, i);
               if (dividendMode === 'raw_plus_div_reinvest') {
-                shares[s] += divAmt / open[s][i];
-                totalReinvestedDividends += divAmt;
+                shares[s] += divAmtLocal / execOpen[s][i];
+                totalReinvestedDividends += divAmtBase;
               } else {
-                cash += divAmt;
-                totalCashDividends += divAmt;
+                cash += divAmtBase;
+                totalCashDividends += divAmtBase;
               }
             }
           }
@@ -940,9 +1381,9 @@
         if (bSp !== 1 && bSp > 0) benchShares *= bSp;
         const bDiv = div[bench][i];
         if (bDiv > 0) {
-          const bDivAmt = benchShares * bDiv;
-          if (dividendMode === 'raw_plus_div_reinvest') benchShares += bDivAmt / open[bench][i];
-          else benchCash += bDivAmt;
+          const bDivLocal = benchShares * bDiv;
+          if (dividendMode === 'raw_plus_div_reinvest') benchShares += bDivLocal / execOpen[bench][i];
+          else benchCash += bDivLocal * fxOpenOf(bench, i);
         }
       }
 
@@ -953,17 +1394,16 @@
         totalCashInterest += interest;
       }
 
-      // 3. Execute Pending Signal (frozen at close i-1) at Bar i Open
+      // 3. Execute Pending Signal (frozen at close i-1) at Bar i Open (converted at Bar i historical FX!)
       if (i > evalStart && pendingTargetWeights !== null) {
         if (staleHalted[i]) {
           haltedDays++;
           riskEvents.stale_halt++;
         } else {
-          // Mark current holdings to execution open price
           let investedOpen = 0;
           const curVals = {};
           for (const s of allTradable) {
-            const v = shares[s] * open[s][i];
+            const v = shares[s] * execPriceBase(s, i);
             curVals[s] = v;
             investedOpen += v;
           }
@@ -993,7 +1433,7 @@
             }
           }
 
-          // Compute exact per-asset sells and buys
+          // Compute exact per-asset sells and buys in portfolioCurrency
           const sells = [];
           const buys = [];
           for (const s of allTradable) {
@@ -1013,8 +1453,9 @@
             if (!(ord.notional > 0)) continue;
             const c = calcOrderCost(ord.sym, ord.notional, i);
             const proceeds = Math.max(0, ord.notional - c.total);
+            const pxBase = execPriceBase(ord.sym, i);
             if (ord.closeFull) shares[ord.sym] = 0;
-            else shares[ord.sym] = Math.max(0, shares[ord.sym] - ord.notional / open[ord.sym][i]);
+            else shares[ord.sym] = Math.max(0, shares[ord.sym] - ord.notional / pxBase);
             cash += proceeds;
             orders++;
             totalTradedNotional += ord.notional;
@@ -1023,10 +1464,15 @@
             costBreakdown.slippage += c.slippage;
             costBreakdown.impact += c.impact;
             costBreakdown.total += c.total;
-            trades.push({ day: days[i], sym: ord.sym, side: 'SELL', notional: ord.notional, price: open[ord.sym][i], cost: c.total });
+            trades.push({
+              day: days[i], sym: ord.sym, side: 'SELL',
+              notional: ord.notional, priceLocal: execOpen[ord.sym][i],
+              fxRate: fxOpenOf(ord.sym, i), price: pxBase,
+              currency: symCurrency[ord.sym], cost: c.total
+            });
           }
 
-          // Phase B: Buys second (scale proportionally if cash is tight so cash never goes negative)
+          // Phase B: Buys second (scale proportionally so cash never goes negative)
           if (buys.length > 0 && cash > risk.minTradeUsd) {
             let totalNeeded = 0;
             const buyEst = buys.map(b => {
@@ -1042,7 +1488,6 @@
               let actualNotional = wantNotional;
               let actualCost = c;
               if (actualNotional + actualCost.total > cash) {
-                // Solve conservatively so cash stays >= 0
                 const fixedFloor = Math.max(feeFlat, minFee);
                 const avail = cash - fixedFloor;
                 if (avail < risk.minTradeUsd) continue;
@@ -1052,8 +1497,9 @@
                 if (actualNotional + actualCost.total > cash) actualNotional = Math.max(0, cash - actualCost.total);
                 if (actualNotional < risk.minTradeUsd) continue;
               }
+              const pxBase = execPriceBase(b.sym, i);
               cash = Math.max(0, cash - (actualNotional + actualCost.total));
-              shares[b.sym] += actualNotional / open[b.sym][i];
+              shares[b.sym] += actualNotional / pxBase;
               orders++;
               totalTradedNotional += actualNotional;
               costBreakdown.commission += actualCost.commission;
@@ -1061,11 +1507,15 @@
               costBreakdown.slippage += actualCost.slippage;
               costBreakdown.impact += actualCost.impact;
               costBreakdown.total += actualCost.total;
-              trades.push({ day: days[i], sym: b.sym, side: 'BUY', notional: actualNotional, price: open[b.sym][i], cost: actualCost.total });
+              trades.push({
+                day: days[i], sym: b.sym, side: 'BUY',
+                notional: actualNotional, priceLocal: execOpen[b.sym][i],
+                fxRate: fxOpenOf(b.sym, i), price: pxBase,
+                currency: symCurrency[b.sym], cost: actualCost.total
+              });
             }
           }
 
-          // Track holdAge for swing / mean_rev / breakout
           if (pendingPrimary !== primaryHeld) {
             primaryHeld = pendingPrimary;
             holdAge = 0;
@@ -1078,21 +1528,46 @@
         holdAge++;
       }
 
-      // 4. Mark-to-Market at Bar i Close
+      // 4. Mark-to-Market at Bar i Close (in portfolioCurrency)
       let investedClose = 0;
       const heldList = [];
+      const curCloseWeights = {};
       for (const s of allTradable) {
-        const val = shares[s] * close[s][i];
+        const val = shares[s] * markPriceBase(s, i);
         investedClose += val;
         if (val > 1) heldList.push({ s, val });
       }
       const eq = cash + investedClose;
+      if (eq > 0) {
+        for (const s of allTradable) {
+          const val = shares[s] * markPriceBase(s, i);
+          if (val > 0) curCloseWeights[s] = val / eq;
+        }
+      }
+
+      // Exact Local Return vs FX Return Multiplicative Attribution
+      if (i > evalStart && prevCloseEq > 0) {
+        const dayTotalRet = eq / prevCloseEq - 1;
+        let dayFxRet = 0;
+        for (const [s, wPrev] of Object.entries(prevCloseWeights)) {
+          const prevFx = fxCloseOf(s, i - 1);
+          const curFx = fxCloseOf(s, i);
+          if (prevFx > 0) dayFxRet += wPrev * (curFx / prevFx - 1);
+        }
+        const fxFactor = Math.max(1e-6, 1 + dayFxRet);
+        const localFactor = (1 + dayTotalRet) / fxFactor;
+        cumFxFactor *= fxFactor;
+        cumLocalFactor *= localFactor;
+      }
+      prevCloseWeights = curCloseWeights;
+      prevCloseEq = eq;
+
       highEq = Math.max(highEq, eq);
       const dd = 100 * (eq / highEq - 1);
       prevDD = dd;
       maxDD = Math.min(maxDD, dd);
 
-      const benchEq = benchCash + benchShares * close[bench][i];
+      const benchEq = benchCash + benchShares * markPriceBase(bench, i);
       heldList.sort((a, b) => b.val - a.val);
       const heldLabel = heldList.length
         ? heldList.map(h => heldList.length > 1 ? `${h.s}(${Math.round(100 * h.val / eq)}%)` : h.s).join('+')
@@ -1104,6 +1579,8 @@
         cash,
         invested: investedClose,
         retPct: (eq / cap0 - 1) * 100,
+        localRetPct: (cumLocalFactor - 1) * 100,
+        fxRetPct: (cumFxFactor - 1) * 100,
         benchEq,
         benchPct: (benchEq / cap0 - 1) * 100,
         ddPct: dd,
@@ -1152,9 +1629,29 @@
       .sort((a, b) => b[1] - a[1])
       .map(([s, w]) => `${s} (%${Math.round(w * 100)})`);
 
+    // Aggregate Data Integrity across Price + RF + FX + Point-in-Time checks
+    const allQualityReports = [
+      ...Object.values(dataset.dataQuality?.perSymbol || {}),
+      ...(rfAligned.quality ? [rfAligned.quality] : []),
+      ...(fxAligned.qualityReports || [])
+    ];
+    const mergedQuality = mergeQualityReports(allQualityReports);
+    if (pointInTimeBlocked > 0) {
+      mergedQuality.status = mergedQuality.status === 'invalid' ? 'invalid' : 'degraded';
+      mergedQuality.reliable = false;
+      mergedQuality.warnings.push(`Karar anında erişilebilir olmayan (${pointInTimeBlocked} kez available_at > karar zamanı) veri engellendi.`);
+    }
+    mergedQuality.pointInTimeBlocked = pointInTimeBlocked;
+
+    const localReturnPct = (cumLocalFactor - 1) * 100;
+    const fxReturnPct = (cumFxFactor - 1) * 100;
+    const fxContributionPct = last.retPct - localReturnPct;
+
     return {
       engineVersion: ENGINE_VERSION,
-      cfg: { ...cfg, risk },
+      cfg: { ...cfg, risk, portfolioCurrency },
+      portfolioCurrency,
+      assetCurrencies,
       bench,
       safe,
       series,
@@ -1163,6 +1660,10 @@
       capital: cap0,
       endEquity: last.equity,
       totalPct: last.retPct,
+      localReturnPct,
+      fxReturnPct,
+      fxContributionPct,
+      fxSummary: fxAligned.pairSummary,
       benchPct: last.benchPct,
       maxDD,
       sharpe: metrics.sharpeExcess,
@@ -1180,6 +1681,8 @@
       excessKurtosis: metrics.excessKurtosis,
       avgRfAnnualPct: rfAligned.avgAnnualPct,
       rfVerified: rfAligned.verified,
+      dataQuality: mergedQuality,
+      reliable: mergedQuality.reliable,
       annualizationDays: annDays,
       orders,
       totalFee: costBreakdown.total,
@@ -1202,7 +1705,7 @@
       dailyRets,
       dailyExcess,
       currentSignal: nextSignalParts.length ? nextSignalParts.join(' + ') : 'Nakit',
-      assumptions: buildAssumptionsDisclosure(cfg, dataset, rfAligned, risk, annDays, evalStart, series.length)
+      assumptions: buildAssumptionsDisclosure(cfg, dataset, rfAligned, risk, annDays, evalStart, series.length, portfolioCurrency, fxAligned)
     };
   }
 
@@ -1302,20 +1805,25 @@
     return out;
   }
 
-  function buildAssumptionsDisclosure(cfg, dataset, rfAligned, risk, annDays, warmupBars, evalBars) {
+  function buildAssumptionsDisclosure(cfg, dataset, rfAligned, risk, annDays, warmupBars, evalBars, portfolioCurrency = 'USD', fxAligned = null) {
     const hasIndividualStocks = (cfg.symbols || []).some(s => {
       const sec = getSector(s);
       return sec !== 'Broad Equity' && sec !== 'Gold' && sec !== 'Bond' && sec !== 'Long Bond' && sec !== 'Short Bond' && sec !== 'Cash/T-Bill' && sec !== 'Crypto' && !/^XL[A-Z]$/.test(s);
     });
+    const fxPairs = fxAligned ? Object.keys(fxAligned.pairSummary || {}) : [];
+    const fxText = fxPairs.length
+      ? `Portföy para birimi ${portfolioCurrency}; tarihsel günlük kurlar (${fxPairs.join(', ')}) işlem gününe göre uygulanır (USDT=1 USD varsayılmaz, varlık getirisi ve kur etkisi ayrı raporlanır).`
+      : `Portföy para birimi ${portfolioCurrency}; tüm varlıklar aynı para birimindedir (doğrudan farklı kur toplama yok).`;
     return {
       engineVersion: ENGINE_VERSION,
-      executionModel: 'Sinyal gün i kapanışında (T) hesaplanır; emir gün i+1 açılış fiyatından (T+1 Open) uygulanır (sıfır lookahead).',
+      executionModel: 'Sinyaller yalnızca düzeltilmiş sinyal fiyatından (signalPrice = adjClose) gün i kapanışında (available_at ≤ karar zamanı) hesaplanır; emirler ayrılmış işlem fiyatından (execOpen, T+1 açılış) uygulanır.',
       totalReturnModel: dataset.dividendMode === 'total_return_adj'
         ? 'Yahoo Finance temettü+bölünme düzeltmeli (adjOpen/adjClose) toplam getiri serisi; nakit temettü ikinci kez eklenmez.'
-        : `Ham fiyat + açık kurumsal işlem (${dataset.dividendMode}).`,
-      benchmarkParity: 'Kıyas (benchmark) strateji ile birebir aynı toplam getiri metodolojisiyle hesaplanır.',
+        : `Ham fiyat + açık kurumsal işlem (${dataset.dividendMode}); sinyaller bölünme/temettü düzeltmeli seriden hesaplanır.`,
+      benchmarkParity: `Kıyas (benchmark) strateji ile birebir aynı toplam getiri metodolojisi ve ${portfolioCurrency} para birimiyle hesaplanır.`,
+      currencyModel: fxText,
       riskFreeModel: rfAligned.verified
-        ? `FRED 3 Aylık ABD Hazine Bonosu (DGS3MO) günlük efektif faizi; yıllıklandırma = ${annDays} gün (ort. %${rfAligned.avgAnnualPct.toFixed(2)}).`
+        ? `FRED 3 Aylık ABD Hazine Bonosu (DGS3MO, point-in-time) günlük efektif faizi; yıllıklandırma = ${annDays} gün (ort. %${rfAligned.avgAnnualPct.toFixed(2)}).`
         : `Kısmi/sabit risksiz oran (ort. %${rfAligned.avgAnnualPct.toFixed(2)}), yıllıklandırma = ${annDays} gün.`,
       costModel: `Sabit komisyon \$${Number(cfg.feeFlat || 0).toFixed(2)} + oransal komisyon %${Number(cfg.feePct ?? risk.feePct ?? 0).toFixed(2)} + yarım spread ${(risk.spreadBps / 2).toFixed(1)} bps (tam ${Number(risk.spreadBps).toFixed(1)} bps/pip) + kayma %${Number(cfg.slipPct || 0).toFixed(2)}${risk.impactCoeff > 0 ? ` + karekök piyasa etkisi (k=${risk.impactCoeff})` : ''}.`,
       warmupSeparation: `${warmupBars} gün gösterge ısınması, ${evalBars} gün bağımsız değerlendirme penceresinden ayrıldı.`,
@@ -1536,24 +2044,36 @@
   // Strictly slice dataset to [0 .. endIdxExclusive) to GUARANTEE Independent Test data cannot leak
   function sliceDatasetPrefix(dataset, endIdxExclusive) {
     const cut = Math.min(dataset.days.length, endIdxExclusive);
-    const open = {}, close = {}, volume = {}, dollarVol = {}, div = {}, split = {};
+    const signalPrice = {}, execOpen = {}, markClose = {}, open = {}, close = {};
+    const volume = {}, dollarVol = {}, div = {}, split = {}, timestamp = {}, availableAt = {};
     for (const s of dataset.symbols) {
-      open[s] = dataset.open[s].slice(0, cut);
-      close[s] = dataset.close[s].slice(0, cut);
+      signalPrice[s] = (dataset.signalPrice || dataset.close)[s].slice(0, cut);
+      execOpen[s] = (dataset.execOpen || dataset.open)[s].slice(0, cut);
+      markClose[s] = (dataset.markClose || dataset.close)[s].slice(0, cut);
+      open[s] = execOpen[s];
+      close[s] = markClose[s];
       volume[s] = dataset.volume[s].slice(0, cut);
       dollarVol[s] = dataset.dollarVol[s].slice(0, cut);
       div[s] = dataset.div[s].slice(0, cut);
       split[s] = dataset.split[s].slice(0, cut);
+      if (dataset.timestamp?.[s]) timestamp[s] = dataset.timestamp[s].slice(0, cut);
+      if (dataset.availableAt?.[s]) availableAt[s] = dataset.availableAt[s].slice(0, cut);
     }
     return {
       ...dataset,
       days: dataset.days.slice(0, cut),
+      signalPrice,
+      execOpen,
+      markClose,
       open,
       close,
       volume,
       dollarVol,
       div,
       split,
+      timestamp,
+      availableAt,
+      decisionTs: dataset.decisionTs ? dataset.decisionTs.slice(0, cut) : null,
       calendarGaps: dataset.calendarGaps.slice(0, cut),
       staleHalted: dataset.staleHalted.slice(0, cut)
     };
@@ -1576,7 +2096,7 @@
     const annDays = TRADING_DAYS[market];
     const rfAligned = rfInput && rfInput.dailyRates && rfInput.dailyRates.length === dataset.days.length
       ? rfInput
-      : alignRiskFree(dataset.days, rfInput, annDays, options.fallbackRfAnnualPct ?? null);
+      : alignRiskFree(dataset.days, rfInput, annDays, options.fallbackRfAnnualPct ?? null, dataset.decisionTs || null);
 
     // 1. Full evaluation run
     const fullSim = runBacktest(cfg, dataset, rfAligned, options);
@@ -1587,7 +2107,6 @@
     // 2. Chronological 3-Way Split (50% Train / 25% Validation / 25% Independent Sealed Test)
     const trainLen = Math.floor(totalEval * 0.50);
     const valLen = Math.floor(totalEval * 0.25);
-    const testLen = totalEval - trainLen - valLen;
 
     const trainStart = evalStart;
     const valStart = trainStart + trainLen;
@@ -1665,7 +2184,6 @@
     };
 
     // 4. ZERO-LEAKAGE Parameter Sensitivity & PBO (CSCV)
-    // CRITICAL: Strip Independent Test slice completely BEFORE running any parameter variant!
     const trainValDataset = sliceDatasetPrefix(dataset, testStart);
     const trainValRf = sliceRfPrefix(rfAligned, testStart);
     const variants = buildPerturbationConfigs(cfg);
@@ -1681,6 +2199,7 @@
         try {
           const vSim = runBacktest(v.cfg, trainValDataset, trainValRf, {
             ...options,
+            fxAligned: undefined,
             evalStartIndex: commonTvStart,
             evalEndIndex: testStart,
             minEvalBars: 20
@@ -1737,6 +2256,117 @@
     };
   }
 
+  // --- 6b. Multi-Strategy Currency-Normalized Portfolio Combiner (NEVER sums different currencies directly!) ---
+  function combinePortfoliosInCurrency(results, targetCurrency, fxInput, rfInput = null) {
+    if (!Array.isArray(results) || !results.length) {
+      throw new FinancialEngineError('EMPTY_PORTFOLIO', 'Birleştirilecek strateji bulunamadı.');
+    }
+    const base = String(targetCurrency || 'USD').toUpperCase();
+    const maps = results.map(r => new Map(r.series.map(p => [p.day, p])));
+    const commonDays = results[0].series.map(p => p.day).filter(d => maps.every(m => m.has(d)));
+    if (commonDays.length < 5) {
+      throw new FinancialEngineError('INSUFFICIENT_COMMON_DAYS', 'Stratejilerin ortak tarih aralığı çok kısa.');
+    }
+    const stratCcys = results.map(r => String(r.portfolioCurrency || (r.cfg?.market === 'crypto' ? 'USDT' : 'USD')).toUpperCase());
+    const fx = buildFxRates(commonDays, fxInput, stratCcys, base);
+
+    // Convert initial capital at day 0 historical rate & daily equity at day i historical rate
+    let totalCapBase = 0;
+    results.forEach((r, idx) => {
+      const p0 = maps[idx].get(commonDays[0]);
+      totalCapBase += p0.equity * fx.ratesClose[stratCcys[idx]][0];
+    });
+
+    let hi = totalCapBase;
+    let maxDD = 0;
+    let prevEq = totalCapBase;
+    let prevWeights = results.map((r, idx) => (maps[idx].get(commonDays[0]).equity * fx.ratesClose[stratCcys[idx]][0]) / Math.max(1e-9, totalCapBase));
+    let cumLocal = 1;
+    let cumFx = 1;
+
+    const combSeries = commonDays.map((day, i) => {
+      let eq = 0, bEq = 0;
+      const heldParts = [];
+      const vals = [];
+      results.forEach((r, idx) => {
+        const p = maps[idx].get(day);
+        const rate = fx.ratesClose[stratCcys[idx]][i];
+        const v = p.equity * rate;
+        eq += v;
+        bEq += p.benchEq * rate;
+        vals.push(v);
+        heldParts.push(`${(r.cfg?.name || 'Strateji').slice(0, 10)}:${p.held}`);
+      });
+      if (i > 0 && prevEq > 0) {
+        const dayTot = eq / prevEq - 1;
+        let dayFx = 0;
+        for (let idx = 0; idx < results.length; idx++) {
+          const rPrev = fx.ratesClose[stratCcys[idx]][i - 1];
+          const rCur = fx.ratesClose[stratCcys[idx]][i];
+          if (rPrev > 0) dayFx += prevWeights[idx] * (rCur / rPrev - 1);
+        }
+        const fxFac = Math.max(1e-6, 1 + dayFx);
+        cumFx *= fxFac;
+        cumLocal *= (1 + dayTot) / fxFac;
+      }
+      prevEq = eq;
+      prevWeights = eq > 0 ? vals.map(v => v / eq) : vals.map(() => 0);
+
+      hi = Math.max(hi, eq);
+      const ddPct = 100 * (eq / hi - 1);
+      maxDD = Math.min(maxDD, ddPct);
+      return {
+        day,
+        equity: eq,
+        retPct: (eq / totalCapBase - 1) * 100,
+        localRetPct: (cumLocal - 1) * 100,
+        fxRetPct: (cumFx - 1) * 100,
+        benchEq: bEq,
+        benchPct: (bEq / totalCapBase - 1) * 100,
+        ddPct,
+        held: heldParts.join(' · ')
+      };
+    });
+
+    const combRets = [];
+    const combExcess = [];
+    const rfAligned = rfInput ? alignRiskFree(commonDays, rfInput, 252) : null;
+    for (let k = 1; k < combSeries.length; k++) {
+      const r = combSeries[k].equity / combSeries[k - 1].equity - 1;
+      combRets.push(r);
+      combExcess.push(rfAligned ? (r - rfAligned.dailyRates[k]) : r);
+    }
+    const m = computeMetricsFromReturns(combRets, combExcess, combSeries, 252, totalCapBase);
+    const last = combSeries[combSeries.length - 1];
+    const allQ = [
+      ...results.flatMap(r => Object.values(r.dataQuality?.perSymbol || {})),
+      ...(fx.qualityReports || []),
+      ...(rfAligned?.quality ? [rfAligned.quality] : [])
+    ];
+    const dataQuality = mergeQualityReports(allQ);
+
+    return {
+      cfg: { name: `Birleşik Portföy (${results.length} strateji)`, market: base === 'USDT' ? 'crypto' : 'us', portfolioCurrency: base, color: '#65e4bf' },
+      portfolioCurrency: base,
+      bench: `Ağırlıklı Kıyas (${base})`,
+      series: combSeries,
+      capital: totalCapBase,
+      endEquity: last.equity,
+      totalPct: last.retPct,
+      localReturnPct: (cumLocal - 1) * 100,
+      fxReturnPct: (cumFx - 1) * 100,
+      fxContributionPct: last.retPct - (cumLocal - 1) * 100,
+      fxSummary: fx.pairSummary,
+      benchPct: last.benchPct,
+      sharpe: m.sharpeExcess,
+      var95Pct: m.var95Pct,
+      cvar95Pct: m.cvar95Pct,
+      maxDD,
+      dataQuality,
+      reliable: dataQuality.reliable
+    };
+  }
+
   // --- 7. Legacy BM-052 Simulator (Strictly for Before-vs-After Comparison & Audit) ---
   function simulateLegacyBM052(cfg, rawBarMap) {
     const syms = Object.keys(rawBarMap);
@@ -1761,7 +2391,6 @@
     const slip = Math.max(0, Number(cfg.slipPct) || 0) / 100;
     const cap0 = Math.max(20, Number(cfg.capital) || 1000);
 
-    // Old bug #2: silently clamped warm-up
     const warmup = Math.min(Math.max(20, smaD, momD, boD + 1), Math.max(5, n - 15));
     const tail = (s, i, len) => closes[s].slice(Math.max(0, i + 1 - len), i + 1);
     const upSma = (s, i, len = smaD) => !len || closes[s][i] > mean(tail(s, i, Math.min(len, i + 1)));
@@ -1870,6 +2499,8 @@
   return {
     ENGINE_VERSION,
     TRADING_DAYS,
+    SUPPORTED_CURRENCIES,
+    STANDARD_RECORD_FIELDS,
     SECTOR_MAP,
     CRISIS_WINDOWS,
     DEFAULT_RISK,
@@ -1883,8 +2514,12 @@
     normInv,
     pearsonCorr,
     getSector,
+    inferCurrency,
     normalizeRisk,
+    validateFinancialSeries,
+    mergeQualityReports,
     alignRiskFree,
+    buildFxRates,
     alignDataset,
     computeRequiredWarmup,
     applyRiskControls,
@@ -1894,6 +2529,7 @@
     computeDeflatedSharpe,
     computePBOFromMatrix,
     runValidationSuite,
+    combinePortfoliosInCurrency,
     simulateLegacyBM052
   };
 });

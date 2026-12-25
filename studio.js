@@ -1,17 +1,31 @@
-// BM-052 / BM-054: Personal Strategy Studio — powered by StudioEngine (engine.js)
+// BM-052 / BM-054 / BM-055: Personal Strategy Studio — powered by StudioEngine (engine.js)
 // Institutional-grade financial modeling: Excess Sharpe (FRED DGS3MO), 5–20Y daily
 // adjusted total-return history with strict warm-up separation, 3-way Train/Val/Test
 // split, Walk-Forward, DSR, PBO (CSCV), parameter sensitivity, exact per-asset
-// rebalancing & itemized costs, cash interest, and configurable portfolio risk limits.
+// rebalancing & itemized costs, cash interest, unified data-integrity validation,
+// point-in-time access, signal/execution price separation, and multi-currency FX normalization.
 window.TradeStudio = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nf = (v, d = 2) => Number(v || 0).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const fmtSigned = (v, d = 2) => (v > 0.004 ? '+' : '') + nf(v, d);
-  const fmtMoney = (v, market) => nf(v, 2) + (market === 'crypto' ? ' USDT' : ' $');
+  const normCcy = (c) => {
+    const u = String(c || 'USD').toUpperCase();
+    if (u === 'CRYPTO') return 'USDT';
+    if (u === 'US') return 'USD';
+    return ['USD', 'TRY', 'EUR', 'USDT'].includes(u) ? u : 'USD';
+  };
+  const ccySymbol = (c) => {
+    const u = normCcy(c);
+    if (u === 'TRY') return '₺';
+    if (u === 'EUR') return '€';
+    if (u === 'USDT') return 'USDT';
+    return '$';
+  };
+  const fmtMoney = (v, ccyOrMarket) => `${nf(v, 2)} ${ccySymbol(ccyOrMarket)}`;
   const fmtShort = (v, unit) => {
     const a = Math.abs(v);
     if (unit === '%') return (v > 0.05 ? '+' : '') + nf(v, 1) + '%';
-    const suf = unit === 'USDT' ? ' USDT' : ' $';
+    const suf = ' ' + (['$', '₺', '€', 'USDT'].includes(unit) ? unit : ccySymbol(unit));
     if (a >= 1e6) return nf(v / 1e6, 1) + 'M' + suf;
     if (a >= 1e4) return nf(v / 1e3, 1) + 'k' + suf;
     return Math.round(v).toLocaleString('tr-TR') + suf;
@@ -28,7 +42,7 @@ window.TradeStudio = (() => {
   const PRESETS = {
     kalkan: {
       label: '🛡️ Kalkan (ABD ETF)',
-      market: 'us', ruleType: 'momentum', rebalance: 'monthly',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'momentum', rebalance: 'monthly',
       symbols: ['QQQ', 'SPY', 'GLD'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 126, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
       fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#65e4bf',
@@ -36,7 +50,7 @@ window.TradeStudio = (() => {
     },
     yarim_kalkan: {
       label: '🛡️ Yarım Kalkan (%50)',
-      market: 'us', ruleType: 'momentum', rebalance: 'monthly',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'momentum', rebalance: 'monthly',
       symbols: ['QQQ', 'SPY', 'GLD'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 126, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
       fraction: 50, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#7bd4f8',
@@ -44,7 +58,7 @@ window.TradeStudio = (() => {
     },
     kalkan_v2: {
       label: '🛡️ Kalkan V2 (Vol-Ağırlıklı)',
-      market: 'us', ruleType: 'vol_momentum', rebalance: 'monthly',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'vol_momentum', rebalance: 'monthly',
       symbols: ['QQQ', 'SPY', 'GLD', 'TLT'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 126, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
       fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#a69aff',
@@ -52,7 +66,7 @@ window.TradeStudio = (() => {
     },
     sektor: {
       label: '🏭 Sektör Rotasyonu',
-      market: 'us', ruleType: 'momentum', rebalance: 'monthly',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'momentum', rebalance: 'monthly',
       symbols: ['XLK', 'XLF', 'XLE', 'XLV', 'XLI', 'XLY', 'XLP', 'XLU', 'XLB'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 126, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
       fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#f7d58b',
@@ -60,7 +74,7 @@ window.TradeStudio = (() => {
     },
     orkestra: {
       label: '🎻 Orkestra (Genişlik)',
-      market: 'us', ruleType: 'orkestra', rebalance: 'monthly',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'orkestra', rebalance: 'monthly',
       symbols: ['QQQ', 'SPY', 'GLD', 'TLT', 'XLK', 'XLF', 'XLE', 'XLV', 'XLI', 'XLU'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 126, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
       fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#b5f58e',
@@ -68,7 +82,7 @@ window.TradeStudio = (() => {
     },
     kirilim: {
       label: '⚡ Kırılım (20/10)',
-      market: 'us', ruleType: 'breakout', rebalance: 'daily',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'breakout', rebalance: 'daily',
       symbols: ['QQQ', 'SPY', 'GLD', 'XLK', 'XLF', 'XLE'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 200, momDays: 63, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
       fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#ffad7a',
@@ -76,7 +90,7 @@ window.TradeStudio = (() => {
     },
     kaplumbaga_us: {
       label: '🐢 Kaplumbağa ABD (55/20)',
-      market: 'us', ruleType: 'breakout', rebalance: 'daily',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'breakout', rebalance: 'daily',
       symbols: ['QQQ', 'SPY', 'GLD', 'NVDA', 'AAPL', 'MSFT'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 200, momDays: 63, breakoutDays: 55, exitDays: 20, dipPct: 2.5, holdDays: 8,
       fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#65e4bf',
@@ -84,7 +98,7 @@ window.TradeStudio = (() => {
     },
     momentum_3m: {
       label: '🚀 3 Ay Momentum (Hisse)',
-      market: 'us', ruleType: 'momentum', rebalance: 'monthly',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'momentum', rebalance: 'monthly',
       symbols: ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'JPM', 'WMT'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 100, momDays: 63, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
       fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#ff899f',
@@ -92,7 +106,7 @@ window.TradeStudio = (() => {
     },
     swing: {
       label: '🌊 Swing (8 Seans)',
-      market: 'us', ruleType: 'swing', rebalance: 'daily',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'swing', rebalance: 'daily',
       symbols: ['XLK', 'XLF', 'XLV', 'XLI', 'QQQ', 'SPY'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 100, momDays: 63, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
       fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#7bd4f8',
@@ -100,7 +114,7 @@ window.TradeStudio = (() => {
     },
     mean_rev: {
       label: '🧲 Ortalamaya Dönüş',
-      market: 'us', ruleType: 'mean_rev', rebalance: 'daily',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'mean_rev', rebalance: 'daily',
       symbols: ['AAPL', 'MSFT', 'JNJ', 'WMT', 'JPM', 'KO'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 100, momDays: 20, breakoutDays: 20, exitDays: 10, dipPct: 2.0, holdDays: 5,
       fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#a69aff',
@@ -108,7 +122,7 @@ window.TradeStudio = (() => {
     },
     equal_hold: {
       label: '⚖️ Eşit Ağırlık Sepet',
-      market: 'us', ruleType: 'equal_hold', rebalance: 'monthly',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'equal_hold', rebalance: 'monthly',
       symbols: ['SPY', 'QQQ', 'GLD'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 0, momDays: 63, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
       fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#f7d58b',
@@ -116,15 +130,15 @@ window.TradeStudio = (() => {
     },
     kaplumbaga_cr: {
       label: '🐢 Kaplumbağa Kripto (30/15)',
-      market: 'crypto', ruleType: 'breakout', rebalance: 'daily',
+      market: 'crypto', portfolioCurrency: 'USD', ruleType: 'breakout', rebalance: 'daily',
       symbols: ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'LINK-USDT'], safeSymbol: '', benchmark: 'BTC-USDT',
       smaDays: 50, momDays: 30, breakoutDays: 30, exitDays: 15, dipPct: 3.0, holdDays: 5,
       fraction: 100, feeFlat: 0, feePct: 0.1, slipPct: 0.1, capital: 1000, range: '5y', color: '#65e4bf',
-      desc: 'BTC 50g SMA kalkanı altında 30g Donchian kırılımında girer, 15g dibinde çıkar (365 gün/yıl, OKX %0,10 komisyon).'
+      desc: 'BTC 50g SMA kalkanı altında 30g Donchian kırılımında girer, 15g dibinde çıkar (365 gün/yıl, gerçek USDT/USD kuru ile USD bazında).'
     },
     major_trend_cr: {
       label: '📈 Major Trend (BTC/ETH)',
-      market: 'crypto', ruleType: 'sma_trend', rebalance: 'daily',
+      market: 'crypto', portfolioCurrency: 'USD', ruleType: 'sma_trend', rebalance: 'daily',
       symbols: ['BTC-USDT', 'ETH-USDT'], safeSymbol: '', benchmark: 'BTC-USDT',
       smaDays: 50, momDays: 20, breakoutDays: 20, exitDays: 10, dipPct: 3.0, holdDays: 5,
       fraction: 100, feeFlat: 0, feePct: 0.1, slipPct: 0.1, capital: 1000, range: '5y', color: '#a69aff',
@@ -132,7 +146,7 @@ window.TradeStudio = (() => {
     },
     lider_rot_cr: {
       label: '🏆 Lider Rotasyon (Kripto)',
-      market: 'crypto', ruleType: 'momentum', rebalance: 'weekly',
+      market: 'crypto', portfolioCurrency: 'USD', ruleType: 'momentum', rebalance: 'weekly',
       symbols: ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'XRP-USDT', 'BNB-USDT', 'SUI-USDT', 'DOGE-USDT', 'LINK-USDT'], safeSymbol: '', benchmark: 'BTC-USDT',
       smaDays: 50, momDays: 30, breakoutDays: 30, exitDays: 15, dipPct: 3.0, holdDays: 5,
       fraction: 100, feeFlat: 0, feePct: 0.1, slipPct: 0.1, capital: 1000, range: '2y', color: '#ff899f',
@@ -140,20 +154,21 @@ window.TradeStudio = (() => {
     },
     custom: {
       label: '✨ Sıfırdan Kendi Stratejim',
-      market: 'us', ruleType: 'momentum', rebalance: 'monthly',
+      market: 'us', portfolioCurrency: 'USD', ruleType: 'momentum', rebalance: 'monthly',
       symbols: ['QQQ', 'SPY', 'GLD'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 90, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
       fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#65e4bf',
-      desc: 'Tüm varlıkları, sinyalleri, risk limitlerini, maliyetleri ve bütçeyi kendin belirle.'
+      desc: 'Tüm varlıkları, para birimini, sinyalleri, risk limitlerini, maliyetleri ve bütçeyi kendin belirle.'
     }
   };
 
   const QUICK_SYMS = {
-    us: ['SPY', 'QQQ', 'GLD', 'TLT', 'BIL', 'AAPL', 'MSFT', 'NVDA', 'AMZN', 'XLK', 'XLF', 'XLE', 'XLV', 'THYAO.IS'],
+    us: ['SPY', 'QQQ', 'GLD', 'TLT', 'BIL', 'SGOV', 'AAPL', 'MSFT', 'NVDA', 'AMZN', 'XLK', 'XLF', 'XLE', 'THYAO.IS'],
     crypto: ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT', 'SUI-USDT', 'DOGE-USDT', 'LINK-USDT', 'AVAX-USDT']
   };
 
   const barCache = new Map();
+  const fxCache = new Map();
   let rfCache = null;
   let host = null;
   let savedList = [];
@@ -211,6 +226,18 @@ window.TradeStudio = (() => {
     throw new Error('FRED risksiz faiz (DGS3MO) serisi alınamadı.');
   }
 
+  async function getFxSeries(range, pairs = 'USDTRY,EURUSD,USDTUSD') {
+    const years = Math.min(22, Math.max(rangeToYears(range) + 2, 6));
+    const key = `${pairs}|${years}y`;
+    if (fxCache.has(key)) return fxCache.get(key);
+    const data = await host.fetchMarket({ action: 'fx_series', pairs, years });
+    if (data && data.pairs && typeof data.pairs === 'object') {
+      fxCache.set(key, data);
+      return data;
+    }
+    throw new Error('Döviz kuru (FX) serisi alınamadı.');
+  }
+
   // Compatibility wrapper exposing deterministic simulation through StudioEngine
   function simulate(cfg, barMap, rfSeries, options = {}) {
     const eng = getEngine();
@@ -224,7 +251,9 @@ window.TradeStudio = (() => {
     const n = pts.length;
     if (n < 2) { box.textContent = 'Grafik için yeterli veri yok.'; return; }
     const isPct = unitMode === 'pct';
-    const unit = isPct ? '%' : (sim.cfg.market === 'crypto' ? 'USDT' : '$');
+    const baseCcy = normCcy(sim.portfolioCurrency || sim.cfg?.portfolioCurrency || (sim.cfg?.market === 'crypto' ? 'USDT' : 'USD'));
+    const moneySym = ccySymbol(baseCcy);
+    const unit = isPct ? '%' : moneySym;
     const main = pts.map(p => isPct ? p.retPct : p.equity);
     const bench = pts.map(p => isPct ? p.benchPct : p.benchEq);
     const rawLo = Math.min(...main, ...bench), rawHi = Math.max(...main, ...bench);
@@ -239,17 +268,17 @@ window.TradeStudio = (() => {
     box.innerHTML = `
       <div class="st-chart-head">
         <div class="tb-values" style="flex:1">
-          <div><small class="tb-key" style="--dot:${esc(col)}">${esc(sim.cfg.name || 'Strateji')}</small><b data-st-val></b></div>
-          <div><small class="tb-key tb-key2">${esc(sim.bench)} (Toplam Getiri Kıyas)</small><b data-st-bval></b></div>
+          <div><small class="tb-key" style="--dot:${esc(col)}">${esc(sim.cfg.name || 'Strateji')} (${esc(baseCcy)})</small><b data-st-val></b></div>
+          <div><small class="tb-key tb-key2">${esc(sim.bench)} (Toplam Getiri · ${esc(baseCcy)})</small><b data-st-bval></b></div>
           <div><small data-st-when></small><b data-st-held style="font-size:14px"></b><small data-st-meta>Aktif pozisyon</small></div>
         </div>
         <div class="tb-options" role="group" aria-label="Grafik birimi">
-          <button type="button" data-stunit="money" aria-pressed="${!isPct}">${sim.cfg.market === 'crypto' ? 'USDT' : '$'}</button>
+          <button type="button" data-stunit="money" aria-pressed="${!isPct}">${esc(moneySym)}</button>
           <button type="button" data-stunit="pct" aria-pressed="${isPct}">%</button>
         </div>
       </div>
       <div class="tb-chart-grid">
-        <div class="tb-yaxis" aria-hidden="true"><b class="tb-yunit">${isPct ? 'Getiri (%)' : `Bakiye (${unit})`}</b>${yLabels}</div>
+        <div class="tb-yaxis" aria-hidden="true"><b class="tb-yunit">${isPct ? 'Getiri (%)' : `Bakiye (${esc(moneySym)})`}</b>${yLabels}</div>
         <div class="tb-canvas">
           <svg viewBox="0 0 600 194" preserveAspectRatio="none" aria-hidden="true">
             ${[22, 60.5, 99, 137.5, 176].map(h => `<path d="M8 ${h}H592" stroke="var(--line)" stroke-dasharray="3 5"/>`).join('')}
@@ -280,11 +309,14 @@ window.TradeStudio = (() => {
     function showIdx(i) {
       const p = pts[i];
       wEl.textContent = fmtDate(p.day);
-      vEl.textContent = isPct ? `${fmtSigned(p.retPct)}%` : fmtMoney(p.equity, sim.cfg.market);
+      vEl.textContent = isPct ? `${fmtSigned(p.retPct)}%` : fmtMoney(p.equity, baseCcy);
       vEl.className = p.retPct < -0.005 ? 'neg' : p.retPct > 0.005 ? 'pos' : '';
-      bvEl.textContent = isPct ? `${fmtSigned(p.benchPct)}%` : fmtMoney(p.benchEq, sim.cfg.market);
+      bvEl.textContent = isPct ? `${fmtSigned(p.benchPct)}%` : fmtMoney(p.benchEq, baseCcy);
       hEl.textContent = p.held;
       const flags = [];
+      if (p.localRetPct != null && Math.abs(p.fxRetPct || 0) > 0.02) {
+        flags.push(`Yerel ${fmtSigned(p.localRetPct, 1)}% · Kur ${fmtSigned(p.fxRetPct, 1)}%`);
+      }
       if (p.ddPct != null) flags.push(`DD ${nf(p.ddPct, 1)}%`);
       if (p.rfAnnualPct != null) flags.push(`Rf %${nf(p.rfAnnualPct, 2)}`);
       if (p.ddBreaker) flags.push('🛡️ DD Koruması');
@@ -301,11 +333,22 @@ window.TradeStudio = (() => {
     showIdx(n - 1);
   }
 
+  function renderQualityBadge(dq, reliable) {
+    const st = dq?.status || (reliable ? 'verified' : 'degraded');
+    if (reliable && st === 'verified') {
+      return '<span class="st-val-badge good">✅ Veri Doğrulandı (Güvenilir)</span>';
+    }
+    const lbl = st === 'invalid' ? '⛔ Geçersiz Veri (Güvenilir Değil)'
+      : (st === 'stale' ? '⚠️ Güncelliğini Yitirmiş Veri (Güvenilir Değil)' : '⚠️ Düşük Veri Kalitesi (Güvenilir Değil)');
+    return `<span class="st-val-badge bad">${lbl}</span>`;
+  }
+
   function renderValidationPanel(val) {
     const box = el('stValPanel');
     if (!box) return;
     const { full, splits, walkForward, sensitivity, pbo, dsr } = val;
-    const ccy = full.cfg.market === 'crypto' ? 'USDT' : '$';
+    const baseCcy = normCcy(full.portfolioCurrency || full.cfg?.portfolioCurrency || 'USD');
+    const ccy = ccySymbol(baseCcy);
     const cb = full.costBreakdown;
 
     const dsrPct = (dsr.dsr || 0) * 100;
@@ -313,6 +356,35 @@ window.TradeStudio = (() => {
     const pboPct = pbo.pbo != null ? pbo.pbo * 100 : null;
     const pboCls = pboPct == null ? '' : (pboPct <= 30 ? 'good' : (pboPct <= 55 ? 'warn' : 'bad'));
     const fragCls = sensitivity.fragility === 'Sağlam' ? 'good' : (sensitivity.fragility === 'Orta' ? 'warn' : 'bad');
+
+    const dq = full.dataQuality || { status: 'verified', reliable: true, warnings: [], perSymbol: {} };
+    const perSymList = Object.values(dq.perSymbol || {});
+    const statusMap = {
+      verified: '<span class="st-val-badge good">Doğrulandı</span>',
+      degraded: '<span class="st-val-badge warn">Kısmi/Bozuk</span>',
+      stale: '<span class="st-val-badge warn">Güncel Değil</span>',
+      invalid: '<span class="st-val-badge bad">Geçersiz</span>'
+    };
+    const auditRows = perSymList.map(r => {
+      const issues = `E:${r.missingCount || 0} · G:${r.invalidCount || 0} · T:${r.duplicateCount || 0} · S:${r.outOfOrderCount || 0}`;
+      return `<tr>
+        <td><b>${esc(r.symbol)}</b><small>${esc(r.source || '—')}</small></td>
+        <td class="num">${esc(r.currency || '—')}</td>
+        <td>${esc(r.adjustment_type || '—')}</td>
+        <td>${statusMap[r.quality_status] || esc(r.quality_status || '—')}</td>
+        <td class="num">${issues}</td>
+        <td class="num">${fmtDate(r.lastDay)}<small>${r.available_at ? String(r.available_at).slice(0, 16).replace('T', ' ') + 'Z' : '—'}</small></td>
+      </tr>`;
+    }).join('');
+
+    const fxPairs = Object.entries(full.fxSummary || {});
+    const fxRows = fxPairs.map(([pair, info]) => `<tr>
+      <td><b>${esc(pair)}</b><small>${esc(info.symbol || '')}</small></td>
+      <td class="num">${nf(info.startRate, 4)}</td>
+      <td class="num">${nf(info.endRate, 4)}</td>
+      <td class="num ${info.chgPct >= 0 ? 'pos' : 'neg'}">${fmtSigned(info.chgPct, 2)}%</td>
+      <td>${statusMap[info.quality_status] || esc(info.quality_status || '—')}</td>
+    </tr>`).join('');
 
     const splitRows = [splits.train, splits.validation, splits.test].map(sp => {
       if (sp.skipped) return `<tr><td>${esc(sp.label)}</td><td colspan="5" class="mute">Yeterli bar yok (${sp.bars} gün)</td></tr>`;
@@ -354,6 +426,41 @@ window.TradeStudio = (() => {
     const a = full.assumptions;
     box.innerHTML = `
       <div class="st-val-grid">
+        <div class="st-val-card" id="stFxCard">
+          <h4>
+            <span>💱 Para Birimi Normalizasyonu & Kur Etkisi Ayrıştırması</span>
+            <span class="st-val-badge">Portföy: ${esc(baseCcy)} · Varlıklar: ${esc((full.assetCurrencies || [baseCcy]).join(', '))}</span>
+          </h4>
+          <div class="tk-metrics">
+            <div class="tk-mcell"><small>Toplam Getiri (${esc(baseCcy)})</small><b class="num ${full.totalPct >= 0 ? 'pos' : 'neg'}">${fmtSigned(full.totalPct, 2)}%</b></div>
+            <div class="tk-mcell"><small>Varlık Yerel Getirisi</small><b class="num ${full.localReturnPct >= 0 ? 'pos' : 'neg'}">${fmtSigned(full.localReturnPct, 2)}%</b></div>
+            <div class="tk-mcell"><small>Döviz Kuru Etkisi (FX)</small><b class="num ${full.fxReturnPct >= 0 ? 'pos' : 'neg'}">${fmtSigned(full.fxReturnPct, 2)}%</b></div>
+            <div class="tk-mcell"><small>Kur Katkı Farkı</small><b class="num ${full.fxContributionPct >= 0 ? 'pos' : 'neg'}">${fmtSigned(full.fxContributionPct, 2)} puan</b></div>
+          </div>
+          ${fxRows ? `
+          <div class="kf-table-wrap" style="margin-top:10px">
+            <table class="kf-table">
+              <thead><tr><th>Kur Çifti</th><th>Başlangıç</th><th>Son Kur</th><th>Dönem Değişimi</th><th>Kalite</th></tr></thead>
+              <tbody>${fxRows}</tbody>
+            </table>
+          </div>` : `<p class="note" style="margin:8px 0 0;font-size:12px">Tüm varlıklar portföy para birimi (${esc(baseCcy)}) cinsindedir; kur dönüşümü gerekmedi (kur etkisi %0,00).</p>`}
+        </div>
+
+        <div class="st-val-card" id="stQualityCard">
+          <h4>
+            <span>🛡️ Finansal Veri Bütünlüğü & Point-in-Time Denetimi</span>
+            ${renderQualityBadge(dq, full.reliable)}
+          </h4>
+          ${dq.warnings && dq.warnings.length ? `<div class="st-warn-banner st-warn-bad">⚠️ ${dq.warnings.map(w => esc(w)).join(' · ')}</div>` : ''}
+          <div class="kf-table-wrap" style="margin-top:8px">
+            <table class="kf-table">
+              <thead><tr><th>Sembol / Kaynak</th><th>Para Birimi</th><th>Düzeltme</th><th>Kalite</th><th>Hata (E/G/T/S)</th><th>Son Tarih / Erişim</th></tr></thead>
+              <tbody>${auditRows || '<tr><td colspan="6" class="mute">Denetim kaydı yok.</td></tr>'}</tbody>
+            </table>
+          </div>
+          <p class="note" style="margin:6px 0 0;font-size:11.5px">E: Eksik (sıfırla doldurulmaz) · G: Geçersiz (≤0/NaN) · T: Tekrar · S: Sıra bozukluğu · Point-in-time engeli: <b>${dq.pointInTimeBlocked || 0}</b>.</p>
+        </div>
+
         <div class="st-val-card">
           <h4>
             <span>📊 İstatistiksel Doğrulama & Overfitting (Aşırı Uyum) Denetimi</span>
@@ -405,11 +512,11 @@ window.TradeStudio = (() => {
             <span class="st-val-badge">Yıllık Devir: %${nf(full.annualTurnoverPct, 0)}</span>
           </h4>
           <div class="tk-metrics">
-            <div class="tk-mcell"><small>Komisyon (Sabit + %)</small><b class="num">${nf(cb.commission, 2)} ${ccy}</b></div>
-            <div class="tk-mcell"><small>Spread / Pip (Yarım)</small><b class="num">${nf(cb.spread, 2)} ${ccy}</b></div>
-            <div class="tk-mcell"><small>Kayma (Slippage)</small><b class="num">${nf(cb.slippage, 2)} ${ccy}</b></div>
-            <div class="tk-mcell"><small>Toplam İşlem Gideri</small><b class="num neg">${nf(cb.total, 2)} ${ccy}</b></div>
-            <div class="tk-mcell"><small>Nakit Faiz Geliri</small><b class="num pos">+${nf(full.totalCashInterest, 2)} ${ccy}</b></div>
+            <div class="tk-mcell"><small>Komisyon (Sabit + %)</small><b class="num">${nf(cb.commission, 2)} ${esc(ccy)}</b></div>
+            <div class="tk-mcell"><small>Spread / Pip (Yarım)</small><b class="num">${nf(cb.spread, 2)} ${esc(ccy)}</b></div>
+            <div class="tk-mcell"><small>Kayma (Slippage)</small><b class="num">${nf(cb.slippage, 2)} ${esc(ccy)}</b></div>
+            <div class="tk-mcell"><small>Toplam İşlem Gideri</small><b class="num neg">${nf(cb.total, 2)} ${esc(ccy)}</b></div>
+            <div class="tk-mcell"><small>Nakit Faiz Geliri</small><b class="num pos">+${nf(full.totalCashInterest, 2)} ${esc(ccy)}</b></div>
             <div class="tk-mcell"><small>Risk Müdahaleleri</small><b class="num">DD:${full.ddBreakerDays}g · Durak:${full.haltedDays}g</b></div>
           </div>
         </div>
@@ -440,9 +547,10 @@ window.TradeStudio = (() => {
         <div class="st-val-card">
           <h4><span>📋 Finansal Varsayımlar & Metodoloji Bildirimi (Motor ${esc(full.engineVersion)})</span></h4>
           <ul class="st-assump">
-            <li><b>İşlem Zamanlaması:</b> ${esc(a.executionModel)}</li>
+            <li><b>İşlem Zamanlaması & Fiyat Ayrımı:</b> ${esc(a.executionModel)}</li>
             <li><b>Temettü & Bölünmeler:</b> ${esc(a.totalReturnModel)}</li>
             <li><b>Kıyas (Benchmark):</b> ${esc(a.benchmarkParity)}</li>
+            <li><b>Para Birimi Normalizasyonu:</b> ${esc(a.currencyModel || '')}</li>
             <li><b>Risksiz Oran & Yıllıklandırma:</b> ${esc(a.riskFreeModel)}</li>
             <li><b>İşlem Maliyeti:</b> ${esc(a.costModel)}</li>
             <li><b>Isınma (Warm-Up) Ayrımı:</b> ${esc(a.warmupSeparation)}</li>
@@ -468,9 +576,11 @@ window.TradeStudio = (() => {
     const symbols = [...new Set(rawSyms)].slice(0, 15);
     if (!symbols.length) throw new Error('En az 1 geçerli sembol gir (ör. QQQ, SPY, GLD veya BTC-USDT).');
     const fraction = Math.max(10, Math.min(100, Number(f.elements.fraction.value) || 100));
+    const portfolioCurrency = normCcy(f.elements.portfolioCurrency?.value || 'USD');
     return {
       name: (f.elements.name.value || '').trim() || 'Özel Stratejim',
       market,
+      portfolioCurrency,
       base_preset: f.elements.preset.value || 'custom',
       color: f.elements.color.value || '#65e4bf',
       capital: Math.max(20, Number(f.elements.capital.value) || 1000),
@@ -533,6 +643,9 @@ window.TradeStudio = (() => {
     const plat = fees[defPlat];
     f.elements.name.value = cfg.name || '';
     f.elements.market.value = cfg.market || 'us';
+    if (f.elements.portfolioCurrency) {
+      f.elements.portfolioCurrency.value = normCcy(cfg.portfolioCurrency || 'USD');
+    }
     f.elements.ruleType.value = cfg.ruleType || 'momentum';
     f.elements.rebalance.value = cfg.rebalance || 'monthly';
     f.elements.symbols.value = (cfg.symbols || []).join(', ');
@@ -593,19 +706,33 @@ window.TradeStudio = (() => {
     try {
       const eng = getEngine();
       const cfg = cfgOverride || readFormConfig();
+      const baseCcy = normCcy(cfg.portfolioCurrency || 'USD');
+      cfg.portfolioCurrency = baseCcy;
       const range = cfg.range || '5y';
-      status.textContent = `${cfg.symbols.length} varlık için düzeltilmiş günlük toplam-getiri verisi ve FRED risksiz faiz serisi yükleniyor…`;
       const allSyms = [...new Set([...cfg.symbols, cfg.benchmark, ...(cfg.safeSymbol ? [cfg.safeSymbol] : [])])];
+      const inferredCcys = new Set(allSyms.map(s => eng.inferCurrency(s)));
+      const likelyNeedFx = inferredCcys.size > 1 || [...inferredCcys].some(c => c !== baseCcy);
+
+      status.textContent = `${cfg.symbols.length} varlık için düzeltilmiş günlük toplam-getiri verisi, FRED risksiz faiz${likelyNeedFx ? ' ve tarihsel FX kurları' : ''} yükleniyor…`;
       const map = {};
-      const [rfRes] = await Promise.all([
+      const [rfRes, prefetchedFx] = await Promise.all([
         getRiskFreeSeries(),
+        likelyNeedFx ? getFxSeries(range) : Promise.resolve(null),
         ...allSyms.map(async s => { map[s] = await getBacktestBars(s, range); })
       ]);
+
+      const actualCcys = new Set(allSyms.map(s => normCcy(map[s]?.currency || eng.inferCurrency(s))));
+      const needFx = actualCcys.size > 1 || [...actualCcys].some(c => c !== baseCcy);
+      const fxSeries = needFx ? (prefetchedFx || await getFxSeries(range)) : null;
 
       const risk = eng.normalizeRisk(cfg);
       const dataset = eng.alignDataset(map, { dividendMode: 'total_return_adj', maxGapDays: risk.maxGapDays });
       const trials = bumpTrialCount();
-      const val = eng.runValidationSuite(cfg, dataset, rfRes.series, { trialCount: trials });
+      const val = eng.runValidationSuite(cfg, dataset, rfRes, {
+        trialCount: trials,
+        fxSeries,
+        portfolioCurrency: baseCcy
+      });
       const sim = val.full;
       lastValidation = val;
 
@@ -614,21 +741,37 @@ window.TradeStudio = (() => {
       const covNote = actualYrs < reqYrs * 0.85
         ? ` · ⚠️ En kısa sembol (${dataset.bottleneckSymbol}) nedeniyle ${nf(actualYrs, 1)} yıl kapsandı`
         : '';
+      const relNote = sim.reliable ? ' · ✅ Veri doğrulandı' : ' · ⚠️ VERİ KALİTESİ YETERSİZ (GÜVENİLİR DEĞİL)';
 
-      status.textContent = `Tamamlandı · ${fmtDate(sim.startDay)} → ${fmtDate(sim.endDay)} (${sim.evalBars} değerlendirme + ${sim.warmupBars} gün ayrı warm-up · ${sim.annualizationDays}g/yıl · ${rfRes.source})${covNote}`;
+      status.textContent = `Tamamlandı (${baseCcy}) · ${fmtDate(sim.startDay)} → ${fmtDate(sim.endDay)} (${sim.evalBars} değerlendirme + ${sim.warmupBars}g warm-up · ${sim.annualizationDays}g/yıl · ${rfRes.source})${covNote}${relNote}`;
       const diff = sim.totalPct - sim.benchPct;
-      const ccy = cfg.market === 'crypto' ? 'USDT' : '$';
+      const ccy = ccySymbol(baseCcy);
       out.hidden = false;
-      el('stKpis').innerHTML = [
-        ['Dönem sonu', fmtMoney(sim.endEquity, cfg.market), sim.totalPct >= 0 ? 'pos' : 'neg'],
+
+      const qBanner = el('stQualityBanner');
+      if (qBanner) {
+        if (!sim.reliable) {
+          qBanner.hidden = false;
+          qBanner.innerHTML = `<strong>⚠️ Güvenilir Değil — Veri Kalitesi Yetersiz (${esc(sim.dataQuality?.status || 'degraded')}):</strong> ${esc((sim.dataQuality?.warnings || ['Eksik, bozuk veya güncel olmayan veri tespit edildi.']).join(' · '))}`;
+        } else {
+          qBanner.hidden = true;
+          qBanner.innerHTML = '';
+        }
+      }
+
+      const kpiItems = [
+        [`Dönem sonu (${baseCcy})`, fmtMoney(sim.endEquity, baseCcy), sim.totalPct >= 0 ? 'pos' : 'neg'],
         ['Toplam / CAGR', `${fmtSigned(sim.totalPct, 1)}% · ${fmtSigned(sim.cagrPct, 1)}%/y`, sim.totalPct >= 0 ? 'pos' : 'neg'],
-        [`${sim.bench} farkı`, `${fmtSigned(diff, 1)} puan`, diff >= 0 ? 'pos' : 'neg'],
+        ['Yerel / Kur Etkisi', `${fmtSigned(sim.localReturnPct, 1)}% / ${fmtSigned(sim.fxReturnPct, 1)}%`, sim.localReturnPct >= 0 ? 'pos' : 'neg'],
+        [`${sim.bench} farkı (${baseCcy})`, `${fmtSigned(diff, 1)} puan`, diff >= 0 ? 'pos' : 'neg'],
         ['Excess Sharpe (Rf düşülmüş)', `${nf(sim.sharpe, 2)} (Rf=0: ${nf(sim.sharpeZeroRf, 2)})`, sim.sharpe >= 0.8 ? 'pos' : (sim.sharpe < 0 ? 'neg' : '')],
         ['Max düşüş (DD)', `${nf(sim.maxDD, 1)}%`, 'neg'],
         ['VaR / CVaR (%95)', `-${nf(sim.var95Pct, 2)}% / -${nf(sim.cvar95Pct, 2)}%`, 'neg'],
         ['Devir / Gider', `%${nf(sim.annualTurnoverPct, 0)}/y · ${sim.orders} emir · ${nf(sim.totalFee, 1)} ${ccy}`, ''],
+        ['Veri Güvenilirliği', sim.reliable ? '✅ Doğrulandı' : '⚠️ Güvenilir Değil', sim.reliable ? 'pos' : 'neg'],
         ['Güncel sinyal (T+1)', esc(sim.currentSignal), 'pos']
-      ].map(([k, v, c]) => `<div class="tk-mcell"><small>${k}</small><b class="num ${c}">${v}</b></div>`).join('');
+      ];
+      el('stKpis').innerHTML = kpiItems.map(([k, v, c]) => `<div class="tk-mcell"><small>${k}</small><b class="num ${c}">${v}</b></div>`).join('');
 
       const redrawSingle = u => { chartUnit = u; renderEquityChart(el('stChart'), sim, chartUnit, redrawSingle); };
       redrawSingle(chartUnit);
@@ -644,13 +787,24 @@ window.TradeStudio = (() => {
     const sum = el('stPortSummary');
     if (!box || !sum) return;
     const active = savedList.filter(s => s.active !== false);
-    const totalUs = active.filter(s => s.market !== 'crypto').reduce((a, s) => a + Number(s.capital || 0), 0);
-    const totalCr = active.filter(s => s.market === 'crypto').reduce((a, s) => a + Number(s.capital || 0), 0);
-    sum.innerHTML = [
-      ['Kayıtlı strateji', `${savedList.length} / 20`, `${active.length} aktif`],
-      ['ABD strateji bütçesi', `${nf(totalUs, 0)} $`, 'Çoklu strateji toplamı'],
-      ['Kripto strateji bütçesi', `${nf(totalCr, 0)} USDT`, 'Çoklu strateji toplamı']
-    ].map(([k, v, sub]) => `<div class="tk-pbox"><small>${k}</small><b class="num">${v}</b><small>${sub}</small></div>`).join('');
+    // NEVER directly sum different currencies — group active budgets strictly by currency
+    const byCcy = {};
+    for (const s of active) {
+      const ccy = normCcy(s.config?.portfolioCurrency || (s.market === 'crypto' ? 'USDT' : 'USD'));
+      byCcy[ccy] = (byCcy[ccy] || 0) + Number(s.capital || 0);
+    }
+    const ccyEntries = Object.entries(byCcy);
+    const sumCards = [
+      ['Kayıtlı strateji', `${savedList.length} / 20`, `${active.length} aktif`]
+    ];
+    if (ccyEntries.length) {
+      for (const [ccy, tot] of ccyEntries) {
+        sumCards.push([`${ccy} strateji bütçesi`, `${nf(tot, 0)} ${ccySymbol(ccy)}`, 'Aynı para birimi toplamı']);
+      }
+    } else {
+      sumCards.push(['Aktif bütçe', '0 $', 'Farklı kurlar doğrudan toplanmaz']);
+    }
+    sum.innerHTML = sumCards.map(([k, v, sub]) => `<div class="tk-pbox"><small>${k}</small><b class="num">${v}</b><small>${sub}</small></div>`).join('');
 
     if (!savedList.length) {
       box.innerHTML = '<div class="note">Henüz kişisel strateji eklemedin. Yukarıdan hazır bir strateji seçip parametreleriyle oyna veya sıfırdan oluşturup <b>+ Portföyüme ekle</b> butonuna bas.</div>';
@@ -660,7 +814,8 @@ window.TradeStudio = (() => {
 
     box.innerHTML = savedList.map(s => {
       const cfg = s.config || {};
-      const ccy = s.market === 'crypto' ? 'USDT' : '$';
+      const baseCcy = normCcy(cfg.portfolioCurrency || (s.market === 'crypto' ? 'USDT' : 'USD'));
+      const ccy = ccySymbol(baseCcy);
       const syms = Array.isArray(cfg.symbols) ? cfg.symbols.join(', ') : '';
       const depCount = Array.isArray(s.deposits) ? s.deposits.length : 0;
       const riskSummary = cfg.risk && (cfg.risk.maxAssetWeight < 1 || cfg.risk.volTargetAnnual > 0 || cfg.risk.maxDrawdownLimit > 0)
@@ -672,19 +827,19 @@ window.TradeStudio = (() => {
             <i style="background:${esc(s.color || '#65e4bf')}"></i>
             <div>
               <strong>${esc(s.name)}</strong>
-              <small>${s.market === 'crypto' ? '🪙 Kripto' : '🇺🇸 ABD'} · ${esc(cfg.ruleType || 'momentum')} · ${esc(cfg.rebalance || 'monthly')} · ${esc(syms)}${riskSummary}</small>
+              <small>${s.market === 'crypto' ? '🪙 Kripto' : '🇺🇸 ABD'} · ${esc(baseCcy)} · ${esc(cfg.ruleType || 'momentum')} · ${esc(cfg.rebalance || 'monthly')} · ${esc(syms)}${riskSummary}</small>
             </div>
           </div>
           <div class="st-card-cap">
-            <b class="num">${nf(Number(s.capital || 0), 0)} ${ccy}</b>
+            <b class="num">${nf(Number(s.capital || 0), 0)} ${esc(ccy)}</b>
             <small>${s.active === false ? 'Duraklatıldı' : 'Aktif'} · ${depCount} bakiye kaydı</small>
           </div>
         </div>
         <div class="st-card-actions">
           <button type="button" class="us-mode" data-stact="sim">▶ Test et</button>
           <button type="button" class="us-mode" data-stact="edit">✏️ Oyna / Düzenle</button>
-          <button type="button" class="us-mode" data-stact="topup" data-delta="250">+250 ${ccy}</button>
-          <button type="button" class="us-mode" data-stact="topup" data-delta="500">+500 ${ccy}</button>
+          <button type="button" class="us-mode" data-stact="topup" data-delta="250">+250 ${esc(ccy)}</button>
+          <button type="button" class="us-mode" data-stact="topup" data-delta="500">+500 ${esc(ccy)}</button>
           <button type="button" class="us-mode" data-stact="topupCustom">+ Tutar ekle</button>
           <button type="button" class="us-mode" data-stact="toggle">${s.active === false ? '▶ Aktifleştir' : '⏸ Duraklat'}</button>
           <button type="button" class="tk-del" data-stact="del">Sil</button>
@@ -698,80 +853,53 @@ window.TradeStudio = (() => {
     const status = el('stPortStatus');
     const wrap = el('stCombinedWrap');
     if (!active.length) { status.textContent = 'Önce en az 1 aktif strateji ekle.'; return; }
-    status.textContent = `${active.length} strateji toplam-getiri + FRED risksiz oranla birlikte simüle ediliyor…`;
+    const targetCcy = normCcy(el('stCombinedCurrency')?.value || 'USD');
+    status.textContent = `${active.length} strateji toplam-getiri, FRED risksiz oran ve tarihsel FX kurlarıyla (${targetCcy}) birlikte simüle ediliyor…`;
     try {
       const eng = getEngine();
-      const rfRes = await getRiskFreeSeries();
+      const maxRangeYears = Math.max(...active.map(s => rangeToYears(s.config?.range || '5y')), 5);
+      const [rfRes, fxRes] = await Promise.all([
+        getRiskFreeSeries(),
+        getFxSeries(`${maxRangeYears}y`)
+      ]);
       const results = [];
       for (const s of active) {
-        const cfg = { ...PRESETS.custom, ...(s.config || {}), name: s.name, market: s.market, capital: Number(s.capital || 1000), color: s.color || '#65e4bf' };
+        const stratCcy = normCcy(s.config?.portfolioCurrency || (s.market === 'crypto' ? 'USDT' : 'USD'));
+        const cfg = {
+          ...PRESETS.custom,
+          ...(s.config || {}),
+          name: s.name,
+          market: s.market,
+          portfolioCurrency: stratCcy,
+          capital: Number(s.capital || 1000),
+          color: s.color || '#65e4bf'
+        };
         const range = cfg.range || '5y';
         const allSyms = [...new Set([...(cfg.symbols || []), cfg.benchmark || (cfg.market === 'crypto' ? 'BTC-USDT' : 'SPY'), ...(cfg.safeSymbol ? [cfg.safeSymbol] : [])])];
         const map = {};
         await Promise.all(allSyms.map(async sym => { map[sym] = await getBacktestBars(sym, range); }));
         const risk = eng.normalizeRisk(cfg);
         const ds = eng.alignDataset(map, { dividendMode: 'total_return_adj', maxGapDays: risk.maxGapDays });
-        results.push(eng.runBacktest(cfg, ds, rfRes.series));
+        results.push(eng.runBacktest(cfg, ds, rfRes, { fxSeries: fxRes, portfolioCurrency: stratCcy }));
       }
-      const maps = results.map(r => new Map(r.series.map(p => [p.day, p])));
-      const commonDays = results[0].series.map(p => p.day).filter(d => maps.every(m => m.has(d)));
-      if (commonDays.length < 10) throw new Error('Stratejilerin ortak tarih aralığı çok kısa.');
-      const totalCap = results.reduce((a, r) => a + r.capital, 0);
-      let hi = totalCap, maxDD = 0;
-      const combSeries = commonDays.map(day => {
-        let eq = 0, bEq = 0;
-        const heldParts = [];
-        results.forEach((r, idx) => {
-          const p = maps[idx].get(day);
-          eq += p.equity;
-          bEq += p.benchEq;
-          heldParts.push(`${r.cfg.name.slice(0, 10)}:${p.held}`);
-        });
-        hi = Math.max(hi, eq);
-        const ddPct = 100 * (eq / hi - 1);
-        maxDD = Math.min(maxDD, ddPct);
-        return {
-          day,
-          equity: eq,
-          retPct: (eq / totalCap - 1) * 100,
-          benchEq: bEq,
-          benchPct: (bEq / totalCap - 1) * 100,
-          ddPct,
-          held: heldParts.join(' · ')
-        };
-      });
-      const rfComb = eng.alignRiskFree(commonDays, rfRes.series, 252);
-      const combRets = [];
-      const combExcess = [];
-      for (let k = 1; k < combSeries.length; k++) {
-        const r = combSeries[k].equity / combSeries[k - 1].equity - 1;
-        combRets.push(r);
-        combExcess.push(r - rfComb.dailyRates[k]);
-      }
-      const m = eng.computeMetricsFromReturns(combRets, combExcess, combSeries, 252, totalCap);
-      const last = combSeries[combSeries.length - 1];
-      portfolioSim = {
-        cfg: { name: `Birleşik Portföy (${results.length} strateji)`, market: 'us', color: '#65e4bf' },
-        bench: 'Ağırlıklı Kıyas',
-        series: combSeries,
-        capital: totalCap,
-        endEquity: last.equity,
-        totalPct: last.retPct,
-        benchPct: last.benchPct,
-        maxDD
-      };
+
+      // Normalize all strategies into targetCcy via historical daily FX — NEVER directly sum mixed currencies!
+      portfolioSim = eng.combinePortfoliosInCurrency(results, targetCcy, fxRes, rfRes);
+      const last = portfolioSim.series[portfolioSim.series.length - 1];
       wrap.hidden = false;
       el('stCombinedKpis').innerHTML = [
-        ['Toplam bütçe', nf(totalCap, 0) + ' $', ''],
-        ['Birleşik son değer', nf(last.equity, 2) + ' $', last.retPct >= 0 ? 'pos' : 'neg'],
+        [`Başlangıç bütçesi (${targetCcy})`, fmtMoney(portfolioSim.capital, targetCcy), ''],
+        [`Birleşik son değer (${targetCcy})`, fmtMoney(last.equity, targetCcy), last.retPct >= 0 ? 'pos' : 'neg'],
         ['Birleşik getiri', `${fmtSigned(last.retPct, 1)}%`, last.retPct >= 0 ? 'pos' : 'neg'],
-        ['Excess Sharpe', nf(m.sharpeExcess, 2), m.sharpeExcess >= 0.8 ? 'pos' : ''],
-        ['Birleşik MaxDD', `${nf(maxDD, 1)}%`, 'neg'],
-        ['VaR / CVaR (%95)', `-${nf(m.var95Pct, 2)}% / -${nf(m.cvar95Pct, 2)}%`, 'neg']
+        ['Yerel / Kur Etkisi', `${fmtSigned(portfolioSim.localReturnPct, 1)}% / ${fmtSigned(portfolioSim.fxReturnPct, 1)}%`, portfolioSim.localReturnPct >= 0 ? 'pos' : 'neg'],
+        ['Excess Sharpe', nf(portfolioSim.sharpe, 2), portfolioSim.sharpe >= 0.8 ? 'pos' : ''],
+        ['Birleşik MaxDD', `${nf(portfolioSim.maxDD, 1)}%`, 'neg'],
+        ['VaR / CVaR (%95)', `-${nf(portfolioSim.var95Pct, 2)}% / -${nf(portfolioSim.cvar95Pct, 2)}%`, 'neg'],
+        ['Veri Güvenilirliği', portfolioSim.reliable ? '✅ Doğrulandı' : '⚠️ Güvenilir Değil', portfolioSim.reliable ? 'pos' : 'neg']
       ].map(([k, v, c]) => `<div class="tk-mcell"><small>${k}</small><b class="num ${c}">${v}</b></div>`).join('');
       const redrawComb = u => renderEquityChart(el('stCombinedChart'), portfolioSim, u, redrawComb);
       redrawComb('money');
-      status.textContent = `${results.length} strateji birleştirildi (${fmtDate(commonDays[0])} → ${fmtDate(commonDays[commonDays.length - 1])}).`;
+      status.textContent = `${results.length} strateji ${targetCcy} cinsinde birleştirildi (${fmtDate(portfolioSim.series[0].day)} → ${fmtDate(last.day)})${portfolioSim.reliable ? ' · ✅ Veri doğrulandı' : ' · ⚠️ Veri kalitesi uyarısı'}.`;
     } catch (err) {
       status.textContent = 'Birleşik simülasyon hatası: ' + (err?.message || err);
     }
@@ -919,6 +1047,14 @@ window.TradeStudio = (() => {
                   <option value="crypto">🪙 Kripto OKX USDT (365g/yıl)</option>
                 </select>
               </label>
+              <label>Portföy para birimi
+                <select name="portfolioCurrency" id="stPortfolioCurrency" aria-label="Portföy para birimi">
+                  <option value="USD" selected>🇺🇸 USD ($ — Varsayılan)</option>
+                  <option value="TRY">🇹🇷 TRY (₺ — Tarihsel USD/TRY)</option>
+                  <option value="EUR">🇪🇺 EUR (€ — Tarihsel EUR/USD)</option>
+                  <option value="USDT">🪙 USDT (Gerçek USDT/USD kuru)</option>
+                </select>
+              </label>
               <label>Kural motoru
                 <select name="ruleType">
                   <option value="momentum">Momentum / Kalkan Lideri</option>
@@ -949,7 +1085,7 @@ window.TradeStudio = (() => {
                 </select>
               </label>
               <label>Güvenli liman (opsiyonel)
-                <input name="safeSymbol" type="text" value="BIL" placeholder="BIL veya boş (Nakit)" autocapitalize="characters" spellcheck="false">
+                <input name="safeSymbol" type="text" value="BIL" placeholder="BIL, SGOV veya boş (Nakit)" autocapitalize="characters" spellcheck="false">
               </label>
               <label>SMA trend filtresi (gün, 0=kapalı)
                 <input name="smaDays" type="number" min="0" max="252" step="1" value="200">
@@ -968,7 +1104,7 @@ window.TradeStudio = (() => {
               <label>Maks. brüt maruziyet (%)
                 <input name="fraction" type="number" min="10" max="100" step="1" value="100">
               </label>
-              <label>Başlangıç bütçesi ($ / USDT)
+              <label>Başlangıç bütçesi (Portföy para birimi)
                 <input name="capital" type="number" min="20" max="10000000" step="any" value="1000" required>
               </label>
               <label>Platform / aracı kurum (ücret otomatik dolar)
@@ -1002,7 +1138,7 @@ window.TradeStudio = (() => {
                   </optgroup>
                 </select>
               </label>
-              <label>Sabit komisyon ($ / emir)
+              <label>Sabit komisyon (emir başı)
                 <input name="feeFlat" type="number" min="0" max="100" step="any" value="0.5">
               </label>
               <label>Oransal komisyon (% / işlem)
@@ -1062,10 +1198,11 @@ window.TradeStudio = (() => {
               <button type="submit" id="stSaveBtn" class="st-btn-pri">+ Portföyüme ekle</button>
               <button type="button" id="stCancelEdit" class="us-mode" hidden>Yeni stratejiye dön</button>
             </div>
-            <p class="note" id="stSimStatus" role="status" style="margin:4px 0 0">Parametreleri, platform ücretini ve risk limitlerini seçip gerçek toplam-getiri verisiyle simüle edebilirsin.</p>
+            <p class="note" id="stSimStatus" role="status" style="margin:4px 0 0">Parametreleri, portföy para birimini, platform ücretini ve risk limitlerini seçip gerçek toplam-getiri verisiyle simüle edebilirsin.</p>
           </form>
 
           <div id="stSimOut" class="st-simout" hidden>
+            <div id="stQualityBanner" class="st-warn-banner st-warn-bad" hidden style="margin:0 0 12px"></div>
             <div class="tk-metrics" id="stKpis"></div>
             <div class="tb-sample" style="margin-top:12px"><div class="tb-plot" id="stChart"></div></div>
             <div id="stValPanel"></div>
@@ -1076,9 +1213,17 @@ window.TradeStudio = (() => {
           <div class="st-head">
             <div>
               <h3>📚 Kişisel Strateji Portföyüm (Çoklu Strateji)</h3>
-              <p class="note" style="margin:4px 0 0">Birden fazla stratejiyi aynı anda ekle, her birine ayrı bakiye ata veya + bakiye ekle, hepsini birleşik portföy olarak test et.</p>
+              <p class="note" style="margin:4px 0 0">Birden fazla stratejiyi ekle; farklı para birimleri asla doğrudan toplanmaz, seçilen ortak para biriminde tarihsel FX kuruyla birleştirilir.</p>
             </div>
-            <button type="button" id="stCombinedBtn" class="st-btn-sec">📊 Tümünü Birlikte Simüle Et</button>
+            <div class="st-comb-ctrl">
+              <select id="stCombinedCurrency" class="st-ccy-select" aria-label="Birleşik portföy para birimi">
+                <option value="USD" selected>Birleşik: USD ($)</option>
+                <option value="TRY">Birleşik: TRY (₺)</option>
+                <option value="EUR">Birleşik: EUR (€)</option>
+                <option value="USDT">Birleşik: USDT</option>
+              </select>
+              <button type="button" id="stCombinedBtn" class="st-btn-sec">📊 Tümünü Birlikte Simüle Et</button>
+            </div>
           </div>
           <div class="tk-psum" id="stPortSummary"></div>
           <p class="note" id="stPortStatus" role="status" style="margin:0 0 10px"></p>

@@ -562,3 +562,344 @@ test('7. Zero look-ahead invariance: future price mutations never alter historic
   const tradesMut = simMut.trades.filter(t => t.day <= days[cutoff]);
   assert.deepEqual(tradesMut, tradesOrig, 'Historical trades must be 100% identical regardless of future bars');
 });
+
+// =========================================================================
+// 8. BM-055 FINANCIAL DATA INTEGRITY VALIDATION (Missing, Invalid, Duplicate, Out-of-Order, Stale, Unadjusted)
+// =========================================================================
+test('8. BM-055 validateFinancialSeries detects missing (no zero-fill), invalid, duplicate, out-of-order, stale & unadjusted dividend data', () => {
+  const days = makeBusinessDays(40, '2025-01-02');
+  const bars = days.map((day, i) => ({
+    day,
+    timestamp: `${day}T21:00:00.000Z`,
+    available_at: `${day}T21:00:00.000Z`,
+    open: 100 + i * 0.2,
+    close: 100 + i * 0.2,
+    adjOpen: (100 + i * 0.2) * (0.95 + 0.05 * (i / 39)),
+    adjClose: (100 + i * 0.2) * (0.95 + 0.05 * (i / 39)),
+    volume: 1e6
+  }));
+
+  // Clean series -> verified & reliable
+  const clean = engine.validateFinancialSeries({
+    symbol: 'BIL',
+    source: 'yahoo_finance',
+    currency: 'USD',
+    adjusted: true,
+    adjustment_type: 'total_return_adj',
+    corporateEvents: { dividendsCount: 2, splitsCount: 0 },
+    bars
+  }, { kind: 'price', asOfDay: days[days.length - 1] });
+  assert.equal(clean.quality_status, 'verified');
+  assert.equal(clean.reliable, true);
+  assert.equal(clean.missingCount, 0);
+  assert.equal(clean.invalidCount, 0);
+  assert.equal(clean.duplicateCount, 0);
+  assert.equal(clean.outOfOrderCount, 0);
+  for (const field of engine.STANDARD_RECORD_FIELDS) {
+    assert.ok(field in clean, `Standard field ${field} must exist on validation report`);
+  }
+
+  // Dirty series: missing (null close), invalid (<= 0), duplicate day, out-of-order day
+  const dirtyBars = [
+    bars[0],
+    bars[2], // out of order relative to bars[1]
+    bars[1],
+    bars[2], // duplicate
+    { ...bars[3], close: null, adjClose: null }, // missing -> NEVER zero-filled!
+    { ...bars[4], close: -5, adjClose: -5 }, // invalid
+    ...bars.slice(5)
+  ];
+  const dirty = engine.validateFinancialSeries({
+    symbol: 'BAD',
+    source: 'yahoo_finance',
+    currency: 'USD',
+    adjusted: true,
+    bars: dirtyBars
+  }, { kind: 'price', asOfDay: days[days.length - 1] });
+  assert.equal(dirty.quality_status, 'degraded');
+  assert.equal(dirty.reliable, false);
+  assert.equal(dirty.missingCount, 1);
+  assert.equal(dirty.invalidCount, 1);
+  assert.equal(dirty.duplicateCount, 1);
+  assert.ok(dirty.outOfOrderCount >= 1);
+
+  // Stale series -> stale & unreliable
+  const stale = engine.validateFinancialSeries({
+    symbol: 'OLD',
+    source: 'yahoo_finance',
+    currency: 'USD',
+    adjusted: true,
+    bars: bars.slice(0, 15)
+  }, { kind: 'price', asOfDay: '2026-06-01', maxStaleDays: 10 });
+  assert.equal(stale.quality_status, 'stale');
+  assert.equal(stale.reliable, false);
+  assert.ok(stale.staleDays > 100);
+
+  // Unadjusted dividend discrepancy: dividendsCount > 0 yet adjClose === close -> degraded & unreliable
+  const fakeAdjBars = days.map((day, i) => ({
+    day,
+    open: 91.5,
+    close: 91.5,
+    adjOpen: 91.5,
+    adjClose: 91.5,
+    volume: 5e6
+  }));
+  const suspect = engine.validateFinancialSeries({
+    symbol: 'BIL',
+    source: 'yahoo_finance',
+    currency: 'USD',
+    adjusted: true,
+    adjustment_type: 'total_return_adj',
+    corporateEvents: { dividendsCount: 12, splitsCount: 0 },
+    bars: fakeAdjBars
+  }, { kind: 'price' });
+  assert.equal(suspect.quality_status, 'degraded');
+  assert.equal(suspect.reliable, false);
+  assert.equal(suspect.adjustment_type, 'unverified');
+
+  // Verify backtest propagates degraded dataQuality as reliable: false (never marks unreliable result as reliable!)
+  const longDays = makeBusinessDays(90, '2025-01-02');
+  const flatFake = longDays.map(day => ({ day, open: 91.5, close: 91.5, adjOpen: 91.5, adjClose: 91.5, volume: 5e6 }));
+  const dsSuspect = engine.alignDataset({
+    BIL: { symbol: 'BIL', source: 'yahoo_finance', currency: 'USD', adjusted: true, corporateEvents: { dividendsCount: 10, splitsCount: 0 }, bars: flatFake }
+  });
+  const simSuspect = engine.runBacktest(
+    { market: 'us', ruleType: 'equal_hold', rebalance: 'monthly', symbols: ['BIL'], benchmark: 'BIL', capital: 1000, feeFlat: 0, slipPct: 0, risk: { spreadBps: 0 } },
+    dsSuspect,
+    makeConstRf(longDays, 4.0),
+    { evalStartIndex: 25, minEvalBars: 20 }
+  );
+  assert.equal(simSuspect.reliable, false, 'Backtest on degraded/unverified data must set reliable === false');
+  assert.equal(simSuspect.dataQuality.status, 'degraded');
+});
+
+// =========================================================================
+// 9. BM-055 POINT-IN-TIME AVAILABILITY (available_at <= decisionTimestamp)
+// =========================================================================
+test('9. BM-055 point-in-time guard blocks future available_at bars and future-released RF rates', () => {
+  const days = makeBusinessDays(120, '2024-01-02');
+  const pricesA = days.map((_, i) => 100 * Math.pow(1.001, i));
+  const barsA = days.map((day, i) => ({
+    day,
+    timestamp: `${day}T21:00:00.000Z`,
+    // Bar 80 has future available_at (3 days after its bar timestamp!)
+    available_at: i === 80 ? `${days[83]}T21:00:00.000Z` : `${day}T21:00:00.000Z`,
+    open: pricesA[i],
+    close: pricesA[i],
+    adjOpen: pricesA[i],
+    adjClose: pricesA[i],
+    volume: 1e7
+  }));
+
+  const ds = engine.alignDataset({
+    SPY: { symbol: 'SPY', source: 'yahoo_finance', currency: 'USD', adjusted: true, bars: barsA }
+  });
+
+  // RF rate jumps from 2% to 6% on day 50, but is only available_at on day 55!
+  const rfPit = [
+    { day: days[0], available_at: `${days[0]}T12:00:00.000Z`, ratePct: 2.0 },
+    { day: days[50], available_at: `${days[55]}T22:00:00.000Z`, ratePct: 6.0 }
+  ];
+  const rfAligned = engine.alignRiskFree(days, rfPit, 252, null, ds.decisionTs);
+  approx(rfAligned.annualRates[52], 0.02, 1e-12, 'Day 52 must still see 2% because 6% is not available until day 55 22:00Z');
+  approx(rfAligned.annualRates[55], 0.02, 1e-12, 'Day 55 21:00Z decision still precedes 22:00Z release');
+  approx(rfAligned.annualRates[56], 0.06, 1e-12, 'Day 56 sees 6% once available_at <= decisionTs');
+
+  const sim = engine.runBacktest(
+    { market: 'us', ruleType: 'momentum', rebalance: 'daily', symbols: ['SPY'], benchmark: 'SPY', smaDays: 20, momDays: 10, capital: 10000, feeFlat: 0, slipPct: 0, risk: { spreadBps: 0 } },
+    ds,
+    rfPit,
+    { evalStartIndex: 30, minEvalBars: 20 }
+  );
+  assert.ok(sim.dataQuality.pointInTimeBlocked > 0, 'Point-in-time violation on bar 80 must be detected and blocked');
+  assert.equal(sim.reliable, false, 'Point-in-time block must degrade reliability flag');
+});
+
+// =========================================================================
+// 10. BM-055 SIGNAL VS EXECUTION PRICE SEPARATION + BIL/SGOV REGULAR DISTRIBUTIONS
+// =========================================================================
+test('10. BM-055 separates signalPrice (adjusted) from execOpen (execution fill) and handles splits & BIL/SGOV monthly distributions', () => {
+  const days = makeBusinessDays(150, '2024-01-02');
+  // 2-for-1 split on bar 100 in raw_plus_div_reinvest mode: raw price halves, adjClose stays smooth upward trend
+  const rawBars = days.map((day, i) => {
+    const smooth = 100 * Math.pow(1.0015, i);
+    const split = i === 100 ? 2 : 1;
+    const rawPx = i >= 100 ? smooth / 2 : smooth;
+    return {
+      day,
+      open: rawPx,
+      close: rawPx,
+      adjOpen: smooth,
+      adjClose: smooth,
+      div: 0,
+      split,
+      volume: 1e7
+    };
+  });
+
+  const dsSplit = engine.alignDataset(
+    { AAPL: { symbol: 'AAPL', source: 'yahoo_finance', currency: 'USD', adjusted: false, bars: rawBars } },
+    { dividendMode: 'raw_plus_div_reinvest' }
+  );
+  // Signal price uses adjusted close, while execOpen uses raw execution price
+  approx(dsSplit.signalPrice.AAPL[100], dsSplit.signalPrice.AAPL[99] * 1.0015, 1e-9, 'signalPrice must remain smooth across 2-for-1 split');
+  approx(dsSplit.execOpen.AAPL[100] * 2, dsSplit.signalPrice.AAPL[100], 1e-9, 'execOpen reflects unadjusted post-split price');
+
+  const simSplit = engine.runBacktest(
+    { market: 'us', ruleType: 'momentum', rebalance: 'daily', symbols: ['AAPL'], benchmark: 'AAPL', smaDays: 30, momDays: 15, capital: 10000, feeFlat: 0, slipPct: 0, risk: { spreadBps: 0 } },
+    dsSplit,
+    makeConstRf(days, 0),
+    { evalStartIndex: 35, minEvalBars: 20 }
+  );
+  // Because signals use adjusted signalPrice, AAPL never falsely drops below SMA30 on the 2-for-1 split day!
+  const postSplitSells = simSplit.trades.filter(t => t.side === 'SELL');
+  assert.equal(postSplitSells.length, 0, '2-for-1 stock split must NOT trigger a false SMA sell signal');
+  const expectedSplitRet = (dsSplit.signalPrice.AAPL[149] / dsSplit.signalPrice.AAPL[36] - 1) * 100;
+  approx(simSplit.totalPct, expectedSplitRet, 0.05, 'Split-adjusted total return preserved accurately');
+
+  // Verify mutating execOpen on non-trade bars NEVER changes signals!
+  const barsA = days.map((day, i) => ({
+    day, open: 100 * Math.pow(1.001, i), close: 100 * Math.pow(1.001, i),
+    adjOpen: 100 * Math.pow(1.001, i), adjClose: 100 * Math.pow(1.001, i), volume: 1e7
+  }));
+  const barsOpenMut = barsA.map((b, i) => (i === 75 ? { ...b, open: b.open * 0.7, adjOpen: b.adjOpen * 0.7 } : b));
+  const cfgHold = { market: 'us', ruleType: 'momentum', rebalance: 'monthly', symbols: ['SPY'], benchmark: 'SPY', smaDays: 30, momDays: 15, capital: 10000, feeFlat: 0, slipPct: 0, risk: { spreadBps: 0 } };
+  const s1 = engine.runBacktest(cfgHold, engine.alignDataset({ SPY: { adjusted: true, bars: barsA } }), makeConstRf(days, 0), { evalStartIndex: 35 });
+  const s2 = engine.runBacktest(cfgHold, engine.alignDataset({ SPY: { adjusted: true, bars: barsOpenMut } }), makeConstRf(days, 0), { evalStartIndex: 35 });
+  assert.deepEqual(s1.series.map(p => p.held), s2.series.map(p => p.held), 'Mutating execution open price must NEVER alter signal decisions');
+
+  // Synthetic BIL & SGOV regular monthly distribution ETF check (~5% annual yield via monthly ex-div drops)
+  const etfDays = makeBusinessDays(260, '2024-01-02');
+  let cumAdjFactor = 1.0;
+  const makeDistEtf = (annualYield, baseNav) => {
+    const monthlyDiv = baseNav * (annualYield / 12);
+    const raw = [];
+    const divs = [];
+    for (let i = 0; i < etfDays.length; i++) {
+      const isEx = i > 0 && etfDays[i].slice(0, 7) !== etfDays[i - 1].slice(0, 7);
+      const dayInMonth = i % 21;
+      const accrued = baseNav + monthlyDiv * (dayInMonth / 21);
+      raw.push(accrued);
+      divs.push(isEx ? monthlyDiv : 0);
+    }
+    // Build exact backward total-return adjusted price
+    const adj = new Array(etfDays.length);
+    let factor = 1.0;
+    for (let i = etfDays.length - 1; i >= 0; i--) {
+      adj[i] = raw[i] * factor;
+      if (divs[i] > 0 && i > 0) factor *= raw[i - 1] / (raw[i - 1] + divs[i]);
+    }
+    return etfDays.map((day, i) => ({
+      day, open: raw[i], close: raw[i], adjOpen: adj[i], adjClose: adj[i], div: divs[i], split: 1, volume: 5e6
+    }));
+  };
+  const bilBars = makeDistEtf(0.05, 91.4);
+  const sgovBars = makeDistEtf(0.052, 100.3);
+  const dsEtf = engine.alignDataset({
+    BIL: { symbol: 'BIL', source: 'yahoo_finance', currency: 'USD', adjusted: true, corporateEvents: { dividendsCount: 11, splitsCount: 0 }, bars: bilBars },
+    SGOV: { symbol: 'SGOV', source: 'yahoo_finance', currency: 'USD', adjusted: true, corporateEvents: { dividendsCount: 11, splitsCount: 0 }, bars: sgovBars }
+  });
+  const simBil = engine.runBacktest(
+    { market: 'us', ruleType: 'equal_hold', rebalance: 'monthly', symbols: ['BIL'], benchmark: 'BIL', capital: 10000, feeFlat: 0, slipPct: 0, risk: { spreadBps: 0 } },
+    dsEtf, makeConstRf(etfDays, 5.0), { evalStartIndex: 25 }
+  );
+  const simSgov = engine.runBacktest(
+    { market: 'us', ruleType: 'equal_hold', rebalance: 'monthly', symbols: ['SGOV'], benchmark: 'SGOV', capital: 10000, feeFlat: 0, slipPct: 0, risk: { spreadBps: 0 } },
+    dsEtf, makeConstRf(etfDays, 5.0), { evalStartIndex: 25 }
+  );
+  assert.ok(simBil.totalPct > 4.0 && simBil.totalPct < 6.0, `BIL total return (${simBil.totalPct.toFixed(2)}%) should reflect ~5% distributions`);
+  assert.ok(simSgov.totalPct > 4.2 && simSgov.totalPct < 6.2, `SGOV total return (${simSgov.totalPct.toFixed(2)}%) should reflect ~5.2% distributions`);
+  approx(simBil.totalPct, simBil.benchPct, 0.05, 'BIL strategy & benchmark use identical total-return methodology');
+  approx(simSgov.totalPct, simSgov.benchPct, 0.05, 'SGOV strategy & benchmark use identical total-return methodology');
+});
+
+// =========================================================================
+// 11. BM-055 MULTI-CURRENCY NORMALIZATION (USD/TRY/EUR/USDT, FX Attribution, Non-1.0 USDT, No Direct Mixing)
+// =========================================================================
+test('11. BM-055 multi-currency normalization separates local vs FX return, uses real USDT/USD, and blocks summing mixed currencies without FX', () => {
+  const days = makeBusinessDays(90, '2024-01-02');
+  // THYAO.IS gains +50% in TRY while USD/TRY rises from 30 -> 37.5 (+25% USDTRY => TRY weakens -20% vs USD!)
+  // Exact USD total return = (1 + 0.50) * (30 / 37.5) - 1 = 1.50 * 0.80 - 1 = +20.00%
+  // Exact local return = +50.00%, exact FX return = -20.00%, identity: (1 + 0.50) * (1 - 0.20) = 1.20!
+  const evalStart = 25;
+  const span = days.length - 1 - (evalStart + 1); // entry happens at evalStart+1 open
+  const tryPrices = days.map((_, i) => {
+    const t = Math.max(0, (i - (evalStart + 1)) / span);
+    return 100 * Math.pow(1.5, t);
+  });
+  const usdTryRates = days.map((_, i) => {
+    const t = Math.max(0, (i - (evalStart + 1)) / span);
+    return 30 * Math.pow(1.25, t);
+  });
+  // USDT depegs from 1.000 -> 0.980 (-2.0% vs USD) — engine must NOT assume 1 USDT === 1 USD!
+  const usdtUsdRates = days.map((_, i) => {
+    const t = Math.max(0, (i - (evalStart + 1)) / span);
+    return 1.0 * Math.pow(0.98, t);
+  });
+  const eurUsdRates = days.map((_, i) => {
+    const t = Math.max(0, (i - (evalStart + 1)) / span);
+    return 1.10 * Math.pow(1.05, t);
+  });
+
+  const fxSeries = {
+    pairs: {
+      USDTRY: { symbol: 'USDTRY=X', source: 'yahoo_finance', currency: 'TRY', series: days.map((day, i) => ({ day, open: usdTryRates[i], close: usdTryRates[i] })) },
+      EURUSD: { symbol: 'EURUSD=X', source: 'yahoo_finance', currency: 'USD', series: days.map((day, i) => ({ day, open: eurUsdRates[i], close: eurUsdRates[i] })) },
+      USDTUSD: { symbol: 'USDT-USD', source: 'yahoo_finance', currency: 'USD', series: days.map((day, i) => ({ day, open: usdtUsdRates[i], close: usdtUsdRates[i] })) }
+    }
+  };
+
+  const dsTry = engine.alignDataset({
+    'THYAO.IS': { symbol: 'THYAO.IS', source: 'yahoo_finance', currency: 'TRY', adjusted: true, bars: days.map((day, i) => ({ day, open: tryPrices[i], close: tryPrices[i], adjOpen: tryPrices[i], adjClose: tryPrices[i], volume: 1e7 })) }
+  });
+  const cfgTry = {
+    market: 'us', portfolioCurrency: 'USD', ruleType: 'equal_hold', rebalance: 'monthly',
+    symbols: ['THYAO.IS'], benchmark: 'THYAO.IS', capital: 1000, feeFlat: 0, slipPct: 0,
+    risk: { spreadBps: 0, impactCoeff: 0, cashInterestCapture: 0 }
+  };
+
+  // Guard: evaluating TRY asset in USD without FX data MUST throw FX_RATE_MISSING!
+  assert.throws(
+    () => engine.runBacktest(cfgTry, dsTry, makeConstRf(days, 0), { evalStartIndex: evalStart }),
+    err => err.code === 'FX_RATE_MISSING'
+  );
+
+  // With historical USDTRY FX: exact +20% USD total, +50% local TRY, -20% FX effect!
+  const simTryInUsd = engine.runBacktest(cfgTry, dsTry, makeConstRf(days, 0), { evalStartIndex: evalStart, fxSeries });
+  approx(simTryInUsd.totalPct, 20.0, 0.05, 'USD total return of +50% TRY asset under +25% USDTRY');
+  approx(simTryInUsd.localReturnPct, 50.0, 0.05, 'Local TRY asset return');
+  approx(simTryInUsd.fxReturnPct, -20.0, 0.05, 'FX effect of TRY weakening 30 -> 37.5');
+  // Exact multiplicative attribution identity: (1 + R_local) * (1 + R_fx) === 1 + R_total
+  const prod = (1 + simTryInUsd.localReturnPct / 100) * (1 + simTryInUsd.fxReturnPct / 100) - 1;
+  approx(prod * 100, simTryInUsd.totalPct, 1e-6, 'Exact multiplicative local * FX attribution identity');
+
+  // Non-1.0 USDT/USD test: BTC-USDT flat in USDT (0% local) while USDT drops 1.00 -> 0.98 (-2% in USD)
+  const btcBars = days.map(day => ({ day, open: 50000, close: 50000, adjOpen: 50000, adjClose: 50000, volume: 1e9 }));
+  const dsBtc = engine.alignDataset({
+    'BTC-USDT': { symbol: 'BTC-USDT', source: 'okx_spot', currency: 'USDT', adjusted: true, bars: btcBars }
+  });
+  const simBtcInUsd = engine.runBacktest(
+    { market: 'crypto', portfolioCurrency: 'USD', ruleType: 'equal_hold', rebalance: 'monthly', symbols: ['BTC-USDT'], benchmark: 'BTC-USDT', capital: 1000, feeFlat: 0, slipPct: 0, risk: { spreadBps: 0, cashInterestCapture: 0 } },
+    dsBtc, makeConstRf(days, 0), { evalStartIndex: evalStart, fxSeries }
+  );
+  approx(simBtcInUsd.localReturnPct, 0.0, 1e-4, 'BTC-USDT flat in USDT has 0% local return');
+  approx(simBtcInUsd.fxReturnPct, -2.0, 0.05, 'USDT depeg 1.00 -> 0.98 creates -2% FX return (never assumed 1.0)');
+  approx(simBtcInUsd.totalPct, -2.0, 0.05, 'Total USD return captures real USDT/USD depeg');
+
+  // Guard: combinePortfoliosInCurrency MUST throw FX_RATE_MISSING when mixing USD + TRY strategies without FX
+  const simTryNative = engine.runBacktest(
+    { ...cfgTry, portfolioCurrency: 'TRY', capital: 30000 },
+    dsTry, makeConstRf(days, 0), { evalStartIndex: evalStart }
+  );
+  assert.throws(
+    () => engine.combinePortfoliosInCurrency([simBtcInUsd, simTryNative], 'USD', null, makeConstRf(days, 0)),
+    err => err.code === 'FX_RATE_MISSING'
+  );
+
+  // Combining USD ($1000) + TRY (30,000 TRY = $1000 at start rate 30) in USD -> start capital === $2000 (NEVER 31,000!)
+  const comb = engine.combinePortfoliosInCurrency([simBtcInUsd, simTryNative], 'USD', fxSeries, makeConstRf(days, 0));
+  approx(comb.capital, 2000.0, 1e-4, 'Combined start capital converts 30,000 TRY / 30 = $1000 + $1000 = $2000');
+  // End equity: BTC-USDT ($980) + THYAO.IS (45,000 TRY / 37.5 = $1200) = $2180!
+  approx(comb.endEquity, 2180.0, 1.0, 'Combined end equity uses historical end FX rate');
+});
+
