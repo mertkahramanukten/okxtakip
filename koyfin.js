@@ -25,6 +25,7 @@ window.TradeKoyfin = (() => {
   let dashData = null;
   let ycData = null;
   let sentData = null;
+  let macroData = null;
   let sentMethod = 'percentile'; // 'percentile' | 'zscore'
   let sentScopeId = 'BTC';
   let sentWeights = {}; // { [scopeId]: { [compId]: number } }
@@ -687,6 +688,125 @@ window.TradeKoyfin = (() => {
       ${altHtml}`;
   }
 
+  async function loadMacro(force = false) {
+    const box = el('kfMacroBody');
+    if (!box) return;
+    if (macroData && !force) { renderMacro(); return; }
+    box.innerHTML = '<p class="note">12 doğrulanmış FRED makroekonomik serisi yükleniyor ve türetilmiş göstergeler yerel olarak hesaplanıyor…</p>';
+    try {
+      const res = await host.fetchMarket({ action: 'macro' });
+      if (res && Array.isArray(res.indicators)) {
+        macroData = res;
+        renderMacro();
+      } else {
+        box.innerHTML = '<p class="note">FRED makroekonomik verisi alınamadı.</p>';
+      }
+    } catch (err) {
+      box.innerHTML = `<p class="note">Makro verisi yüklenemedi: ${esc(err?.message || err)}</p>`;
+    }
+  }
+
+  function renderMacro() {
+    const box = el('kfMacroBody');
+    const eng = window.MacroAnalytics;
+    if (!box || !macroData || !eng) return;
+
+    const d = eng.computeDerivedIndicators(macroData.rawSeries || {});
+    const inds = Array.isArray(macroData.indicators) ? macroData.indicators : [];
+
+    const sgn = (v, u = '', dec = 2) => v == null ? '—' : `${v > 0.0005 ? '+' : ''}${nf(v, dec)}${u}`;
+    const card = (title, main, sub, clsName = '') =>
+      `<div class="tk-mcell"><small>${title}</small><b class="num ${clsName}">${main}</b><small>${sub}</small></div>`;
+
+    const derivedGrid = `<div class="tk-metrics" id="kfMacroDerived" style="margin-top:0">
+      ${card(
+        'Yıllık Enflasyon (Yerel)',
+        d.annualInflation.available ? `%${nf(d.annualInflation.headlineYoYPct, 2)} · Çekirdek %${nf(d.annualInflation.coreYoYPct, 2)}` : '—',
+        `CPIAUCSL & CPILFESL YoY (${esc(d.annualInflation.asOf || '—')})`,
+        (d.annualInflation.headlineYoYPct ?? 0) > 3 ? 'neg' : 'pos'
+      )}
+      ${card(
+        'Enflasyon Eğilimi (3A)',
+        esc(d.inflationTrend.label),
+        d.inflationTrend.available ? `YoY 3A: ${sgn(d.inflationTrend.headlineDelta3m, ' puan')} · Çekirdek: ${sgn(d.inflationTrend.coreDelta3m, ' puan')} · 3A Yıllık: %${nf(d.inflationTrend.annualized3mPct, 2)}` : 'Veri yok',
+        d.inflationTrend.direction === 'rising' ? 'neg' : (d.inflationTrend.direction === 'cooling' ? 'pos' : '')
+      )}
+      ${card(
+        'Faiz Değişim Eğilimi',
+        esc(d.rateTrend.label),
+        d.rateTrend.available ? `Fed: %${nf(d.rateTrend.fedFundsLast, 2)} (6A ${sgn(d.rateTrend.fedFundsChg6m)}) · 3A:${sgn(d.rateTrend.dgs3mChg3m)} · 10Y:${sgn(d.rateTrend.dgs10Chg3m)} · Reel:${sgn(d.rateTrend.realFedFunds)}` : 'Veri yok',
+        d.rateTrend.direction === 'hiking' ? 'neg' : (d.rateTrend.direction === 'cutting' ? 'pos' : '')
+      )}
+      ${card(
+        'Getiri Eğrisi İnversiyonu',
+        esc(d.yieldCurveInversion.label),
+        d.yieldCurveInversion.available ? `10Y−2Y: ${sgn(d.yieldCurveInversion.t10y2y)} · 10Y−3A: ${sgn(d.yieldCurveInversion.t10y3m)}` : 'Veri yok',
+        d.yieldCurveInversion.inverted ? 'neg' : 'pos'
+      )}
+      ${card(
+        'Kredi Riski Değişimi (HY OAS)',
+        esc(d.creditRiskChange.label),
+        d.creditRiskChange.available ? `Düzey: %${nf(d.creditRiskChange.lastPct, 2)} · 1A: ${d.creditRiskChange.chg1mBps != null ? (d.creditRiskChange.chg1mBps >= 0 ? '+' : '') + d.creditRiskChange.chg1mBps + ' bps' : '—'} · 3A: ${d.creditRiskChange.chg3mBps != null ? (d.creditRiskChange.chg3mBps >= 0 ? '+' : '') + d.creditRiskChange.chg3mBps + ' bps' : '—'}` : 'Veri yok',
+        d.creditRiskChange.direction === 'widening' ? 'neg' : (d.creditRiskChange.direction === 'tightening' ? 'pos' : '')
+      )}
+      ${card(
+        'ABD Doları Eğilimi (DTWEXBGS)',
+        esc(d.dollarTrend.label),
+        d.dollarTrend.available ? `Son: ${nf(d.dollarTrend.last, 2)} · 1A: ${sgn(d.dollarTrend.chg1mPct, '%')} · 3A: ${sgn(d.dollarTrend.chg3mPct, '%')} · SMA50: ${sgn(d.dollarTrend.vsSma50Pct, '%')}` : 'Veri yok',
+        d.dollarTrend.direction === 'strengthening' ? 'pos' : (d.dollarTrend.direction === 'weakening' ? 'neg' : '')
+      )}
+    </div>`;
+
+    const rowsHtml = inds.map(r => {
+      const dec = r.id === 'NFCI' ? 3 : 2;
+      const alfredBadge = r.alfredRequiredForBacktest
+        ? '<span class="st-val-badge warn">Revize Edilir · Backtest = ALFRED</span>'
+        : '<span class="st-val-badge good">Piyasa Kapanışı (T+1)</span>';
+      return `<tr>
+        <td><b>${esc(r.id)}</b><small>${esc(r.label)}</small></td>
+        <td class="num"><b>${r.last != null ? nf(r.last, dec) : '—'}</b> <small style="display:inline">${esc(r.unit || '')}</small></td>
+        <td class="num">${r.chg1m != null ? sgn(r.chg1m, '', dec) : '—'}</td>
+        <td class="num">${r.chg3m != null ? sgn(r.chg3m, '', dec) : '—'}</td>
+        <td class="num">${esc(r.lastDay || '—')}</td>
+        <td>${alfredBadge}</td>
+        <td><small style="white-space:normal">${esc(r.license || '')}</small></td>
+      </tr>`;
+    }).join('');
+
+    box.innerHTML = `
+      ${derivedGrid}
+      <div class="st-warn-banner" style="margin:12px 0">🛡️ <b>ALFRED &amp; Yayın Tarihi Kuralı:</b> ${esc(macroData.alfredPolicy || '')}</div>
+      <div class="st-val-card">
+        <h4>
+          <span>🏛️ 12 Doğrulanmış FRED Makro Göstergesi &amp; Lisans/Revizyon Denetimi</span>
+          <span class="st-val-badge good">${inds.filter(x => x.available).length} / ${inds.length} Aktif</span>
+        </h4>
+        <div class="kf-table-wrap">
+          <table class="kf-table">
+            <thead><tr><th>FRED Kodu / Gösterge</th><th>Son Değer</th><th>1A Fark</th><th>3A Fark</th><th>Tarih</th><th>Backtest / ALFRED Kuralı</th><th>Kullanım Koşulu</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="st-val-card" style="margin-top:12px">
+        <h4><span>🕰️ ALFRED Point-in-Time Vintage Doğrulayıcı (Revize Edilen Seriler)</span></h4>
+        <p class="note" style="margin:0 0 8px;font-size:12px">Belirli bir geçmiş tarihte piyasanın gerçekten bildiği (revize edilmemiş) makro veri sürümünü ALFRED üzerinden kontrol et.</p>
+        <form id="kfAlfredForm" class="usform" style="margin:0;padding:0;border:0">
+          <select id="kfAlfSeries" aria-label="ALFRED serisi" style="min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ink)">
+            <option value="CPIAUCSL">CPIAUCSL (ABD TÜFE)</option>
+            <option value="CPILFESL">CPILFESL (Çekirdek TÜFE)</option>
+            <option value="UNRATE">UNRATE (İşsizlik)</option>
+            <option value="FEDFUNDS">FEDFUNDS (Fed Faizi)</option>
+            <option value="NFCI">NFCI (Finansal Koşullar)</option>
+            <option value="DTWEXBGS">DTWEXBGS (Dolar Endeksi)</option>
+          </select>
+          <input id="kfAlfDate" type="date" value="2024-06-15" aria-label="Vintage tarihi" style="min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ink)">
+          <button type="submit" class="st-btn-sec" style="min-height:40px">🔍 ALFRED Sürümünü Getir</button>
+        </form>
+        <div id="kfAlfredOut" class="note" style="margin-top:8px"></div>
+      </div>`;
+  }
+
   function mount(api) {
     host = api;
     const root = el('kfMount');
@@ -695,12 +815,13 @@ window.TradeKoyfin = (() => {
       <div class="st-head" style="margin-bottom:10px">
         <div>
           <h3>🔭 Makro &amp; Piyasa Analiz Panosu <span class="us-pill" id="kfAlertBadge" style="margin-left:6px;font-size:11.5px">0 uyarı</span></h3>
-          <p class="note" id="kfStatus" style="margin:4px 0 0">Sektör/faktör ısı haritası, ABD getiri eğrisi, risk–getiri dağılımı, portföy röntgeni, deneysel çoklu-piyasa duyarlılığı ve uyarı merkezi.</p>
+          <p class="note" id="kfStatus" style="margin:4px 0 0">Sektör/faktör ısı haritası, 12 FRED makro göstergesi + ALFRED vintage, deneysel çoklu-piyasa duyarlılığı, ABD getiri eğrisi, risk–getiri dağılımı, portföy röntgeni ve uyarı merkezi.</p>
         </div>
         <button type="button" id="kfRefreshBtn" class="us-mode">↻ Panoyu Yenile</button>
       </div>
       <div class="us-modes" id="kfTabs" role="tablist" aria-label="Piyasa analiz görünümleri" style="margin-bottom:12px">
         <button type="button" class="us-mode" role="tab" data-kfpane="heatmap" aria-pressed="true" aria-selected="true">🔥 Sektör &amp; Faktör Isı Haritası</button>
+        <button type="button" class="us-mode" role="tab" data-kfpane="macro" aria-pressed="false" aria-selected="false">🏛️ Makro (FRED)</button>
         <button type="button" class="us-mode" role="tab" data-kfpane="sentiment" aria-pressed="false" aria-selected="false">🧭 Piyasa Duyarlılığı</button>
         <button type="button" class="us-mode" role="tab" data-kfpane="yield" aria-pressed="false" aria-selected="false">📈 ABD Getiri Eğrisi</button>
         <button type="button" class="us-mode" role="tab" data-kfpane="scatter" aria-pressed="false" aria-selected="false">🎯 Risk–Getiri Scatter</button>
@@ -730,6 +851,8 @@ window.TradeKoyfin = (() => {
         </div>
         <div id="kfHeatBody"><p class="note">Yükleniyor…</p></div>
       </div>
+
+      <div id="kfPane-macro" hidden><div id="kfMacroBody"><p class="note">FRED makro göstergeleri yükleniyor…</p></div></div>
 
       <div id="kfPane-sentiment" hidden><div id="kfSentBody"><p class="note">Piyasa duyarlılığı yükleniyor…</p></div></div>
 
@@ -780,12 +903,32 @@ window.TradeKoyfin = (() => {
         btn.setAttribute('aria-pressed', String(on));
         btn.setAttribute('aria-selected', String(on));
       }
-      for (const k of ['heatmap', 'sentiment', 'yield', 'scatter', 'xray', 'alerts']) {
+      for (const k of ['heatmap', 'macro', 'sentiment', 'yield', 'scatter', 'xray', 'alerts']) {
         el('kfPane-' + k).hidden = k !== activePane;
       }
+      if (activePane === 'macro') loadMacro(false);
       if (activePane === 'sentiment') loadSentiment(false);
       if (activePane === 'xray') runPortfolioXray();
       if (activePane === 'alerts') loadAlerts();
+    });
+    el('kfMacroBody').addEventListener('submit', async e => {
+      if (e.target?.id !== 'kfAlfredForm') return;
+      e.preventDefault();
+      const outEl = el('kfAlfredOut');
+      const sid = el('kfAlfSeries')?.value || 'CPIAUCSL';
+      const vDate = el('kfAlfDate')?.value || '2024-06-15';
+      if (outEl) outEl.textContent = `ALFRED üzerinden ${sid} @ ${vDate} vintage sürümü sorgulanıyor…`;
+      try {
+        const res = await host.fetchMarket({ action: 'alfred_vintage', series: sid, vintage_date: vDate });
+        if (outEl) {
+          const revTxt = res.revisedSinceVintage
+            ? `⚠️ Revizyon tespit edildi (Fark: ${res.revisionDelta >= 0 ? '+' : ''}${nf(res.revisionDelta, 4)})`
+            : '✅ Bu gözlemde sonraki revizyon farkı yok';
+          outEl.innerHTML = `<b>${esc(res.seriesId)} @ ${esc(res.vintageDate)} (ALFRED Point-in-Time):</b> Son gözlem <b>${esc(res.lastObservationDay || '—')}</b> = <b>${res.vintageValue != null ? nf(res.vintageValue, 3) : '—'}</b> · Güncel revize FRED = <b>${res.latestRevisedValue != null ? nf(res.latestRevisedValue, 3) : '—'}</b> · ${revTxt}`;
+        }
+      } catch (err) {
+        if (outEl) outEl.textContent = 'ALFRED sorgusu başarısız: ' + (err?.message || err);
+      }
     });
     el('kfSentBody').addEventListener('click', e => {
       const mb = e.target.closest('[data-sentm]');

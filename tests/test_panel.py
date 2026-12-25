@@ -213,6 +213,34 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
       highVolCoins:[]
     };
   }
+  if(action==='macro'){
+    const mDays=Array.from({length:18},(_,i)=>`${2025+Math.floor(i/12)}-${String((i%12)+1).padStart(2,'0')}-01`);
+    const dDays=Array.from({length:120},(_,i)=>new Date(Date.UTC(2026,0,2+i)).toISOString().slice(0,10));
+    const rawSeries={
+      CPIAUCSL:mDays.map((day,i)=>({day,val:300+i*1.1})),
+      CPILFESL:mDays.map((day,i)=>({day,val:310+i*0.9})),
+      UNRATE:mDays.map(day=>({day,val:4.0})),
+      FEDFUNDS:mDays.map((day,i)=>({day,val:i>14?3.88:3.63})),
+      DGS3MO:dDays.map(day=>({day,val:4.45})),
+      DGS10:dDays.map(day=>({day,val:5.02})),
+      T10Y2Y:dDays.map(day=>({day,val:0.19})),
+      T10Y3M:dDays.map(day=>({day,val:0.58})),
+      VIXCLS:dDays.map(day=>({day,val:15.68})),
+      DTWEXBGS:dDays.map((day,i)=>({day,val:120+i*0.05})),
+      BAMLH0A0HYM2:dDays.map((day,i)=>({day,val:3.55+(i>100?-0.08:0)})),
+      NFCI:dDays.filter((_,i)=>i%7===0).map(day=>({day,val:-0.438})),
+    };
+    const ids=Object.keys(rawSeries);
+    return {
+      version:'1.0.0-bm057',source:'FRED (St. Louis Fed)',
+      alfredPolicy:'Revize edilen seriler backtestte yalnızca ALFRED vintage ile kullanılabilir.',
+      indicators:ids.map(id=>({id,label:id+' Gösterge',unit:'%',freq:'daily',revised:['CPIAUCSL','CPILFESL','UNRATE','FEDFUNDS','DTWEXBGS','NFCI'].includes(id),alfredRequiredForBacktest:['CPIAUCSL','CPILFESL','UNRATE','FEDFUNDS','DTWEXBGS','NFCI'].includes(id),license:'Public Domain',available:true,lastDay:'2026-12-23',last:rawSeries[id].at(-1).val,chg1m:0.1,chg3m:0.2})),
+      rawSeries
+    };
+  }
+  if(action==='alfred_vintage'){
+    return {seriesId:'CPIAUCSL',vintageDate:'2024-06-15',lastObservationDay:'2024-05-01',vintageValue:313.225,latestRevisedValue:313.175,revisionDelta:-0.05,revisedSinceVintage:true,eligibleForBacktestSignal:true};
+  }
   if(action==='chart'){
     if(symbol==='AAA') await new Promise(r=>setTimeout(r,80));
     if(window.studioChartMode){
@@ -233,7 +261,7 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
 
 def page_content(route):
     name = urlsplit(route.request.url).path.split("/")[-1] or "index.html"
-    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js", "rehber.html", "rehber.css", "rehber.js", "engine.js", "studio.js", "importer.js", "sentiment.js", "koyfin.js"}:
+    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js", "rehber.html", "rehber.css", "rehber.js", "engine.js", "studio.js", "importer.js", "sentiment.js", "macro.js", "koyfin.js"}:
         raw = (ROOT / name).read_text(encoding="utf-8")
         if name == "index.html":
             raw = raw.replace("\n}\n</script>", "\n"+harness+"\n}\n</script>")
@@ -406,6 +434,20 @@ def test_panel():
         p.locator('[data-kfgrp="sectors"]').click()
         assert p.locator("#kfHeatBody tbody tr").count() == 1
         p.locator('[data-kfgrp="all"]').click()
+        p.locator('[data-kfpane="macro"]').click()
+        p.locator("#kfMacroDerived").wait_for(state="visible")
+        m_txt = p.locator("#kfMacroBody").inner_text()
+        assert "Yıllık Enflasyon (Yerel)" in m_txt
+        assert "Enflasyon Eğilimi" in m_txt
+        assert "Faiz Değişim Eğilimi" in m_txt
+        assert "Getiri Eğrisi İnversiyonu" in m_txt
+        assert "Kredi Riski Değişimi" in m_txt
+        assert "ABD Doları Eğilimi" in m_txt
+        assert "12 / 12 Aktif" in m_txt
+        p.locator('#kfAlfredForm button[type="submit"]').click()
+        p.wait_for_timeout(120)
+        assert "313,225" in p.locator("#kfAlfredOut").inner_text()
+        assert "Revizyon tespit edildi" in p.locator("#kfAlfredOut").inner_text()
         p.locator('[data-kfpane="sentiment"]').click()
         p.locator("#kfSentGrid .kf-sent-card").first.wait_for(state="visible")
         sent_txt = p.locator("#kfSentBody").inner_text()
