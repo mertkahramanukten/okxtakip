@@ -349,4 +349,21 @@ dialog.imp-dialog::backdrop{background:rgba(5,9,16,.76);backdrop-filter:blur(6px
 .kf-fund-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px;font-size:14px}
 .kf-trig{border-color:rgba(247,213,139,.55);background:rgba(247,213,139,.08)}
 
-
+/* BM-054: Institutional Risk Controls & Statistical Validation UI */
+.st-shell,.st-shell>*,.st-form,.st-form>*,.st-form label,.st-form select,.st-form input,.st-simout,#stValPanel,.st-val-grid,.st-val-grid>*,.st-val-card,.st-risk-box,.kf-table-wrap,.tk-metrics,.tk-mcell{min-width:0;max-width:100%;box-sizing:border-box}
+.tk-mcell b,.tk-mcell small{overflow-wrap:anywhere;white-space:normal}
+.st-risk-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.02)}
+.st-risk-box summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--mint);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
+.st-risk-box summary::-webkit-details-marker{display:none}
+.st-risk-box[open] summary{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.st-val-grid{display:grid;gap:12px;margin-top:14px}
+.st-val-card{padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.02);overflow:hidden}
+.st-val-card h4{margin:0 0 8px;font:600 14.5px Inter,sans-serif;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;overflow-wrap:anywhere}
+.st-val-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:rgba(255,255,255,.04);max-width:100%;white-space:normal}
+.st-val-badge.good{color:var(--mint);border-color:rgba(101,228,191,.4);background:rgba(101,228,191,.1)}
+.st-val-badge.warn{color:#f7d58b;border-color:rgba(247,213,139,.4);background:rgba(247,213,139,.1)}
+.st-val-badge.bad{color:#ff899f;border-color:rgba(255,137,159,.4);background:rgba(255,137,159,.1)}
+.st-assump{margin:8px 0 0;padding-left:18px;display:grid;gap:5px;font-size:12.5px;color:var(--mute);line-height:1.45;overflow-wrap:anywhere}
+.st-assump b{color:var(--ink)}
+.st-warn-banner{margin-top:8px;padding:9px 11px;border-radius:10px;border:1px solid rgba(247,213,139,.38);background:rgba(247,213,139,.07);font-size:12.5px;color:#f7d58b;line-height:1.45;overflow-wrap:anywhere}
+.st-trial-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}

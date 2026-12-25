@@ -84,6 +84,32 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
     }
     return {symbol,supported:false};
   }
+  if(action==='rf_series'){
+    const out=[]; let d=new Date('2019-01-02T12:00:00Z');
+    for(let i=0;i<1900;i++){
+      if(d.getUTCDay()!==0&&d.getUTCDay()!==6) out.push({day:d.toISOString().slice(0,10),ratePct:i>800?4.25:1.5});
+      d.setUTCDate(d.getUTCDate()+1);
+    }
+    return {source:'FRED:DGS3MO',unit:'annual_pct',count:out.length,series:out};
+  }
+  if(action==='backtest_bars'){
+    const bars=[]; let d=new Date('2019-06-03T12:00:00Z');
+    let p=100;
+    const seed=symbol.split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+    for(let i=0;i<2200;i++){
+      if(d.getUTCDay()!==0&&d.getUTCDay()!==6){
+        const wave=Math.sin((i+seed)/23)*0.008;
+        const drift=symbol==='QQQ'?0.0007:symbol==='SPY'?0.0005:symbol==='GLD'?0.0004:symbol==='BIL'?0.00016:0.00055;
+        const shock=(i>200&&i<235&&symbol!=='BIL')?-0.009:0;
+        const open=Number(p.toFixed(4));
+        p=Math.max(10,p*(1+drift+wave+shock));
+        const close=Number(p.toFixed(4));
+        bars.push({day:d.toISOString().slice(0,10),open,close,adjOpen:open,adjClose:close,volume:25000000});
+      }
+      d.setUTCDate(d.getUTCDate()+1);
+    }
+    return {symbol,market:symbol.endsWith('-USDT')?'crypto':'us',volumeUnit:symbol.endsWith('-USDT')?'quote_usd':'shares',adjusted:true,totalReturnMethod:'yahoo_adjclose_reinvested',corporateEvents:{dividendsCount:20,splitsCount:0},count:bars.length,bars};
+  }
   if(action==='chart'){
     if(symbol==='AAA') await new Promise(r=>setTimeout(r,80));
     if(window.studioChartMode){
@@ -104,7 +130,7 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
 
 def page_content(route):
     name = urlsplit(route.request.url).path.split("/")[-1] or "index.html"
-    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js", "rehber.html", "rehber.css", "rehber.js", "studio.js", "importer.js", "koyfin.js"}:
+    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js", "rehber.html", "rehber.css", "rehber.js", "engine.js", "studio.js", "importer.js", "koyfin.js"}:
         raw = (ROOT / name).read_text(encoding="utf-8")
         if name == "index.html":
             raw = raw.replace("\n}\n</script>", "\n"+harness+"\n}\n</script>")
@@ -305,13 +331,25 @@ def test_panel():
         p.wait_for_timeout(120)
         assert p.evaluate("capState.crypto === 1500")
         assert "+500 USDT" in p.locator("#crCapMsg").inner_text()
-        # BM-052: Strategy Studio — tweak preset, simulate with Y-axis unit, save 2 strategies, top up & combine
+        # BM-052 / BM-054: Strategy Studio — tweak preset, risk controls, simulate with institutional validation, save 2 strategies, top up & combine
         p.locator("#tab-studyo").click()
         p.evaluate("window.studioChartMode = true")
         p.locator("#stPreset").select_option("kalkan")
+        p.locator("#stRiskBox summary").click()
+        p.locator('#stForm input[name="maxAssetWeightPct"]').fill("50")
+        p.locator('#stForm input[name="volTargetPct"]').fill("15")
+        p.locator('#stForm input[name="maxDrawdownPct"]').fill("12")
         p.locator("#stSimBtn").click()
         p.locator("#stChart .tb-yunit").wait_for(state="visible")
         assert "Bakiye ($)" in p.locator("#stChart .tb-yunit").inner_text()
+        assert "Excess Sharpe" in p.locator("#stKpis").inner_text()
+        assert "VaR / CVaR" in p.locator("#stKpis").inner_text()
+        val_txt = p.locator("#stValPanel").inner_text()
+        assert "Deflated Sharpe (DSR)" in val_txt
+        assert "Overfitting Olasılığı (PBO)" in val_txt
+        assert "Bağımsız Test (Holdout %25)" in val_txt
+        assert "Sıfır Test Sızıntısı" in val_txt
+        assert "Finansal Varsayımlar" in val_txt
         p.locator('#stChart [data-stunit="pct"]').click()
         assert "Getiri (%)" in p.locator("#stChart .tb-yunit").inner_text()
         p.locator("#stSaveBtn").click()
@@ -325,6 +363,7 @@ def test_panel():
         assert p.evaluate("customStrats[0].capital === 1250")
         p.locator("#stCombinedBtn").click()
         p.locator("#stCombinedChart .tb-yunit").wait_for(state="visible")
+        assert "Excess Sharpe" in p.locator("#stCombinedKpis").inner_text()
         for w in (320,360,390,768,1280):
             p.set_viewport_size({"width":w,"height":800})
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")

@@ -1,6 +1,8 @@
-// BM-052: Personal Strategy Studio — tweak existing strategies, create custom rules,
-// run zero-lookahead simulations on real market_quote data, manage multiple saved
-// strategies with independent budgets & balance top-ups.
+// BM-052 / BM-054: Personal Strategy Studio — powered by StudioEngine (engine.js)
+// Institutional-grade financial modeling: Excess Sharpe (FRED DGS3MO), 5–20Y daily
+// adjusted total-return history with strict warm-up separation, 3-way Train/Val/Test
+// split, Walk-Forward, DSR, PBO (CSCV), parameter sensitivity, exact per-asset
+// rebalancing & itemized costs, cash interest, and configurable portfolio risk limits.
 window.TradeStudio = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nf = (v, d = 2) => Number(v || 0).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -21,6 +23,7 @@ window.TradeStudio = (() => {
   };
 
   const COLORS = ['#65e4bf', '#a69aff', '#ff899f', '#7bd4f8', '#f7d58b', '#b5f58e', '#ffad7a'];
+  const TRIAL_KEY = 'tb_studio_trials_v1';
 
   const PRESETS = {
     kalkan: {
@@ -28,23 +31,23 @@ window.TradeStudio = (() => {
       market: 'us', ruleType: 'momentum', rebalance: 'monthly',
       symbols: ['QQQ', 'SPY', 'GLD'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 126, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
-      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#65e4bf',
-      desc: 'Her ay QQQ, SPY ve GLD arasından 200g SMA üstünde en güçlü momentumlu fonu seçer; yoksa BIL.'
+      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#65e4bf',
+      desc: 'Her ay QQQ, SPY ve GLD arasından 200g SMA üstünde en güçlü momentumlu fonu seçer; yoksa BIL (toplam getiri).'
     },
     yarim_kalkan: {
       label: '🛡️ Yarım Kalkan (%50)',
       market: 'us', ruleType: 'momentum', rebalance: 'monthly',
       symbols: ['QQQ', 'SPY', 'GLD'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 126, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
-      fraction: 50, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#7bd4f8',
-      desc: 'Kalkan ile aynı kural, yeni girişte nakdin %50’sini kullanır.'
+      fraction: 50, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#7bd4f8',
+      desc: 'Kalkan ile aynı kural, brüt maruziyeti %50 ile sınırlar; kalan nakit risksiz faizle değerlendirilir.'
     },
     kalkan_v2: {
       label: '🛡️ Kalkan V2 (Vol-Ağırlıklı)',
       market: 'us', ruleType: 'vol_momentum', rebalance: 'monthly',
       symbols: ['QQQ', 'SPY', 'GLD', 'TLT'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 126, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
-      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#a69aff',
+      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#a69aff',
       desc: 'TLT ekler, getiriyi 63g oynaklığa bölerek daha sakin yükselen lideri seçer.'
     },
     sektor: {
@@ -52,7 +55,7 @@ window.TradeStudio = (() => {
       market: 'us', ruleType: 'momentum', rebalance: 'monthly',
       symbols: ['XLK', 'XLF', 'XLE', 'XLV', 'XLI', 'XLY', 'XLP', 'XLU', 'XLB'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 126, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
-      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#f7d58b',
+      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#f7d58b',
       desc: '9 ABD sektör fonu arasında aylık momentum liderini seçer; hiçbiri geçmezse BIL.'
     },
     orkestra: {
@@ -60,7 +63,7 @@ window.TradeStudio = (() => {
       market: 'us', ruleType: 'orkestra', rebalance: 'monthly',
       symbols: ['QQQ', 'SPY', 'GLD', 'TLT', 'XLK', 'XLF', 'XLE', 'XLV', 'XLI', 'XLU'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 126, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
-      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#b5f58e',
+      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#b5f58e',
       desc: 'SPY 200g üstünde ve çoğunluk sektör güçlüyse sektör lideri, değilse Kalkan V2, ayıdaysa BIL.'
     },
     kirilim: {
@@ -68,7 +71,7 @@ window.TradeStudio = (() => {
       market: 'us', ruleType: 'breakout', rebalance: 'daily',
       symbols: ['QQQ', 'SPY', 'GLD', 'XLK', 'XLF', 'XLE'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 200, momDays: 63, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
-      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#ffad7a',
+      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#ffad7a',
       desc: '20 seans zirvesi kırılınca girer, 10 seans dibinde veya rejim zayıflayınca nakde geçer.'
     },
     kaplumbaga_us: {
@@ -76,7 +79,7 @@ window.TradeStudio = (() => {
       market: 'us', ruleType: 'breakout', rebalance: 'daily',
       symbols: ['QQQ', 'SPY', 'GLD', 'NVDA', 'AAPL', 'MSFT'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 200, momDays: 63, breakoutDays: 55, exitDays: 20, dipPct: 2.5, holdDays: 8,
-      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#65e4bf',
+      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#65e4bf',
       desc: '55 gün zirvesinde girer, 20 gün dibinde çıkar.'
     },
     momentum_3m: {
@@ -84,7 +87,7 @@ window.TradeStudio = (() => {
       market: 'us', ruleType: 'momentum', rebalance: 'monthly',
       symbols: ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'JPM', 'WMT'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 100, momDays: 63, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
-      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#ff899f',
+      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#ff899f',
       desc: '100g ortalaması üstündeki hisselerden son 3 ayda en çok yükseleni aylık seçer.'
     },
     swing: {
@@ -92,7 +95,7 @@ window.TradeStudio = (() => {
       market: 'us', ruleType: 'swing', rebalance: 'daily',
       symbols: ['XLK', 'XLF', 'XLV', 'XLI', 'QQQ', 'SPY'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 100, momDays: 63, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
-      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#7bd4f8',
+      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#7bd4f8',
       desc: 'Yükseliş trendinde son 5 günde sert düşüp tepki veren varlığı 8 seans taşır.'
     },
     mean_rev: {
@@ -100,7 +103,7 @@ window.TradeStudio = (() => {
       market: 'us', ruleType: 'mean_rev', rebalance: 'daily',
       symbols: ['AAPL', 'MSFT', 'JNJ', 'WMT', 'JPM', 'KO'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 100, momDays: 20, breakoutDays: 20, exitDays: 10, dipPct: 2.0, holdDays: 5,
-      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#a69aff',
+      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#a69aff',
       desc: '100g trend üstünde 20g Z-skoru eşik altına inen aşırı satılmış varlığı 5 seans taşır.'
     },
     equal_hold: {
@@ -108,23 +111,23 @@ window.TradeStudio = (() => {
       market: 'us', ruleType: 'equal_hold', rebalance: 'monthly',
       symbols: ['SPY', 'QQQ', 'GLD'], safeSymbol: '', benchmark: 'SPY',
       smaDays: 0, momDays: 63, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
-      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#f7d58b',
-      desc: 'Seçilen tüm varlıkları eşit ağırlıkla taşır ve seçilen dönemde yeniden dengeler.'
+      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#f7d58b',
+      desc: 'Seçilen tüm varlıkları eşit ağırlıkla taşır ve her varlık için kesin ağırlık farkına göre yeniden dengeler.'
     },
     kaplumbaga_cr: {
       label: '🐢 Kaplumbağa Kripto (30/15)',
       market: 'crypto', ruleType: 'breakout', rebalance: 'daily',
       symbols: ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'LINK-USDT'], safeSymbol: '', benchmark: 'BTC-USDT',
       smaDays: 50, momDays: 30, breakoutDays: 30, exitDays: 15, dipPct: 3.0, holdDays: 5,
-      fraction: 100, feeFlat: 0, slipPct: 0.2, capital: 1000, color: '#65e4bf',
-      desc: 'BTC 50g SMA kalkanı altında 30g Donchian kırılımında girer, 15g dibinde çıkar.'
+      fraction: 100, feeFlat: 0, slipPct: 0.2, capital: 1000, range: '5y', color: '#65e4bf',
+      desc: 'BTC 50g SMA kalkanı altında 30g Donchian kırılımında girer, 15g dibinde çıkar (365 gün/yıl).'
     },
     major_trend_cr: {
       label: '📈 Major Trend (BTC/ETH)',
       market: 'crypto', ruleType: 'sma_trend', rebalance: 'daily',
       symbols: ['BTC-USDT', 'ETH-USDT'], safeSymbol: '', benchmark: 'BTC-USDT',
       smaDays: 50, momDays: 20, breakoutDays: 20, exitDays: 10, dipPct: 3.0, holdDays: 5,
-      fraction: 100, feeFlat: 0, slipPct: 0.2, capital: 1000, color: '#a69aff',
+      fraction: 100, feeFlat: 0, slipPct: 0.2, capital: 1000, range: '5y', color: '#a69aff',
       desc: 'Kısa SMA (20g) uzun SMA (50g) üstündeyken güçlü majörü taşır, altında nakde geçer.'
     },
     lider_rot_cr: {
@@ -132,7 +135,7 @@ window.TradeStudio = (() => {
       market: 'crypto', ruleType: 'momentum', rebalance: 'weekly',
       symbols: ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'XRP-USDT', 'BNB-USDT', 'SUI-USDT', 'DOGE-USDT', 'LINK-USDT'], safeSymbol: '', benchmark: 'BTC-USDT',
       smaDays: 50, momDays: 30, breakoutDays: 30, exitDays: 15, dipPct: 3.0, holdDays: 5,
-      fraction: 100, feeFlat: 0, slipPct: 0.2, capital: 1000, color: '#ff899f',
+      fraction: 100, feeFlat: 0, slipPct: 0.2, capital: 1000, range: '2y', color: '#ff899f',
       desc: 'Haftalık olarak 50g trend üstündeki en güçlü momentumlu kripto liderine döner.'
     },
     custom: {
@@ -140,8 +143,8 @@ window.TradeStudio = (() => {
       market: 'us', ruleType: 'momentum', rebalance: 'monthly',
       symbols: ['QQQ', 'SPY', 'GLD'], safeSymbol: 'BIL', benchmark: 'SPY',
       smaDays: 200, momDays: 90, breakoutDays: 20, exitDays: 10, dipPct: 2.5, holdDays: 8,
-      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, color: '#65e4bf',
-      desc: 'Tüm varlıkları, sinyalleri, komisyonu ve bütçeyi kendin belirle.'
+      fraction: 100, feeFlat: 1.5, slipPct: 0.1, capital: 1000, range: '5y', color: '#65e4bf',
+      desc: 'Tüm varlıkları, sinyalleri, risk limitlerini, maliyetleri ve bütçeyi kendin belirle.'
     }
   };
 
@@ -151,280 +154,69 @@ window.TradeStudio = (() => {
   };
 
   const barCache = new Map();
+  let rfCache = null;
   let host = null;
   let savedList = [];
   let loaded = false;
   let editingId = null;
-  let lastSim = null;
-  let chartUnit = 'money'; // 'money' | 'pct'
+  let lastValidation = null;
+  let chartUnit = 'money';
   let portfolioSim = null;
 
   const el = id => document.getElementById(id);
+  const getEngine = () => {
+    if (!window.StudioEngine) throw new Error('Finansal motor (engine.js) yüklenemedi. Sayfayı yenile.');
+    return window.StudioEngine;
+  };
 
-  function mean(arr) {
-    if (!arr.length) return NaN;
-    let s = 0;
-    for (let i = 0; i < arr.length; i++) s += arr[i];
-    return s / arr.length;
+  function getTrialCount() {
+    try {
+      const v = Number(localStorage.getItem(TRIAL_KEY) || 0);
+      return Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+    } catch { return 0; }
   }
-  function stdev(arr) {
-    if (arr.length < 2) return NaN;
-    const m = mean(arr);
-    let ss = 0;
-    for (let i = 0; i < arr.length; i++) ss += (arr[i] - m) ** 2;
-    return Math.sqrt(ss / (arr.length - 1));
+  function bumpTrialCount() {
+    const next = getTrialCount() + 1;
+    try { localStorage.setItem(TRIAL_KEY, String(next)); } catch {}
+    return next;
+  }
+  function resetTrialCount() {
+    try { localStorage.setItem(TRIAL_KEY, '0'); } catch {}
   }
 
-  async function getBars(symbol, range) {
-    const key = `${symbol}|${range}`;
+  function rangeToYears(range) {
+    const m = String(range || '5y').match(/^(\d+)y$/i);
+    return m ? Math.max(1, Math.min(20, Number(m[1]))) : 5;
+  }
+
+  async function getBacktestBars(symbol, range) {
+    const years = rangeToYears(range);
+    const key = `${symbol}|${years}y`;
     if (barCache.has(key)) return barCache.get(key);
-    const data = await host.fetchMarket({ action: 'chart', symbol, range });
-    const pts = (data && Array.isArray(data.points) ? data.points : [])
-      .filter(p => p && p.date && Number.isFinite(Number(p.close)) && Number(p.close) > 0)
-      .map(p => ({ day: String(p.date).slice(0, 10), close: Number(p.close) }));
-    if (pts.length < 15) throw new Error(`${symbol} için yeterli geçmiş fiyat yok (${pts.length} gün)`);
-    barCache.set(key, pts);
-    return pts;
+    const data = await host.fetchMarket({ action: 'backtest_bars', symbol, years });
+    if (data && Array.isArray(data.bars) && data.bars.length) {
+      barCache.set(key, data);
+      return data;
+    }
+    throw new Error(`${symbol} için doğrulanmış günlük toplam-getiri verisi alınamadı.`);
   }
 
-  function alignSeries(map) {
-    const syms = Object.keys(map);
-    const daySets = syms.map(s => new Map(map[s].map(p => [p.day, p.close])));
-    const baseDays = map[syms[0]].map(p => p.day);
-    const common = baseDays.filter(d => daySets.every(m => m.has(d))).sort();
-    const closes = {};
-    for (let k = 0; k < syms.length; k++) {
-      closes[syms[k]] = common.map(d => daySets[k].get(d));
+  async function getRiskFreeSeries() {
+    if (rfCache) return rfCache;
+    const data = await host.fetchMarket({ action: 'rf_series', years: 20 });
+    if (data && Array.isArray(data.series) && data.series.length) {
+      rfCache = data;
+      return data;
     }
-    return { days: common, closes };
+    throw new Error('FRED risksiz faiz (DGS3MO) serisi alınamadı.');
   }
 
-  // Zero-lookahead daily simulation: decision at close i, execution at close i+1 (next bar).
-  function simulate(cfg, aligned) {
-    const { days, closes } = aligned;
-    const n = days.length;
-    const pool = cfg.symbols.filter(s => closes[s]);
-    const bench = closes[cfg.benchmark] ? cfg.benchmark : pool[0];
-    const safe = cfg.safeSymbol && closes[cfg.safeSymbol] ? cfg.safeSymbol : '';
-    const smaD = Math.max(0, Math.min(250, Number(cfg.smaDays) || 0));
-    const momD = Math.max(5, Math.min(252, Number(cfg.momDays) || 63));
-    const boD = Math.max(5, Math.min(120, Number(cfg.breakoutDays) || 20));
-    const exD = Math.max(2, Math.min(80, Number(cfg.exitDays) || 10));
-    const dipP = Math.max(0.5, Math.min(25, Number(cfg.dipPct) || 2.5));
-    const holdD = Math.max(1, Math.min(60, Number(cfg.holdDays) || 8));
-    const frac = Math.max(0.1, Math.min(1, (Number(cfg.fraction) || 100) / 100));
-    const feeFlat = Math.max(0, Number(cfg.feeFlat) || 0);
-    const slip = Math.max(0, Number(cfg.slipPct) || 0) / 100;
-    const cap0 = Math.max(20, Number(cfg.capital) || 1000);
-
-    const warmup = Math.min(Math.max(20, smaD, momD, boD + 1), Math.max(5, n - 15));
-    if (n - warmup < 5) throw new Error('Seçilen aralık ve indikatör penceresi için yeterli ortak işlem günü yok.');
-
-    const tail = (s, i, len, lag = 0) => closes[s].slice(Math.max(0, i + 1 - len - lag), i + 1 - lag);
-    const upSma = (s, i, len = smaD) => !len || closes[s][i] > mean(tail(s, i, Math.min(len, i + 1)));
-    const ret = (s, i, len) => {
-      const idx = Math.max(0, i - len);
-      return closes[s][i] / closes[s][idx] - 1;
-    };
-    const momScore = (s, i) => {
-      const ws = [Math.max(10, Math.round(momD * 0.5)), momD, Math.min(i, Math.round(momD * 2))];
-      return mean(ws.map(w => ret(s, i, Math.min(w, i))));
-    };
-    const vol63 = (s, i) => {
-      const len = Math.min(63, i);
-      const rs = [];
-      for (let k = i - len + 1; k <= i; k++) rs.push(closes[s][k] / closes[s][k - 1] - 1);
-      return Math.max(0.002, stdev(rs) || 0.01);
-    };
-
-    const isNewPeriod = (i) => {
-      if (cfg.rebalance === 'daily') return true;
-      if (i <= warmup) return true;
-      if (cfg.rebalance === 'monthly') return days[i].slice(0, 7) !== days[i - 1].slice(0, 7);
-      // weekly: ISO week jump (Monday or >3 day gap)
-      const prev = new Date(days[i - 1] + 'T12:00:00Z').getUTCDay();
-      const cur = new Date(days[i] + 'T12:00:00Z').getUTCDay();
-      return cur < prev || (new Date(days[i] + 'T12:00:00Z') - new Date(days[i - 1] + 'T12:00:00Z')) > 4 * 86400000;
-    };
-
-    const pickBest = (cands, scoreFn, fallback = '') => {
-      let best = fallback, hi = -Infinity;
-      for (const s of cands) {
-        const v = scoreFn(s);
-        if (Number.isFinite(v) && v > hi) { hi = v; best = s; }
-      }
-      return best;
-    };
-
-    let cash = cap0, invested = 0, held = '', age = 0, orders = 0, totalFee = 0;
-    let high = cap0, maxDD = 0;
-    let nextTarget = '';
-    const series = [];
-    const benchBase = closes[bench][warmup];
-    let equalWeights = null; // for equal_hold multi-asset basket
-
-    function decide(i, currentHeld) {
-      const bullRegime = upSma(bench, i, smaD);
-      if (cfg.ruleType === 'equal_hold') return '__BASKET__';
-      if (cfg.ruleType === 'momentum' || cfg.ruleType === 'vol_momentum') {
-        const safeScore = safe ? momScore(safe, i) : 0;
-        const cands = pool.filter(s => upSma(s, i, smaD) && momScore(s, i) > safeScore);
-        if (cfg.ruleType === 'vol_momentum') {
-          return pickBest(cands, s => momScore(s, i) / vol63(s, i), safe);
-        }
-        return pickBest(cands, s => momScore(s, i), safe);
-      }
-      if (cfg.ruleType === 'orkestra') {
-        if (!bullRegime) return safe;
-        const aboveCnt = pool.filter(s => upSma(s, i, smaD)).length;
-        const safeScore = safe ? momScore(safe, i) : 0;
-        const cands = pool.filter(s => upSma(s, i, smaD) && momScore(s, i) > safeScore);
-        if (aboveCnt >= Math.ceil(pool.length * 0.6)) {
-          return pickBest(cands, s => momScore(s, i), safe);
-        }
-        return pickBest(cands, s => momScore(s, i) / vol63(s, i), safe);
-      }
-      if (cfg.ruleType === 'sma_trend') {
-        const fastLen = Math.max(5, Math.min(momD, Math.max(10, Math.round((smaD || 50) * 0.4))));
-        const slowLen = Math.max(fastLen + 5, smaD || 50);
-        const cands = pool.filter(s => mean(tail(s, i, fastLen)) > mean(tail(s, i, slowLen)));
-        return pickBest(cands, s => mean(tail(s, i, fastLen)) / mean(tail(s, i, slowLen)) - 1, safe);
-      }
-      if (cfg.ruleType === 'breakout') {
-        if (!bullRegime) return safe;
-        if (currentHeld && currentHeld !== safe) {
-          const lowN = Math.min(...tail(currentHeld, i, exD, 1));
-          if (closes[currentHeld][i] < lowN) return safe;
-          return currentHeld;
-        }
-        const broke = pool.filter(s => closes[s][i] > Math.max(...tail(s, i, boD, 1)));
-        return pickBest(broke, s => closes[s][i] / Math.max(...tail(s, i, boD, 1)), safe);
-      }
-      if (cfg.ruleType === 'swing') {
-        if (currentHeld && currentHeld !== safe) return age >= holdD ? safe : currentHeld;
-        if (!bullRegime) return safe;
-        const cands = pool.filter(s => upSma(s, i, smaD || 100) && ret(s, i, 5) < -(dipP / 100) && ret(s, i, 1) > 0);
-        return pickBest(cands, s => -ret(s, i, 5), safe);
-      }
-      if (cfg.ruleType === 'mean_rev') {
-        if (currentHeld && currentHeld !== safe) return age >= holdD ? safe : currentHeld;
-        const zOf = s => {
-          const t = tail(s, i, Math.min(20, i + 1));
-          const sd = stdev(t);
-          return sd > 0 ? (closes[s][i] - mean(t)) / sd : 0;
-        };
-        const cands = pool.filter(s => upSma(s, i, smaD || 100) && zOf(s) < -dipP);
-        return pickBest(cands, s => -zOf(s), safe);
-      }
-      return safe;
-    }
-
-    for (let i = warmup; i < n; i++) {
-      // Mark-to-market from previous close i-1 to i
-      if (i > warmup) {
-        if (held === '__BASKET__' && equalWeights) {
-          let tot = 0;
-          for (const s of pool) {
-            equalWeights[s] *= closes[s][i] / closes[s][i - 1];
-            tot += equalWeights[s];
-          }
-          invested = tot;
-          age++;
-        } else if (held) {
-          invested *= closes[held][i] / closes[held][i - 1];
-          age++;
-        }
-      }
-
-      // Execute signal frozen at previous close (no lookahead!)
-      if (i > warmup) {
-        const want = nextTarget;
-        if (want === '__BASKET__') {
-          if (held !== '__BASKET__' || isNewPeriod(i)) {
-            const totalEq = cash + invested;
-            const targetInv = totalEq * frac;
-            const per = targetInv / pool.length;
-            const cost = (held !== '__BASKET__' ? pool.length : 1) * (feeFlat + per * slip);
-            if (targetInv - cost >= 20) {
-              totalFee += cost;
-              orders += held !== '__BASKET__' ? pool.length : 1;
-              const netInv = targetInv - cost;
-              equalWeights = {};
-              for (const s of pool) equalWeights[s] = netInv / pool.length;
-              invested = netInv;
-              cash = Math.max(0, totalEq - targetInv);
-              held = '__BASKET__';
-              age = 0;
-            }
-          }
-        } else if (want !== held) {
-          if (held) {
-            const cost = feeFlat + invested * slip;
-            cash += Math.max(0, invested - cost);
-            totalFee += cost;
-            orders++;
-            held = '';
-            invested = 0;
-            equalWeights = null;
-            age = 0;
-          }
-          if (want) {
-            const budget = cash * frac;
-            const net = (budget - feeFlat) / (1 + slip);
-            if (net >= 20) {
-              invested = net;
-              totalFee += budget - net;
-              cash -= budget;
-              orders++;
-              held = want;
-              age = 0;
-            }
-          }
-        }
-      }
-
-      const eq = cash + invested;
-      high = Math.max(high, eq);
-      const dd = 100 * (eq / high - 1);
-      maxDD = Math.min(maxDD, dd);
-      const benchEq = cap0 * (closes[bench][i] / benchBase);
-      series.push({
-        day: days[i],
-        equity: eq,
-        retPct: (eq / cap0 - 1) * 100,
-        benchEq,
-        benchPct: (benchEq / cap0 - 1) * 100,
-        held: held === '__BASKET__' ? pool.join('+') : (held || 'Nakit')
-      });
-
-      // Compute signal at close i for execution at i+1
-      if (isNewPeriod(i) || cfg.ruleType === 'breakout' || cfg.ruleType === 'swing' || cfg.ruleType === 'mean_rev') {
-        nextTarget = decide(i, held);
-      }
-    }
-
-    const dailyRets = [];
-    for (let k = 1; k < series.length; k++) dailyRets.push(series[k].equity / series[k - 1].equity - 1);
-    const ann = cfg.market === 'crypto' ? 365 : 252;
-    const sd = stdev(dailyRets);
-    const sharpe = sd > 0 ? (mean(dailyRets) / sd) * Math.sqrt(ann) : 0;
-    const last = series[series.length - 1];
-    return {
-      cfg,
-      bench,
-      series,
-      capital: cap0,
-      endEquity: last.equity,
-      totalPct: last.retPct,
-      benchPct: last.benchPct,
-      maxDD,
-      sharpe,
-      orders,
-      totalFee,
-      currentSignal: nextTarget === '__BASKET__' ? pool.join(' + ') : (nextTarget || 'Nakit'),
-      startDay: series[0].day,
-      endDay: last.day
-    };
+  // Compatibility wrapper exposing deterministic simulation through StudioEngine
+  function simulate(cfg, barMap, rfSeries, options = {}) {
+    const eng = getEngine();
+    const risk = eng.normalizeRisk(cfg);
+    const ds = barMap.days && barMap.close ? barMap : eng.alignDataset(barMap, { maxGapDays: risk.maxGapDays });
+    return eng.runBacktest(cfg, ds, rfSeries, options);
   }
 
   function renderEquityChart(box, sim, unitMode, onUnitChange) {
@@ -448,8 +240,8 @@ window.TradeStudio = (() => {
       <div class="st-chart-head">
         <div class="tb-values" style="flex:1">
           <div><small class="tb-key" style="--dot:${esc(col)}">${esc(sim.cfg.name || 'Strateji')}</small><b data-st-val></b></div>
-          <div><small class="tb-key tb-key2">${esc(sim.bench)} (Kıyas)</small><b data-st-bval></b></div>
-          <div><small data-st-when></small><b data-st-held style="font-size:15px"></b><small>Aktif pozisyon</small></div>
+          <div><small class="tb-key tb-key2">${esc(sim.bench)} (Toplam Getiri Kıyas)</small><b data-st-bval></b></div>
+          <div><small data-st-when></small><b data-st-held style="font-size:14px"></b><small data-st-meta>Aktif pozisyon</small></div>
         </div>
         <div class="tb-options" role="group" aria-label="Grafik birimi">
           <button type="button" data-stunit="money" aria-pressed="${!isPct}">${sim.cfg.market === 'crypto' ? 'USDT' : '$'}</button>
@@ -483,6 +275,7 @@ window.TradeStudio = (() => {
     const bvEl = box.querySelector('[data-st-bval]');
     const wEl = box.querySelector('[data-st-when]');
     const hEl = box.querySelector('[data-st-held]');
+    const mEl = box.querySelector('[data-st-meta]');
 
     function showIdx(i) {
       const p = pts[i];
@@ -491,6 +284,12 @@ window.TradeStudio = (() => {
       vEl.className = p.retPct < -0.005 ? 'neg' : p.retPct > 0.005 ? 'pos' : '';
       bvEl.textContent = isPct ? `${fmtSigned(p.benchPct)}%` : fmtMoney(p.benchEq, sim.cfg.market);
       hEl.textContent = p.held;
+      const flags = [];
+      if (p.ddPct != null) flags.push(`DD ${nf(p.ddPct, 1)}%`);
+      if (p.rfAnnualPct != null) flags.push(`Rf %${nf(p.rfAnnualPct, 2)}`);
+      if (p.ddBreaker) flags.push('🛡️ DD Koruması');
+      if (p.halted) flags.push('⛔ Eksik Veri Duraklatma');
+      mEl.textContent = flags.length ? flags.join(' · ') : 'Aktif pozisyon';
       marker.style.left = (x(i) / 6).toFixed(3) + '%';
       marker.children[0].style.top = (y(main[i]) / 1.94).toFixed(3) + '%';
       marker.children[1].style.top = (y(bench[i]) / 1.94).toFixed(3) + '%';
@@ -500,6 +299,162 @@ window.TradeStudio = (() => {
       b.addEventListener('click', () => onUnitChange(b.dataset.stunit));
     }
     showIdx(n - 1);
+  }
+
+  function renderValidationPanel(val) {
+    const box = el('stValPanel');
+    if (!box) return;
+    const { full, splits, walkForward, sensitivity, pbo, dsr } = val;
+    const ccy = full.cfg.market === 'crypto' ? 'USDT' : '$';
+    const cb = full.costBreakdown;
+
+    const dsrPct = (dsr.dsr || 0) * 100;
+    const dsrCls = dsrPct >= 95 ? 'good' : (dsrPct >= 75 ? 'warn' : 'bad');
+    const pboPct = pbo.pbo != null ? pbo.pbo * 100 : null;
+    const pboCls = pboPct == null ? '' : (pboPct <= 30 ? 'good' : (pboPct <= 55 ? 'warn' : 'bad'));
+    const fragCls = sensitivity.fragility === 'Sağlam' ? 'good' : (sensitivity.fragility === 'Orta' ? 'warn' : 'bad');
+
+    const splitRows = [splits.train, splits.validation, splits.test].map(sp => {
+      if (sp.skipped) return `<tr><td>${esc(sp.label)}</td><td colspan="5" class="mute">Yeterli bar yok (${sp.bars} gün)</td></tr>`;
+      return `<tr>
+        <td><b>${esc(sp.label)}</b><small>${fmtDate(sp.startDay)} → ${fmtDate(sp.endDay)} (${sp.bars}g)</small></td>
+        <td class="num ${sp.totalPct >= 0 ? 'pos' : 'neg'}">${fmtSigned(sp.totalPct, 1)}%</td>
+        <td class="num">${fmtSigned(sp.benchPct, 1)}%</td>
+        <td class="num ${sp.sharpe >= 0.8 ? 'pos' : (sp.sharpe < 0 ? 'neg' : '')}">${nf(sp.sharpe, 2)}</td>
+        <td class="num neg">${nf(sp.maxDD, 1)}%</td>
+        <td class="num">${nf(sp.cvar95Pct, 2)}%</td>
+      </tr>`;
+    }).join('');
+
+    const crisisRows = full.crises.length
+      ? full.crises.map(c => `<tr>
+          <td><b>${esc(c.label)}</b><small>${fmtDate(c.start)} → ${fmtDate(c.end)} (${c.bars}g)</small></td>
+          <td class="num ${c.stratRetPct >= 0 ? 'pos' : 'neg'}">${fmtSigned(c.stratRetPct, 1)}%</td>
+          <td class="num ${c.benchRetPct >= 0 ? 'pos' : 'neg'}">${fmtSigned(c.benchRetPct, 1)}%</td>
+          <td class="num ${c.excessPct >= 0 ? 'pos' : 'neg'}">${fmtSigned(c.excessPct, 1)} puan</td>
+          <td class="num neg">${nf(c.maxDDPct, 1)}%</td>
+        </tr>`).join('')
+      : '<tr><td colspan="5" class="mute">Seçilen dönem bilinen büyük kriz pencereleriyle (2008, 2020, 2022, 2025) çakışmıyor. Daha uzun dönem (5–20 yıl) seç.</td></tr>';
+
+    const wfRows = walkForward.folds.map(f => `<tr>
+      <td>Dilim #${f.fold}<small>${fmtDate(f.startDay)} → ${fmtDate(f.endDay)}</small></td>
+      <td class="num ${f.totalPct >= 0 ? 'pos' : 'neg'}">${fmtSigned(f.totalPct, 1)}%</td>
+      <td class="num">${fmtSigned(f.benchPct, 1)}%</td>
+      <td class="num ${f.sharpe >= 0.5 ? 'pos' : (f.sharpe < 0 ? 'neg' : '')}">${nf(f.sharpe, 2)}</td>
+      <td class="num neg">${nf(f.maxDD, 1)}%</td>
+    </tr>`).join('');
+
+    const sensRows = sensitivity.rows.map(r => `<tr>
+      <td>${esc(r.label)}</td>
+      <td class="num ${r.sharpe >= 0.8 ? 'pos' : (r.sharpe < 0 ? 'neg' : '')}">${nf(r.sharpe, 2)}</td>
+      <td class="num ${r.totalPct >= 0 ? 'pos' : 'neg'}">${fmtSigned(r.totalPct, 1)}%</td>
+      <td class="num neg">${nf(r.maxDD, 1)}%</td>
+    </tr>`).join('');
+
+    const a = full.assumptions;
+    box.innerHTML = `
+      <div class="st-val-grid">
+        <div class="st-val-card">
+          <h4>
+            <span>📊 İstatistiksel Doğrulama & Overfitting (Aşırı Uyum) Denetimi</span>
+            <span class="st-val-badge ${dsrCls}">DSR: %${nf(dsrPct, 1)} (${dsr.trials} deneme)</span>
+          </h4>
+          <div class="tk-metrics">
+            <div class="tk-mcell"><small>Deflated Sharpe (DSR)</small><b class="num ${dsrPct >= 95 ? 'pos' : ''}">%${nf(dsrPct, 1)}</b></div>
+            <div class="tk-mcell"><small>Overfitting Olasılığı (PBO)</small><b class="num ${pboCls === 'bad' ? 'neg' : (pboCls === 'good' ? 'pos' : '')}">${pboPct != null ? '%' + nf(pboPct, 1) : '—'}</b></div>
+            <div class="tk-mcell"><small>Bonferroni p-değeri</small><b class="num">${nf(dsr.bonferroniPValue, 3)}</b></div>
+            <div class="tk-mcell"><small>Walk-Forward Ort. Sharpe</small><b class="num">${walkForward.meanSharpe != null ? nf(walkForward.meanSharpe, 2) : '—'} (${walkForward.positiveFoldsPct != null ? '%' + nf(walkForward.positiveFoldsPct, 0) + ' poz.' : '—'})</b></div>
+            <div class="tk-mcell"><small>Parametre Hassasiyeti</small><b class="num"><span class="st-val-badge ${fragCls}">${esc(sensitivity.fragility)}</span></b></div>
+            <div class="tk-mcell"><small>Eşik Null Sharpe (M=${dsr.trials})</small><b class="num">${nf(dsr.expectedMaxSharpeAnn, 2)}</b></div>
+          </div>
+          <div class="st-trial-bar">
+            <span>Kaydedilen strateji/parametre denemesi: <b>M = ${dsr.trials}</b> · Bağımsız Test verisi (%25) PBO ve hassasiyet analizinden tamamen izole edilmiştir.</span>
+            <button type="button" id="stResetTrials" class="us-mode">Deneme sayacını sıfırla</button>
+          </div>
+        </div>
+
+        <div class="st-val-card">
+          <h4>
+            <span>🧪 Kronolojik 3'lü Bölünme (Train / Validation / Bağımsız Test)</span>
+            <span class="st-val-badge good">Sıfır Test Sızıntısı</span>
+          </h4>
+          <div class="kf-table-wrap">
+            <table class="kf-table">
+              <thead><tr><th>Dönem</th><th>Strateji</th><th>Kıyas</th><th>Excess Sharpe</th><th>MaxDD</th><th>CVaR %95</th></tr></thead>
+              <tbody>${splitRows}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="st-val-card">
+          <h4>
+            <span>🌪️ Kriz & Piyasa Rejimi Stres Performansı</span>
+            <span class="st-val-badge">VaR %95: -${nf(full.var95Pct, 2)}% · CVaR %95: -${nf(full.cvar95Pct, 2)}%</span>
+          </h4>
+          <div class="kf-table-wrap">
+            <table class="kf-table">
+              <thead><tr><th>Piyasa Dönemi</th><th>Strateji</th><th>${esc(full.bench)}</th><th>Fark</th><th>MaxDD</th></tr></thead>
+              <tbody>${crisisRows}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="st-val-card">
+          <h4>
+            <span>💸 Maliyet, Devir Hızı (Turnover) ve Risk Olayları</span>
+            <span class="st-val-badge">Yıllık Devir: %${nf(full.annualTurnoverPct, 0)}</span>
+          </h4>
+          <div class="tk-metrics">
+            <div class="tk-mcell"><small>Komisyon</small><b class="num">${nf(cb.commission, 2)} ${ccy}</b></div>
+            <div class="tk-mcell"><small>Spread (Yarım)</small><b class="num">${nf(cb.spread, 2)} ${ccy}</b></div>
+            <div class="tk-mcell"><small>Kayma (Slippage)</small><b class="num">${nf(cb.slippage, 2)} ${ccy}</b></div>
+            <div class="tk-mcell"><small>Piyasa Etkisi (Impact)</small><b class="num">${nf(cb.impact, 2)} ${ccy}</b></div>
+            <div class="tk-mcell"><small>Nakit Faiz Geliri</small><b class="num pos">+${nf(full.totalCashInterest, 2)} ${ccy}</b></div>
+            <div class="tk-mcell"><small>Risk Müdahaleleri</small><b class="num">DD:${full.ddBreakerDays}g · Durak:${full.haltedDays}g</b></div>
+          </div>
+        </div>
+
+        ${walkForward.folds.length ? `
+        <details class="st-risk-box">
+          <summary><span>🔁 Walk-Forward Dilimleri (${walkForward.folds.length} adet) & Parametre Hassasiyeti (${sensitivity.variantsCount} varyant)</span><span>Aç / Kapat</span></summary>
+          <div class="st-val-grid" style="margin-top:8px">
+            <div class="kf-table-wrap">
+              <table class="kf-table">
+                <thead><tr><th>Walk-Forward Dilimi</th><th>Getiri</th><th>Kıyas</th><th>Excess Sharpe</th><th>MaxDD</th></tr></thead>
+                <tbody>${wfRows}</tbody>
+              </table>
+            </div>
+            ${sensitivity.rows.length ? `
+            <div>
+              <p class="note" style="margin:0 0 6px">Hassasiyet penceresi: ${esc(sensitivity.evaluatedOn)} · Sharpe aralığı: ${nf(sensitivity.minSharpe, 2)} → ${nf(sensitivity.maxSharpe, 2)} (σ=${nf(sensitivity.stdSharpe, 2)})</p>
+              <div class="kf-table-wrap">
+                <table class="kf-table">
+                  <thead><tr><th>Varyant (Train+Val)</th><th>Excess Sharpe</th><th>Getiri</th><th>MaxDD</th></tr></thead>
+                  <tbody>${sensRows}</tbody>
+                </table>
+              </div>
+            </div>` : ''}
+          </div>
+        </details>` : ''}
+
+        <div class="st-val-card">
+          <h4><span>📋 Finansal Varsayımlar & Metodoloji Bildirimi (Motor ${esc(full.engineVersion)})</span></h4>
+          <ul class="st-assump">
+            <li><b>İşlem Zamanlaması:</b> ${esc(a.executionModel)}</li>
+            <li><b>Temettü & Bölünmeler:</b> ${esc(a.totalReturnModel)}</li>
+            <li><b>Kıyas (Benchmark):</b> ${esc(a.benchmarkParity)}</li>
+            <li><b>Risksiz Oran & Yıllıklandırma:</b> ${esc(a.riskFreeModel)}</li>
+            <li><b>İşlem Maliyeti:</b> ${esc(a.costModel)}</li>
+            <li><b>Isınma (Warm-Up) Ayrımı:</b> ${esc(a.warmupSeparation)}</li>
+          </ul>
+          <div class="st-warn-banner">⚠️ ${esc(a.survivorshipWarning)}</div>
+        </div>
+      </div>`;
+
+    el('stResetTrials')?.addEventListener('click', () => {
+      resetTrialCount();
+      el('stSimStatus').textContent = 'Deneme sayacı (M) sıfırlandı. Bir sonraki simülasyon M=1 ile başlayacak.';
+    });
   }
 
   function readFormConfig() {
@@ -512,6 +467,7 @@ window.TradeStudio = (() => {
       .filter(s => /^[A-Z0-9.\-\^=]{1,20}$/.test(s));
     const symbols = [...new Set(rawSyms)].slice(0, 15);
     if (!symbols.length) throw new Error('En az 1 geçerli sembol gir (ör. QQQ, SPY, GLD veya BTC-USDT).');
+    const fraction = Math.max(10, Math.min(100, Number(f.elements.fraction.value) || 100));
     return {
       name: (f.elements.name.value || '').trim() || 'Özel Stratejim',
       market,
@@ -529,10 +485,22 @@ window.TradeStudio = (() => {
       exitDays: Number(f.elements.exitDays.value) || 10,
       dipPct: Number(f.elements.dipPct.value) || 2.5,
       holdDays: Number(f.elements.holdDays.value) || 8,
-      fraction: Number(f.elements.fraction.value) || 100,
+      fraction,
       feeFlat: Number(f.elements.feeFlat.value) || 0,
       slipPct: Number(f.elements.slipPct.value) || 0.1,
-      range: f.elements.range.value || '2y'
+      range: f.elements.range.value || '5y',
+      risk: {
+        maxAssetWeight: Math.max(0.1, Math.min(1, (Number(f.elements.maxAssetWeightPct.value) || 100) / 100)),
+        maxSectorWeight: Math.max(0.15, Math.min(1, (Number(f.elements.maxSectorWeightPct.value) || 100) / 100)),
+        maxGrossExposure: fraction / 100,
+        volTargetAnnual: Math.max(0, Math.min(2, (Number(f.elements.volTargetPct.value) || 0) / 100)),
+        maxPairCorr: Math.max(0.1, Math.min(1, Number(f.elements.maxPairCorr.value) || 1)),
+        maxDrawdownLimit: Math.max(0, Math.min(0.95, (Number(f.elements.maxDrawdownPct.value) || 0) / 100)),
+        ddDeRiskFactor: Math.max(0, Math.min(1, (Number(f.elements.ddDeRiskPct.value) || 50) / 100)),
+        spreadBps: Math.max(0, Number(f.elements.spreadBps.value) || 0),
+        impactCoeff: Math.max(0, Number(f.elements.impactCoeff.value) || 0),
+        cashInterestCapture: Math.max(0, Math.min(1, (Number(f.elements.cashInterestPct.value) || 0) / 100))
+      }
     };
   }
 
@@ -540,12 +508,14 @@ window.TradeStudio = (() => {
     editingId = id;
     const f = el('stForm');
     if (!f) return;
+    const isCrypto = (cfg.market || 'us') === 'crypto';
+    const r = cfg.risk || {};
     f.elements.name.value = cfg.name || '';
     f.elements.market.value = cfg.market || 'us';
     f.elements.ruleType.value = cfg.ruleType || 'momentum';
     f.elements.rebalance.value = cfg.rebalance || 'monthly';
     f.elements.symbols.value = (cfg.symbols || []).join(', ');
-    f.elements.safeSymbol.value = cfg.safeSymbol ?? (cfg.market === 'us' ? 'BIL' : '');
+    f.elements.safeSymbol.value = cfg.safeSymbol ?? (isCrypto ? '' : 'BIL');
     f.elements.smaDays.value = cfg.smaDays ?? 200;
     f.elements.momDays.value = cfg.momDays ?? 126;
     f.elements.breakoutDays.value = cfg.breakoutDays ?? 20;
@@ -553,11 +523,22 @@ window.TradeStudio = (() => {
     f.elements.dipPct.value = cfg.dipPct ?? 2.5;
     f.elements.holdDays.value = cfg.holdDays ?? 8;
     f.elements.fraction.value = cfg.fraction ?? 100;
-    f.elements.feeFlat.value = cfg.feeFlat ?? (cfg.market === 'crypto' ? 0 : 1.5);
-    f.elements.slipPct.value = cfg.slipPct ?? (cfg.market === 'crypto' ? 0.2 : 0.1);
+    f.elements.feeFlat.value = cfg.feeFlat ?? (isCrypto ? 0 : 1.5);
+    f.elements.slipPct.value = cfg.slipPct ?? (isCrypto ? 0.2 : 0.1);
     f.elements.capital.value = cfg.capital ?? 1000;
     f.elements.color.value = cfg.color || COLORS[savedList.length % COLORS.length];
-    f.elements.range.value = cfg.range || '2y';
+    f.elements.range.value = cfg.range || '5y';
+
+    f.elements.maxAssetWeightPct.value = Math.round((r.maxAssetWeight ?? 1) * 100);
+    f.elements.maxSectorWeightPct.value = Math.round((r.maxSectorWeight ?? 1) * 100);
+    f.elements.volTargetPct.value = Number(((r.volTargetAnnual ?? 0) * 100).toFixed(1));
+    f.elements.maxPairCorr.value = r.maxPairCorr ?? 1;
+    f.elements.maxDrawdownPct.value = Number(((r.maxDrawdownLimit ?? 0) * 100).toFixed(1));
+    f.elements.ddDeRiskPct.value = Math.round((r.ddDeRiskFactor ?? 0.5) * 100);
+    f.elements.spreadBps.value = r.spreadBps ?? (isCrypto ? 4 : 2);
+    f.elements.impactCoeff.value = r.impactCoeff ?? 0.1;
+    f.elements.cashInterestPct.value = Math.round((r.cashInterestCapture ?? (isCrypto ? 0 : 0.85)) * 100);
+
     el('stSaveBtn').textContent = editingId ? 'Değişiklikleri kaydet' : '+ Portföyüme ekle';
     el('stCancelEdit').hidden = !editingId;
     renderSymChips(f.elements.market.value);
@@ -586,30 +567,50 @@ window.TradeStudio = (() => {
     const status = el('stSimStatus');
     const out = el('stSimOut');
     try {
+      const eng = getEngine();
       const cfg = cfgOverride || readFormConfig();
-      status.textContent = `${cfg.symbols.length} varlık için gerçek fiyatlar yükleniyor…`;
+      const range = cfg.range || '5y';
+      status.textContent = `${cfg.symbols.length} varlık için düzeltilmiş günlük toplam-getiri verisi ve FRED risksiz faiz serisi yükleniyor…`;
       const allSyms = [...new Set([...cfg.symbols, cfg.benchmark, ...(cfg.safeSymbol ? [cfg.safeSymbol] : [])])];
       const map = {};
-      await Promise.all(allSyms.map(async s => { map[s] = await getBars(s, cfg.range || '2y'); }));
-      const aligned = alignSeries(map);
-      const sim = simulate(cfg, aligned);
-      lastSim = sim;
-      status.textContent = `Tamamlandı · ${fmtDate(sim.startDay)} → ${fmtDate(sim.endDay)} (${sim.series.length} işlem günü · sıfır lookahead)`;
+      const [rfRes] = await Promise.all([
+        getRiskFreeSeries(),
+        ...allSyms.map(async s => { map[s] = await getBacktestBars(s, range); })
+      ]);
+
+      const risk = eng.normalizeRisk(cfg);
+      const dataset = eng.alignDataset(map, { dividendMode: 'total_return_adj', maxGapDays: risk.maxGapDays });
+      const trials = bumpTrialCount();
+      const val = eng.runValidationSuite(cfg, dataset, rfRes.series, { trialCount: trials });
+      const sim = val.full;
+      lastValidation = val;
+
+      const reqYrs = rangeToYears(range);
+      const actualYrs = sim.evalBars / sim.annualizationDays;
+      const covNote = actualYrs < reqYrs * 0.85
+        ? ` · ⚠️ En kısa sembol (${dataset.bottleneckSymbol}) nedeniyle ${nf(actualYrs, 1)} yıl kapsandı`
+        : '';
+
+      status.textContent = `Tamamlandı · ${fmtDate(sim.startDay)} → ${fmtDate(sim.endDay)} (${sim.evalBars} değerlendirme + ${sim.warmupBars} gün ayrı warm-up · ${sim.annualizationDays}g/yıl · ${rfRes.source})${covNote}`;
       const diff = sim.totalPct - sim.benchPct;
       const ccy = cfg.market === 'crypto' ? 'USDT' : '$';
       out.hidden = false;
       el('stKpis').innerHTML = [
         ['Dönem sonu', fmtMoney(sim.endEquity, cfg.market), sim.totalPct >= 0 ? 'pos' : 'neg'],
-        ['Net getiri', `${fmtSigned(sim.totalPct)}%`, sim.totalPct >= 0 ? 'pos' : 'neg'],
-        [`${sim.bench} farkı`, `${fmtSigned(diff)} puan`, diff >= 0 ? 'pos' : 'neg'],
+        ['Toplam / CAGR', `${fmtSigned(sim.totalPct, 1)}% · ${fmtSigned(sim.cagrPct, 1)}%/y`, sim.totalPct >= 0 ? 'pos' : 'neg'],
+        [`${sim.bench} farkı`, `${fmtSigned(diff, 1)} puan`, diff >= 0 ? 'pos' : 'neg'],
+        ['Excess Sharpe (Rf düşülmüş)', `${nf(sim.sharpe, 2)} (Rf=0: ${nf(sim.sharpeZeroRf, 2)})`, sim.sharpe >= 0.8 ? 'pos' : (sim.sharpe < 0 ? 'neg' : '')],
         ['Max düşüş (DD)', `${nf(sim.maxDD, 1)}%`, 'neg'],
-        ['Sharpe', nf(sim.sharpe, 2), sim.sharpe >= 1 ? 'pos' : ''],
-        ['İşlem / Gider', `${sim.orders} emir · ${nf(sim.totalFee, 1)} ${ccy}`, ''],
-        ['Güncel sinyal', esc(sim.currentSignal), 'pos']
+        ['VaR / CVaR (%95)', `-${nf(sim.var95Pct, 2)}% / -${nf(sim.cvar95Pct, 2)}%`, 'neg'],
+        ['Devir / Gider', `%${nf(sim.annualTurnoverPct, 0)}/y · ${sim.orders} emir · ${nf(sim.totalFee, 1)} ${ccy}`, ''],
+        ['Güncel sinyal (T+1)', esc(sim.currentSignal), 'pos']
       ].map(([k, v, c]) => `<div class="tk-mcell"><small>${k}</small><b class="num ${c}">${v}</b></div>`).join('');
+
       const redrawSingle = u => { chartUnit = u; renderEquityChart(el('stChart'), sim, chartUnit, redrawSingle); };
       redrawSingle(chartUnit);
+      renderValidationPanel(val);
     } catch (err) {
+      out.hidden = true;
       status.textContent = 'Simülasyon yapılamadı: ' + (err?.message || err);
     }
   }
@@ -638,13 +639,16 @@ window.TradeStudio = (() => {
       const ccy = s.market === 'crypto' ? 'USDT' : '$';
       const syms = Array.isArray(cfg.symbols) ? cfg.symbols.join(', ') : '';
       const depCount = Array.isArray(s.deposits) ? s.deposits.length : 0;
+      const riskSummary = cfg.risk && (cfg.risk.maxAssetWeight < 1 || cfg.risk.volTargetAnnual > 0 || cfg.risk.maxDrawdownLimit > 0)
+        ? ` · 🛡️ Risk aktif`
+        : '';
       return `<article class="st-card${s.active === false ? ' is-paused' : ''}" data-stid="${esc(s.id)}">
         <div class="st-card-top">
           <div class="st-card-title">
             <i style="background:${esc(s.color || '#65e4bf')}"></i>
             <div>
               <strong>${esc(s.name)}</strong>
-              <small>${s.market === 'crypto' ? '🪙 Kripto' : '🇺🇸 ABD'} · ${esc(cfg.ruleType || 'momentum')} · ${esc(cfg.rebalance || 'monthly')} · ${esc(syms)}</small>
+              <small>${s.market === 'crypto' ? '🪙 Kripto' : '🇺🇸 ABD'} · ${esc(cfg.ruleType || 'momentum')} · ${esc(cfg.rebalance || 'monthly')} · ${esc(syms)}${riskSummary}</small>
             </div>
           </div>
           <div class="st-card-cap">
@@ -670,21 +674,24 @@ window.TradeStudio = (() => {
     const status = el('stPortStatus');
     const wrap = el('stCombinedWrap');
     if (!active.length) { status.textContent = 'Önce en az 1 aktif strateji ekle.'; return; }
-    status.textContent = `${active.length} strateji birlikte simüle ediliyor…`;
+    status.textContent = `${active.length} strateji toplam-getiri + FRED risksiz oranla birlikte simüle ediliyor…`;
     try {
+      const eng = getEngine();
+      const rfRes = await getRiskFreeSeries();
       const results = [];
       for (const s of active) {
         const cfg = { ...PRESETS.custom, ...(s.config || {}), name: s.name, market: s.market, capital: Number(s.capital || 1000), color: s.color || '#65e4bf' };
+        const range = cfg.range || '5y';
         const allSyms = [...new Set([...(cfg.symbols || []), cfg.benchmark || (cfg.market === 'crypto' ? 'BTC-USDT' : 'SPY'), ...(cfg.safeSymbol ? [cfg.safeSymbol] : [])])];
         const map = {};
-        await Promise.all(allSyms.map(async sym => { map[sym] = await getBars(sym, cfg.range || '1y'); }));
-        const aligned = alignSeries(map);
-        results.push(simulate(cfg, aligned));
+        await Promise.all(allSyms.map(async sym => { map[sym] = await getBacktestBars(sym, range); }));
+        const risk = eng.normalizeRisk(cfg);
+        const ds = eng.alignDataset(map, { dividendMode: 'total_return_adj', maxGapDays: risk.maxGapDays });
+        results.push(eng.runBacktest(cfg, ds, rfRes.series));
       }
-      // Align all strategy curves onto their common dates
       const maps = results.map(r => new Map(r.series.map(p => [p.day, p])));
       const commonDays = results[0].series.map(p => p.day).filter(d => maps.every(m => m.has(d)));
-      if (commonDays.length < 5) throw new Error('Stratejilerin ortak tarih aralığı çok kısa.');
+      if (commonDays.length < 10) throw new Error('Stratejilerin ortak tarih aralığı çok kısa.');
       const totalCap = results.reduce((a, r) => a + r.capital, 0);
       let hi = totalCap, maxDD = 0;
       const combSeries = commonDays.map(day => {
@@ -697,16 +704,27 @@ window.TradeStudio = (() => {
           heldParts.push(`${r.cfg.name.slice(0, 10)}:${p.held}`);
         });
         hi = Math.max(hi, eq);
-        maxDD = Math.min(maxDD, 100 * (eq / hi - 1));
+        const ddPct = 100 * (eq / hi - 1);
+        maxDD = Math.min(maxDD, ddPct);
         return {
           day,
           equity: eq,
           retPct: (eq / totalCap - 1) * 100,
           benchEq: bEq,
           benchPct: (bEq / totalCap - 1) * 100,
+          ddPct,
           held: heldParts.join(' · ')
         };
       });
+      const rfComb = eng.alignRiskFree(commonDays, rfRes.series, 252);
+      const combRets = [];
+      const combExcess = [];
+      for (let k = 1; k < combSeries.length; k++) {
+        const r = combSeries[k].equity / combSeries[k - 1].equity - 1;
+        combRets.push(r);
+        combExcess.push(r - rfComb.dailyRates[k]);
+      }
+      const m = eng.computeMetricsFromReturns(combRets, combExcess, combSeries, 252, totalCap);
       const last = combSeries[combSeries.length - 1];
       portfolioSim = {
         cfg: { name: `Birleşik Portföy (${results.length} strateji)`, market: 'us', color: '#65e4bf' },
@@ -722,8 +740,10 @@ window.TradeStudio = (() => {
       el('stCombinedKpis').innerHTML = [
         ['Toplam bütçe', nf(totalCap, 0) + ' $', ''],
         ['Birleşik son değer', nf(last.equity, 2) + ' $', last.retPct >= 0 ? 'pos' : 'neg'],
-        ['Birleşik getiri', `${fmtSigned(last.retPct)}%`, last.retPct >= 0 ? 'pos' : 'neg'],
-        ['Birleşik MaxDD', `${nf(maxDD, 1)}%`, 'neg']
+        ['Birleşik getiri', `${fmtSigned(last.retPct, 1)}%`, last.retPct >= 0 ? 'pos' : 'neg'],
+        ['Excess Sharpe', nf(m.sharpeExcess, 2), m.sharpeExcess >= 0.8 ? 'pos' : ''],
+        ['Birleşik MaxDD', `${nf(maxDD, 1)}%`, 'neg'],
+        ['VaR / CVaR (%95)', `-${nf(m.var95Pct, 2)}% / -${nf(m.cvar95Pct, 2)}%`, 'neg']
       ].map(([k, v, c]) => `<div class="tk-mcell"><small>${k}</small><b class="num ${c}">${v}</b></div>`).join('');
       const redrawComb = u => renderEquityChart(el('stCombinedChart'), portfolioSim, u, redrawComb);
       redrawComb('money');
@@ -857,8 +877,8 @@ window.TradeStudio = (() => {
         <div class="card st-builder">
           <div class="st-head">
             <div>
-              <h3>🧪 Strateji Tasarla veya Mevcutlarla Oyna</h3>
-              <p class="note" style="margin:4px 0 0">Hazır bir stratejiyi kopyalayıp parametrelerini değiştir veya sıfırdan kendi kuralını kur. Gerçek günlük fiyatlarla sıfır lookahead test et, istediğin kadar stratejiyi ayrı bakiyelerle kaydet.</p>
+              <h3>🧪 Strateji Tasarla, Test Et & İstatistiksel Doğrula</h3>
+              <p class="note" style="margin:4px 0 0">Temettü/bölünme düzeltmeli (total-return) günlük fiyatlar, FRED 3A risksiz faiz (Excess Sharpe), ayrı warm-up, Train/Val/Test ayrımı, DSR, PBO ve portföy risk limitleriyle güvenilir backtest.</p>
             </div>
           </div>
           <form id="stForm" class="st-form">
@@ -871,8 +891,8 @@ window.TradeStudio = (() => {
               </label>
               <label>Piyasa
                 <select name="market">
-                  <option value="us">🇺🇸 ABD Hisse / ETF / BIST</option>
-                  <option value="crypto">🪙 Kripto (OKX USDT)</option>
+                  <option value="us">🇺🇸 ABD Hisse / ETF / BIST (252g/yıl)</option>
+                  <option value="crypto">🪙 Kripto OKX USDT (365g/yıl)</option>
                 </select>
               </label>
               <label>Kural motoru
@@ -908,7 +928,7 @@ window.TradeStudio = (() => {
                 <input name="safeSymbol" type="text" value="BIL" placeholder="BIL veya boş (Nakit)" autocapitalize="characters" spellcheck="false">
               </label>
               <label>SMA trend filtresi (gün, 0=kapalı)
-                <input name="smaDays" type="number" min="0" max="250" step="1" value="200">
+                <input name="smaDays" type="number" min="0" max="252" step="1" value="200">
               </label>
               <label id="stFieldMom">Momentum / Bakış (gün)
                 <input name="momDays" type="number" min="5" max="252" step="1" value="126">
@@ -921,7 +941,7 @@ window.TradeStudio = (() => {
                 <label>Dip eşiği (% veya Z)<input name="dipPct" type="number" min="0.5" max="25" step="any" value="2.5"></label>
                 <label>Tutma süresi (seans)<input name="holdDays" type="number" min="1" max="60" step="1" value="8"></label>
               </div>
-              <label>Pozisyon oranı (%)
+              <label>Maks. brüt maruziyet (%)
                 <input name="fraction" type="number" min="10" max="100" step="1" value="100">
               </label>
               <label>Başlangıç bütçesi ($ / USDT)
@@ -930,13 +950,17 @@ window.TradeStudio = (() => {
               <label>Sabit komisyon ($)
                 <input name="feeFlat" type="number" min="0" max="100" step="any" value="1.5">
               </label>
-              <label>Kayma (%)
+              <label>Kayma / Slippage (%)
                 <input name="slipPct" type="number" min="0" max="5" step="any" value="0.1">
               </label>
-              <label>Test dönemi
+              <label>Test dönemi (günlük + ayrı warm-up)
                 <select name="range">
                   <option value="1y">Son 1 yıl</option>
-                  <option value="2y" selected>Son 2 yıl</option>
+                  <option value="2y">Son 2 yıl</option>
+                  <option value="5y" selected>Son 5 yıl (önerilen)</option>
+                  <option value="10y">Son 10 yıl (2020 &amp; 2022 krizleri)</option>
+                  <option value="15y">Son 15 yıl</option>
+                  <option value="20y">Son 20 yıl (2008 GFC dahil)</option>
                 </select>
               </label>
               <label>Çizgi rengi
@@ -944,17 +968,51 @@ window.TradeStudio = (() => {
               </label>
             </div>
 
+            <details class="st-risk-box" id="stRiskBox">
+              <summary><span>🛡️ Portföy Risk Yönetimi &amp; Maliyet Parametreleri</span><span>Yapılandır</span></summary>
+              <div class="st-params">
+                <label>Maks. tek varlık ağırlığı (%)
+                  <input name="maxAssetWeightPct" type="number" min="10" max="100" step="1" value="100">
+                </label>
+                <label>Maks. sektör ağırlığı (%)
+                  <input name="maxSectorWeightPct" type="number" min="15" max="100" step="1" value="100">
+                </label>
+                <label>Hedef yıllık volatilite (%, 0=kapalı)
+                  <input name="volTargetPct" type="number" min="0" max="150" step="any" value="0">
+                </label>
+                <label>Maks. korelasyon eşiği (1=kapalı)
+                  <input name="maxPairCorr" type="number" min="0.1" max="1" step="any" value="1">
+                </label>
+                <label>Maks. Drawdown sınırı (%, 0=kapalı)
+                  <input name="maxDrawdownPct" type="number" min="0" max="80" step="any" value="0">
+                </label>
+                <label>DD risk azaltma çarpanı (%)
+                  <input name="ddDeRiskPct" type="number" min="0" max="100" step="1" value="50">
+                </label>
+                <label>Alış-satış spread (bps)
+                  <input name="spreadBps" type="number" min="0" max="200" step="any" value="2">
+                </label>
+                <label>Piyasa etkisi katsayısı k (0=kapalı)
+                  <input name="impactCoeff" type="number" min="0" max="2" step="any" value="0.1">
+                </label>
+                <label>Nakit faiz yansıtma (% × Rf)
+                  <input name="cashInterestPct" type="number" min="0" max="100" step="1" value="85">
+                </label>
+              </div>
+            </details>
+
             <div class="st-actions">
-              <button type="button" id="stSimBtn" class="st-btn-sec">▶ Gerçek Veri ile Simüle Et</button>
+              <button type="button" id="stSimBtn" class="st-btn-sec">▶ Gerçek Veri ile Simüle Et &amp; Doğrula</button>
               <button type="submit" id="stSaveBtn" class="st-btn-pri">+ Portföyüme ekle</button>
               <button type="button" id="stCancelEdit" class="us-mode" hidden>Yeni stratejiye dön</button>
             </div>
-            <p class="note" id="stSimStatus" role="status" style="margin:4px 0 0">Parametreleri seçip simüle edebilir veya doğrudan kişisel portföyüne kaydedebilirsin.</p>
+            <p class="note" id="stSimStatus" role="status" style="margin:4px 0 0">Parametreleri ve risk limitlerini seçip gerçek toplam-getiri verisiyle simüle edebilirsin.</p>
           </form>
 
           <div id="stSimOut" class="st-simout" hidden>
             <div class="tk-metrics" id="stKpis"></div>
             <div class="tb-sample" style="margin-top:12px"><div class="tb-plot" id="stChart"></div></div>
+            <div id="stValPanel"></div>
           </div>
         </div>
 
@@ -989,10 +1047,14 @@ window.TradeStudio = (() => {
         f.elements.safeSymbol.value = '';
         f.elements.feeFlat.value = 0;
         f.elements.slipPct.value = 0.2;
+        f.elements.spreadBps.value = 4;
+        f.elements.cashInterestPct.value = 0;
       } else {
         f.elements.safeSymbol.value = 'BIL';
         f.elements.feeFlat.value = 1.5;
         f.elements.slipPct.value = 0.1;
+        f.elements.spreadBps.value = 2;
+        f.elements.cashInterestPct.value = 85;
       }
       renderSymChips(m);
     });
@@ -1032,12 +1094,21 @@ window.TradeStudio = (() => {
     savedList = [];
     loaded = false;
     editingId = null;
-    lastSim = null;
+    lastValidation = null;
     portfolioSim = null;
     if (el('stSimOut')) el('stSimOut').hidden = true;
     if (el('stCombinedWrap')) el('stCombinedWrap').hidden = true;
     renderSavedList();
   }
 
-  return { mount, loadSaved, openWithPreset, runSimulation, clear, presets: PRESETS, simulate };
+  return {
+    mount,
+    loadSaved,
+    openWithPreset,
+    runSimulation,
+    clear,
+    presets: PRESETS,
+    simulate,
+    getLastValidation: () => lastValidation
+  };
 })();
