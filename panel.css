@@ -370,3 +370,18 @@ dialog.imp-dialog::backdrop{background:rgba(5,9,16,.76);backdrop-filter:blur(6px
 .st-trial-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
 .st-comb-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}
 .st-ccy-select{min-height:44px;padding:0 11px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.32);color:var(--ink);font:600 13.5px Inter,sans-serif;max-width:100%}
+
+/* BM-056: Multi-Market Experimental Sentiment UI */
+.kf-sent-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.kf-sent-card{text-align:left;padding:12px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:var(--ink);cursor:pointer;display:grid;gap:7px;min-width:0;max-width:100%;font:inherit;transition:border-color .15s,background-color .15s}
+.kf-sent-card:hover{border-color:rgba(101,228,191,.45);background:rgba(101,228,191,.06)}
+.kf-sent-card.is-sel{border-color:var(--mint);background:rgba(101,228,191,.1);box-shadow:inset 0 0 0 1px rgba(101,228,191,.35)}
+.kf-sent-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:13px}
+.kf-sent-top b{overflow-wrap:anywhere}
+.kf-sent-val{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.kf-sent-val strong{font-size:22px;line-height:1.1}
+.kf-sent-val small{font-size:11.5px;color:var(--mute)}
+.kf-sent-bar{height:6px;border-radius:999px;background:linear-gradient(90deg,rgba(255,137,159,.45),rgba(247,213,139,.45) 50%,rgba(101,228,191,.45));overflow:hidden;position:relative}
+.kf-sent-bar i{display:block;height:100%;background:var(--ink);border-radius:999px;opacity:.85}
+.kf-sent-foot{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mute)}
+.kf-w-inp{width:64px;min-height:32px;padding:0 6px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font:13px Inter,sans-serif;text-align:right;box-sizing:border-box}

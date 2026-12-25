@@ -24,6 +24,10 @@ window.TradeKoyfin = (() => {
   let host = null;
   let dashData = null;
   let ycData = null;
+  let sentData = null;
+  let sentMethod = 'percentile'; // 'percentile' | 'zscore'
+  let sentScopeId = 'BTC';
+  let sentWeights = {}; // { [scopeId]: { [compId]: number } }
   let alerts = [];
   let dashGroup = 'all';
   let dashSort = 'm3';
@@ -489,8 +493,198 @@ window.TradeKoyfin = (() => {
       ycData = yRes.value;
       renderYieldCurve();
     }
+    if (activePane === 'sentiment') await loadSentiment(true);
     await loadAlerts();
-    if (st) st.textContent = 'Koyfin tarzı ücretsiz analiz panosu güncel (Yahoo Finance + FRED + SEC EDGAR).';
+    if (st) st.textContent = 'Koyfin tarzı ücretsiz analiz panosu güncel (Yahoo Finance + FRED + SEC EDGAR + OKX).';
+  }
+
+  async function loadSentiment(force = false) {
+    const box = el('kfSentBody');
+    if (!box) return;
+    if (sentData && !force) { renderSentiment(); return; }
+    box.innerHTML = '<p class="note">OKX (spot + perpetual funding + open interest) ve Yahoo Finance (ABD + VIX + BIST 100) verilerinden deneysel piyasa duyarlılığı hesaplanıyor…</p>';
+    try {
+      const res = await host.fetchMarket({ action: 'sentiment' });
+      if (res && Array.isArray(res.scopes)) {
+        sentData = res;
+        if (!res.scopes.some(s => s.id === sentScopeId) && res.scopes.length) {
+          sentScopeId = res.scopes[0].id;
+        }
+        renderSentiment();
+      } else {
+        box.innerHTML = '<p class="note">Piyasa duyarlılığı verisi alınamadı.</p>';
+      }
+    } catch (err) {
+      box.innerHTML = `<p class="note">Piyasa duyarlılığı yüklenemedi: ${esc(err?.message || err)}</p>`;
+    }
+  }
+
+  function renderSentiment() {
+    const box = el('kfSentBody');
+    const engine = window.MarketSentiment;
+    if (!box || !sentData || !engine) return;
+
+    const scopes = Array.isArray(sentData.scopes) ? sentData.scopes : [];
+    const alt = sentData.btcExternalReference || engine.ALTERNATIVE_ME_META;
+
+    const evaluated = scopes.map(sc => {
+      const wMap = sentWeights[sc.id] || {};
+      const comp = engine.computeCompositeSentiment(sc.components || [], {
+        method: sentMethod,
+        weights: wMap
+      });
+      return { sc, comp };
+    });
+
+    const cardsHtml = evaluated.map(({ sc, comp }) => {
+      const active = sc.id === sentScopeId;
+      const scoreTxt = comp.score != null ? nf(comp.score, 1) : '—';
+      const zTxt = comp.zComposite != null ? `Z: ${comp.zComposite >= 0 ? '+' : ''}${nf(comp.zComposite, 2)}` : 'Z: —';
+      const covCls = comp.status === 'ok' ? 'good' : (comp.status === 'low_coverage' ? 'warn' : 'bad');
+      const barW = comp.score != null ? Math.max(0, Math.min(100, comp.score)) : 0;
+      return `<button type="button" class="kf-sent-card${active ? ' is-sel' : ''}" data-sentscope="${esc(sc.id)}" aria-pressed="${active}">
+        <div class="kf-sent-top">
+          <b>${esc(sc.title)}</b>
+          <span class="st-val-badge ${covCls}">${comp.availableCount}/${comp.totalCount} (%${comp.coveragePct})</span>
+        </div>
+        <div class="kf-sent-val">
+          <strong class="num ${comp.band.cls === 'good' ? 'pos' : comp.band.cls === 'bad' ? 'neg' : ''}">${scoreTxt}</strong>
+          <small>${esc(comp.band.label)} · ${zTxt}</small>
+        </div>
+        <div class="kf-sent-bar" aria-hidden="true"><i style="width:${barW.toFixed(1)}%"></i></div>
+        <div class="kf-sent-foot">
+          <span>${esc(sc.asOfDay || '—')}</span>
+          <span>Etkin N: ${sc.redundancy?.effectiveN != null ? nf(sc.redundancy.effectiveN, 2) : '—'}</span>
+        </div>
+      </button>`;
+    }).join('');
+
+    const current = evaluated.find(x => x.sc.id === sentScopeId) || evaluated[0];
+    let detailHtml = '';
+    if (current) {
+      const { sc, comp } = current;
+      const dirLabels = {
+        higher_is_risk_on: 'Yüksek = Risk İştahı',
+        higher_is_stress: 'Ters (Yüksek = Stres)',
+        neutral_activity: 'Aktivite / Katılım',
+        neutral_positioning: 'Konumlanma (Yönsüz)'
+      };
+      const compRows = comp.components.map(c => {
+        const rawTxt = c.rawValue != null ? `${nf(c.rawValue, c.id === 'funding_rate' ? 4 : 2)} ${esc(c.rawUnit || '')}` : 'Eksik';
+        const pctTxt = c.usable && c.percentile != null ? `${nf(c.percentile, 1)}` : '—';
+        const zTxt = c.usable && c.zScore != null ? `${c.zScore >= 0 ? '+' : ''}${nf(c.zScore, 2)}` : '—';
+        const statusCell = c.usable
+          ? `<span class="st-val-badge good">${esc(dirLabels[c.direction] || c.direction)}</span>`
+          : '<span class="st-val-badge warn">Eksik (0 sayılmaz)</span>';
+        return `<tr>
+          <td><b>${esc(c.label)}</b><small>${esc(c.source || '—')} · n=${c.sampleSize || 0}${c.note ? ' · ' + esc(c.note) : ''}</small></td>
+          <td class="num">${rawTxt}</td>
+          <td class="num">${pctTxt}</td>
+          <td class="num">${zTxt}</td>
+          <td>${statusCell}</td>
+          <td><input type="number" class="kf-w-inp" data-sentw-scope="${esc(sc.id)}" data-sentw-id="${esc(c.id)}" min="0" max="10" step="any" value="${c.configuredWeight}" aria-label="${esc(c.label)} ağırlığı"></td>
+          <td class="num">${c.effectiveWeightPct > 0 ? '%' + nf(c.effectiveWeightPct, 1) : '—'}</td>
+        </tr>`;
+      }).join('');
+
+      const warnHtml = (comp.warnings || []).map(w => `<div class="st-warn-banner">⚠️ ${esc(w)}</div>`).join('');
+      const corrWarns = sc.redundancy?.warnings || [];
+      const corrHtml = corrWarns.length
+        ? `<div class="st-warn-banner" style="margin-top:8px">🔗 <b>Korelasyon / Tekrarlayan Bilgi Uyarısı (Etkin Bağımsız Bileşen N = ${nf(sc.redundancy.effectiveN, 2)} / ${sc.redundancy.analyzedComponents}):</b><ul class="st-assump" style="margin-top:4px">${corrWarns.map(w => `<li>${esc(w.message)}</li>`).join('')}</ul></div>`
+        : `<p class="note" style="margin:8px 0 0;font-size:12px">🔗 Yüksek korelasyonlu (|r| ≥ 0,70) tekrarlayan bileşen çifti tespit edilmedi (Etkin N = ${sc.redundancy?.effectiveN != null ? nf(sc.redundancy.effectiveN, 2) : '—'}).</p>`;
+
+      const hasPos = comp.components.some(c => c.direction === 'neutral_positioning');
+      detailHtml = `<div class="st-val-card" id="kfSentDetail" style="margin-top:12px">
+        <h4>
+          <span>🔎 ${esc(sc.title)} — Bileşenler &amp; Yapılandırılabilir Ağırlıklar</span>
+          <span class="st-val-badge ${comp.status === 'ok' ? 'good' : comp.status === 'low_coverage' ? 'warn' : 'bad'}">
+            ${comp.score != null ? `Skor: ${nf(comp.score, 1)} (${esc(comp.band.label)})` : 'Skor Üretilmedi (Yetersiz Kapsam)'}
+          </span>
+        </h4>
+        <p class="note" style="margin:0 0 8px;font-size:12.5px">${esc(sc.subtitle)} · Geçmiş pencere: yalnızca son ${sc.lookbackDays || 180} gün (sıfır lookahead) · Kapsam: <b>${comp.availableCount}/${comp.totalCount} (%${comp.coveragePct})</b></p>
+        ${warnHtml}
+        <div class="imp-bar" style="margin:10px 0 8px">
+          <span class="note" style="margin:0;font-size:12px">Varsayılan: eşit ağırlık (1). Her bileşenin ağırlığını değiştirebilir veya 0 yaparak hariç tutabilirsin.</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${hasPos ? `<button type="button" class="us-mode" data-sentact="zeroPos" data-sentscope="${esc(sc.id)}">Funding &amp; OI Ağırlığını 0 Yap</button>` : ''}
+            <button type="button" class="us-mode" data-sentact="resetW" data-sentscope="${esc(sc.id)}">Eşit Ağırlığa Sıfırla</button>
+          </div>
+        </div>
+        <div class="kf-table-wrap">
+          <table class="kf-table">
+            <thead><tr><th>Bileşen / Kaynak</th><th>Ham Değer</th><th>Yüzdelik (0–100)</th><th>Z-Skor</th><th>Rol / Durum</th><th>Ağırlık</th><th>Etkin %</th></tr></thead>
+            <tbody>${compRows}</tbody>
+          </table>
+        </div>
+        ${corrHtml}
+      </div>`;
+    }
+
+    const highVolList = Array.isArray(sentData.highVolCoins) ? sentData.highVolCoins : [];
+    const hvHtml = highVolList.length ? `<details class="st-risk-box" style="margin-top:12px">
+      <summary><span>🪙 Yüksek Hacimli Diğer Kripto Varlıkları (${highVolList.length} tekil varlık)</span><span>Aç / Kapat</span></summary>
+      <div class="kf-table-wrap" style="margin-top:8px">
+        <table class="kf-table">
+          <thead><tr><th>Varlık</th><th>Skor</th><th>Durum</th><th>Kapsam</th><th>7g Mom</th><th>30g Mom</th><th>Vol (20g)</th><th>Funding</th><th>OI (7g)</th></tr></thead>
+          <tbody>${highVolList.map(c => {
+            const ev = engine.computeCompositeSentiment(c.components || [], { method: sentMethod });
+            const byId = Object.fromEntries((c.components || []).map(x => [x.id, x]));
+            const cell = (id, d = 1) => byId[id]?.available && byId[id].rawValue != null ? `${nf(byId[id].rawValue, d)}${esc(byId[id].rawUnit || '')}` : '—';
+            return `<tr>
+              <td><b>${esc(c.title)}</b></td>
+              <td class="num"><b>${ev.score != null ? nf(ev.score, 1) : '—'}</b></td>
+              <td>${esc(ev.band.label)}</td>
+              <td class="num">${ev.availableCount}/${ev.totalCount} (%${ev.coveragePct})</td>
+              <td class="num">${cell('mom_7d', 1)}</td>
+              <td class="num">${cell('mom_30d', 1)}</td>
+              <td class="num">${cell('realized_vol', 1)}</td>
+              <td class="num">${cell('funding_rate', 4)}</td>
+              <td class="num">${cell('oi_change', 1)}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>
+    </details>` : '';
+
+    const altWeights = Array.isArray(alt.publishedWeights) ? alt.publishedWeights : engine.ALTERNATIVE_ME_META.publishedWeights;
+    const altHtml = `<div class="st-val-card" id="kfAltBtcRef" style="margin-top:12px">
+      <h4>
+        <span>₿ Harici Referans: Alternative.me Fear &amp; Greed Index</span>
+        <span class="st-val-badge warn">YALNIZCA BİTCOİN (HARİCİ REFERANS)</span>
+      </h4>
+      <div class="tk-metrics" style="margin-top:0">
+        <div class="tk-mcell"><small>Bitcoin F&amp;G Değeri</small><b class="num">${alt.available && alt.value != null ? `${alt.value} / 100` : 'Erişilemedi'}</b></div>
+        <div class="tk-mcell"><small>Sağlayıcı Etiketi</small><b>${esc(alt.classification || '—')}</b></div>
+        <div class="tk-mcell"><small>Kapsam Sınırı</small><b>Yalnızca BTC</b></div>
+        <div class="tk-mcell"><small>Güncelleme</small><b class="num">${alt.timestamp ? esc(String(alt.timestamp).slice(0, 10)) : '—'}</b></div>
+      </div>
+      <p class="note" style="margin:8px 0 6px;font-size:12px">${esc(alt.scopeNote || engine.ALTERNATIVE_ME_META.scopeNote)}</p>
+      <div class="kf-table-wrap">
+        <table class="kf-table">
+          <thead><tr><th>Yayınlanan Bileşen</th><th>Yayınlanan Ağırlık</th><th>Durum</th></tr></thead>
+          <tbody>${altWeights.map(w => `<tr>
+            <td><b>${esc(w.label)}</b></td>
+            <td class="num">%${w.weightPct}</td>
+            <td>${w.status === 'paused' ? `<span class="st-val-badge bad">Askıya Alındı</span> <small>${esc(w.note || '')}</small>` : '<span class="st-val-badge good">Aktif</span>'}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <div class="st-warn-banner">⚠️ ${esc(alt.recreationDisclaimer || engine.ALTERNATIVE_ME_META.recreationDisclaimer)}</div>
+    </div>`;
+
+    box.innerHTML = `
+      <div class="st-warn-banner" style="margin:0 0 10px">🧪 <b>Deneysel Piyasa Duyarlılığı Göstergesi:</b> ${esc(engine.EXPERIMENTAL_DISCLAIMER)}</div>
+      <div class="imp-bar" style="margin-bottom:10px">
+        <div class="tb-options" id="kfSentMethodBtns" role="group" aria-label="Normalizasyon yöntemi">
+          <button type="button" data-sentm="percentile" aria-pressed="${sentMethod === 'percentile'}">Yüzdelik Sıra (0–100)</button>
+          <button type="button" data-sentm="zscore" aria-pressed="${sentMethod === 'zscore'}">Standartlaştırılmış Z-Skor</button>
+        </div>
+        <span class="note" style="margin:0;font-size:12px">Kaynaklar: yalnızca mevcut OKX + Yahoo Finance (sıfır yeni sağlayıcı)</span>
+      </div>
+      <div class="kf-sent-grid" id="kfSentGrid">${cardsHtml}</div>
+      ${detailHtml}
+      ${hvHtml}
+      ${altHtml}`;
   }
 
   function mount(api) {
@@ -501,12 +695,13 @@ window.TradeKoyfin = (() => {
       <div class="st-head" style="margin-bottom:10px">
         <div>
           <h3>🔭 Makro &amp; Piyasa Analiz Panosu <span class="us-pill" id="kfAlertBadge" style="margin-left:6px;font-size:11.5px">0 uyarı</span></h3>
-          <p class="note" id="kfStatus" style="margin:4px 0 0">Sektör/faktör ısı haritası, FRED ABD getiri eğrisi, risk–getiri dağılımı, portföy röntgeni ve uyarı merkezi.</p>
+          <p class="note" id="kfStatus" style="margin:4px 0 0">Sektör/faktör ısı haritası, ABD getiri eğrisi, risk–getiri dağılımı, portföy röntgeni, deneysel çoklu-piyasa duyarlılığı ve uyarı merkezi.</p>
         </div>
         <button type="button" id="kfRefreshBtn" class="us-mode">↻ Panoyu Yenile</button>
       </div>
       <div class="us-modes" id="kfTabs" role="tablist" aria-label="Piyasa analiz görünümleri" style="margin-bottom:12px">
         <button type="button" class="us-mode" role="tab" data-kfpane="heatmap" aria-pressed="true" aria-selected="true">🔥 Sektör &amp; Faktör Isı Haritası</button>
+        <button type="button" class="us-mode" role="tab" data-kfpane="sentiment" aria-pressed="false" aria-selected="false">🧭 Piyasa Duyarlılığı</button>
         <button type="button" class="us-mode" role="tab" data-kfpane="yield" aria-pressed="false" aria-selected="false">📈 ABD Getiri Eğrisi</button>
         <button type="button" class="us-mode" role="tab" data-kfpane="scatter" aria-pressed="false" aria-selected="false">🎯 Risk–Getiri Scatter</button>
         <button type="button" class="us-mode" role="tab" data-kfpane="xray" aria-pressed="false" aria-selected="false">🩺 Portföy Röntgeni</button>
@@ -535,6 +730,8 @@ window.TradeKoyfin = (() => {
         </div>
         <div id="kfHeatBody"><p class="note">Yükleniyor…</p></div>
       </div>
+
+      <div id="kfPane-sentiment" hidden><div id="kfSentBody"><p class="note">Piyasa duyarlılığı yükleniyor…</p></div></div>
 
       <div id="kfPane-yield" hidden><div id="kfYcBody"><p class="note">FRED ABD getiri eğrisi yükleniyor…</p></div></div>
 
@@ -583,11 +780,39 @@ window.TradeKoyfin = (() => {
         btn.setAttribute('aria-pressed', String(on));
         btn.setAttribute('aria-selected', String(on));
       }
-      for (const k of ['heatmap', 'yield', 'scatter', 'xray', 'alerts']) {
+      for (const k of ['heatmap', 'sentiment', 'yield', 'scatter', 'xray', 'alerts']) {
         el('kfPane-' + k).hidden = k !== activePane;
       }
+      if (activePane === 'sentiment') loadSentiment(false);
       if (activePane === 'xray') runPortfolioXray();
       if (activePane === 'alerts') loadAlerts();
+    });
+    el('kfSentBody').addEventListener('click', e => {
+      const mb = e.target.closest('[data-sentm]');
+      if (mb) { sentMethod = mb.dataset.sentm; renderSentiment(); return; }
+      const scBtn = e.target.closest('[data-sentscope]');
+      const actBtn = e.target.closest('[data-sentact]');
+      if (actBtn) {
+        const sid = actBtn.dataset.sentscope;
+        if (actBtn.dataset.sentact === 'resetW') {
+          delete sentWeights[sid];
+          renderSentiment();
+        } else if (actBtn.dataset.sentact === 'zeroPos') {
+          sentWeights[sid] = { ...(sentWeights[sid] || {}), funding_rate: 0, oi_change: 0 };
+          renderSentiment();
+        }
+        return;
+      }
+      if (scBtn) { sentScopeId = scBtn.dataset.sentscope; renderSentiment(); }
+    });
+    el('kfSentBody').addEventListener('change', e => {
+      const inp = e.target.closest('[data-sentw-scope]');
+      if (!inp) return;
+      const sid = inp.dataset.sentwScope;
+      const cid = inp.dataset.sentwId;
+      const val = Math.max(0, Number(inp.value) || 0);
+      sentWeights[sid] = { ...(sentWeights[sid] || {}), [cid]: val };
+      renderSentiment();
     });
     el('kfRefreshBtn').addEventListener('click', () => loadSuite(true));
     el('kfGroupBtns').addEventListener('click', e => {

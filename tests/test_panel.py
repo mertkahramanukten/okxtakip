@@ -151,6 +151,68 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
       count:bars.length,bars
     };
   }
+  if(action==='sentiment'){
+    const mkC=(id,label,raw,unit,pct,z,dir,avail=true)=>({id,label,available:avail,rawValue:avail?raw:null,rawUnit:unit,percentile:avail?pct:null,zScore:avail?z:null,sampleSize:avail?120:0,direction:dir,source:'mock'});
+    return {
+      version:'1.0.0-bm056',experimental:true,
+      btcExternalReference:{
+        provider:'Alternative.me Fear & Greed Index',scope:'BTC_ONLY',available:true,value:22,classification:'Extreme Fear',timestamp:'2026-12-24T00:00:00.000Z',
+        scopeNote:'Yalnızca Bitcoin için harici referans.',recreationDisclaimer:'Anket (%15) askıya alınmıştır; yeniden dağıtım varsayılmaz.',
+        publishedWeights:[
+          {key:'volatility',label:'Volatilite',weightPct:25,status:'active'},
+          {key:'momentum_volume',label:'Momentum ve İşlem Hacmi',weightPct:25,status:'active'},
+          {key:'social_media',label:'Sosyal Medya',weightPct:15,status:'active'},
+          {key:'surveys',label:'Yatırımcı Anketleri',weightPct:15,status:'paused',note:'Askıya alındı'},
+          {key:'btc_dominance',label:'Bitcoin Dominansı',weightPct:10,status:'active'},
+          {key:'google_trends',label:'Google Trends',weightPct:10,status:'active'},
+        ]
+      },
+      scopes:[
+        {id:'BTC',assetClass:'crypto',title:'Bitcoin (BTC-USDT)',subtitle:'OKX Spot + Sürekli Vadeli',asOfDay:'2026-12-24',lookbackDays:180,
+          components:[
+            mkC('mom_7d','7 Günlük Momentum',5.2,'%',72,0.7,'higher_is_risk_on'),
+            mkC('mom_30d','30 Günlük Momentum',11.4,'%',68,0.5,'higher_is_risk_on'),
+            mkC('realized_vol','Gerçekleşen Volatilite (20g)',48.0,'%',45,-0.1,'higher_is_stress'),
+            mkC('volume_dev','Hacim Sapması (30g Ort.)',12.0,'%',60,0.3,'neutral_activity'),
+            mkC('funding_rate','Perpetual Funding Rate',0.008,'%/8s',55,0.1,'neutral_positioning'),
+            mkC('oi_change','Open Interest Değişimi (7g)',4.5,'%',62,0.3,'neutral_positioning'),
+            mkC('breadth','Kripto Piyasa Genişliği',70.0,'%',74,0.8,'higher_is_risk_on'),
+          ],
+          redundancy:{effectiveN:2.6,analyzedComponents:7,warnings:[{a:'mom_7d',b:'breadth',r:0.75,message:'7 Günlük Momentum ↔ Kripto Piyasa Genişliği yüksek korelasyonlu (r = +0.75).'}]}},
+        {id:'ETH',assetClass:'crypto',title:'Ethereum (ETH-USDT)',subtitle:'OKX Spot + Sürekli Vadeli',asOfDay:'2026-12-24',lookbackDays:180,
+          components:[
+            mkC('mom_7d','7 Günlük Momentum',3.1,'%',60,0.3,'higher_is_risk_on'),
+            mkC('mom_30d','30 Günlük Momentum',6.2,'%',55,0.1,'higher_is_risk_on'),
+            mkC('realized_vol','Gerçekleşen Volatilite (20g)',52.0,'%',40,-0.3,'higher_is_stress'),
+            mkC('volume_dev','Hacim Sapması (30g Ort.)',5.0,'%',52,0.1,'neutral_activity'),
+            mkC('funding_rate','Perpetual Funding Rate',0.006,'%/8s',50,0.0,'neutral_positioning'),
+            mkC('oi_change','Open Interest Değişimi (7g)',null,'%',null,null,'neutral_positioning',false),
+            mkC('breadth','Kripto Piyasa Genişliği',70.0,'%',74,0.8,'higher_is_risk_on'),
+          ],
+          redundancy:{effectiveN:2.4,analyzedComponents:6,warnings:[]}},
+        {id:'US_EQUITY',assetClass:'equity',title:'ABD Hisse Senedi Piyasası',subtitle:'SPY + ^VIX + 11 Sektör',asOfDay:'2026-12-24',lookbackDays:180,
+          components:[
+            mkC('index_mom','Endeks Momentumu (30g/63g)',2.5,'%',55,0.2,'higher_is_risk_on'),
+            mkC('ma_breadth','50g Ort. Üstü Varlık Oranı',64,'%',52,0.1,'higher_is_risk_on'),
+            mkC('realized_vol','Gerçekleşen Volatilite (20g)',16.5,'%',60,0.3,'higher_is_stress'),
+            mkC('volume_dev','Hacim Sapması (30g Ort.)',-10,'%',42,-0.2,'neutral_activity'),
+            mkC('drawdown','Zirveden Düşüş (52H)',-2.1,'%',70,0.6,'higher_is_risk_on'),
+            mkC('vix','ABD VIX (Cboe ^VIX)',15.2,'puan',82,1.1,'higher_is_stress'),
+          ],
+          redundancy:{effectiveN:2.1,analyzedComponents:6,warnings:[]}},
+        {id:'BIST100',assetClass:'equity',title:'BIST 100 (XU100.IS)',subtitle:'XU100.IS + 10 Likit BIST',asOfDay:'2026-12-24',lookbackDays:180,
+          components:[
+            mkC('index_mom','Endeks Momentumu (30g/63g)',-4.0,'%',35,-0.5,'higher_is_risk_on'),
+            mkC('ma_breadth','50g Ort. Üstü Varlık Oranı',40,'%',42,-0.2,'higher_is_risk_on'),
+            mkC('realized_vol','Gerçekleşen Volatilite (20g)',22.0,'%',65,0.4,'higher_is_stress'),
+            mkC('volume_dev','Hacim Sapması (30g Ort.)',-5.0,'%',50,0.0,'neutral_activity'),
+            mkC('drawdown','Zirveden Düşüş (52H)',-14.0,'%',22,-0.9,'higher_is_risk_on'),
+          ],
+          redundancy:{effectiveN:1.8,analyzedComponents:5,warnings:[]}},
+      ],
+      highVolCoins:[]
+    };
+  }
   if(action==='chart'){
     if(symbol==='AAA') await new Promise(r=>setTimeout(r,80));
     if(window.studioChartMode){
@@ -171,7 +233,7 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
 
 def page_content(route):
     name = urlsplit(route.request.url).path.split("/")[-1] or "index.html"
-    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js", "rehber.html", "rehber.css", "rehber.js", "engine.js", "studio.js", "importer.js", "koyfin.js"}:
+    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js", "rehber.html", "rehber.css", "rehber.js", "engine.js", "studio.js", "importer.js", "sentiment.js", "koyfin.js"}:
         raw = (ROOT / name).read_text(encoding="utf-8")
         if name == "index.html":
             raw = raw.replace("\n}\n</script>", "\n"+harness+"\n}\n</script>")
@@ -344,6 +406,18 @@ def test_panel():
         p.locator('[data-kfgrp="sectors"]').click()
         assert p.locator("#kfHeatBody tbody tr").count() == 1
         p.locator('[data-kfgrp="all"]').click()
+        p.locator('[data-kfpane="sentiment"]').click()
+        p.locator("#kfSentGrid .kf-sent-card").first.wait_for(state="visible")
+        sent_txt = p.locator("#kfSentBody").inner_text()
+        assert "Deneysel Piyasa Duyarlılığı" in sent_txt
+        assert "YALNIZCA BİTCOİN" in sent_txt
+        assert "Askıya Alındı" in sent_txt
+        assert "ABD Hisse Senedi Piyasası" in sent_txt
+        assert "BIST 100" in sent_txt
+        p.locator('[data-sentscope="ETH"]').click()
+        assert "Eksik (0 sayılmaz)" in p.locator("#kfSentDetail").inner_text()
+        p.locator('[data-sentm="zscore"]').click()
+        p.locator('[data-sentact="zeroPos"]').click()
         p.locator('[data-kfpane="yield"]').click()
         assert "10Y − 2Y Makası" in p.locator("#kfYcBody").inner_text()
         p.locator('[data-kfpane="scatter"]').click()
