@@ -7,14 +7,39 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 mock = """
 window.saved=[{symbol:'AAA',qty:1,avg_cost:100,note:'not'}, {symbol:'BBB',qty:1,avg_cost:0}];
+window.customStrats=[];
+window.capState={crypto:1000,us:1000,ledger:[]};
 window.supabase={createClient:()=>({rpc:async(fn,args)=>{
   const s=args.p_symbol;
   if(fn==='wl_delete') saved=saved.filter(x=>x.symbol!==s);
   if(fn==='wl_upsert') saved=[...saved.filter(x=>x.symbol!==s),{symbol:s,qty:args.p_qty,avg_cost:args.p_avg_cost,note:args.p_note}];
+  if(fn==='st_list') return {data:structuredClone(customStrats)};
+  if(fn==='st_save') {
+    const id=args.p_id||('st-'+(customStrats.length+1));
+    const row={id,name:args.p_name,market:args.p_market,base_preset:args.p_base_preset,color:args.p_color,capital:args.p_capital,start_day:args.p_start_day,active:args.p_active,config:args.p_config,deposits:[{delta:args.p_capital,capital:args.p_capital}]};
+    customStrats=[...customStrats.filter(x=>x.id!==id),row];
+    return {data:structuredClone(customStrats)};
+  }
+  if(fn==='st_add_capital') {
+    customStrats=customStrats.map(x=>x.id===args.p_id?{...x,capital:Number(x.capital)+Number(args.p_delta),deposits:[...(x.deposits||[]),{delta:args.p_delta}]}:x);
+    return {data:structuredClone(customStrats)};
+  }
+  if(fn==='st_delete') { customStrats=customStrats.filter(x=>x.id!==args.p_id); return {data:structuredClone(customStrats)}; }
+  if(fn==='tb_add_capital') {
+    capState.crypto+=Number(args.p_delta);
+    capState.ledger.unshift({scope:'crypto',delta:args.p_delta,balance_after:capState.crypto,currency:'USDT',note:args.p_note,created_at:'2026-12-25T00:00:00Z'});
+    return {data:{capital:capState.crypto,delta:args.p_delta,ledger:capState.ledger.filter(x=>x.scope==='crypto')}};
+  }
+  if(fn==='us_add_capital') {
+    capState.us+=Number(args.p_delta);
+    capState.ledger.unshift({scope:'us',delta:args.p_delta,balance_after:capState.us,currency:'USD',note:args.p_note,created_at:'2026-12-25T00:00:00Z'});
+    return {data:{capital:capState.us,delta:args.p_delta,ledger:capState.ledger.filter(x=>x.scope==='us')}};
+  }
+  if(fn==='cap_ledger') return {data:capState.ledger.filter(x=>!args.p_scope||x.scope===args.p_scope)};
   if(fn==='tb_login')return {data:'test-session'};
   if(fn==='tb_dashboard')return {error:{message:'Offline QA'}};
   if(fn==='tb_admin_state')return {error:{message:'Offline QA'}};
-  if(fn==='us_overview')return {data:{account:{is_admin:true,capital:1000},reports:{paper_league:window.testSnapshot}}};
+  if(fn==='us_overview')return {data:{account:{is_admin:true,capital:capState.us},reports:{paper_league:window.testSnapshot}}};
   if(fn==='tb_logout') sessionStorage.setItem('logoutDemo','yes');
   return {data:structuredClone(saved)};
 }})};
@@ -35,7 +60,15 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
   }
   if(action==='chart'){
     if(symbol==='AAA') await new Promise(r=>setTimeout(r,80));
-    return {symbol,price:110,dayChgPct:range==='5y'?60:10,points:[{close:99},{close:110}]};
+    if(window.studioChartMode){
+      const pts=Array.from({length:60},(_,i)=>{
+        const d=new Date(Date.UTC(2026,0,1+i*3)).toISOString().slice(0,10);
+        const drift=symbol==='QQQ'?1.006:symbol==='SPY'?1.003:1.001;
+        return {date:d,close:Number((100*Math.pow(drift,i)).toFixed(2))};
+      });
+      return {symbol,price:pts.at(-1).close,dayChgPct:1.2,points:pts};
+    }
+    return {symbol,price:110,dayChgPct:range==='5y'?60:10,points:[{date:'2026-12-23',close:99},{date:'2026-12-24',close:110}]};
   }
   return {};
 };
@@ -45,7 +78,7 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
 
 def page_content(route):
     name = urlsplit(route.request.url).path.split("/")[-1] or "index.html"
-    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js", "rehber.html", "rehber.css", "rehber.js"}:
+    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js", "rehber.html", "rehber.css", "rehber.js", "studio.js", "importer.js"}:
         raw = (ROOT / name).read_text(encoding="utf-8")
         if name == "index.html":
             raw = raw.replace("\n}\n</script>", "\n"+harness+"\n}\n</script>")
@@ -198,6 +231,50 @@ def test_panel():
         p.locator("#calendarSwitch").click()
         assert p.locator("#raceCalendar").is_visible()
         assert not p.locator("#ownerPlan").is_visible()
+        # BM-052: Portfolio Importer modal (text/CSV + BIST/Crypto normalization + commit)
+        p.locator("#tab-takip").click()
+        p.locator("#tkImportBtn").click()
+        assert p.locator("#impDialog").is_visible()
+        p.locator('[data-impmode="text"]').click()
+        p.locator("#impPasteBox").fill("AAPL 10 185.50\nTHYAO 200 295,40\nBTC 0.05 92000")
+        p.locator("#impParseTextBtn").click()
+        assert p.locator("#impRows tr").count() == 3
+        p.locator("#impCommitBtn").click()
+        p.wait_for_timeout(150)
+        assert p.evaluate("saved.some(x=>x.symbol==='THYAO.IS'&&x.qty===200)")
+        assert p.evaluate("saved.some(x=>x.symbol==='BTC-USDT'&&x.qty===0.05)")
+        p.evaluate("document.getElementById('impDialog').close()")
+        # BM-052: Crypto balance top-up
+        p.locator("#tab-kripto").click()
+        p.locator('[data-crdelta="500"]').click()
+        p.wait_for_timeout(120)
+        assert p.evaluate("capState.crypto === 1500")
+        assert "+500 USDT" in p.locator("#crCapMsg").inner_text()
+        # BM-052: Strategy Studio — tweak preset, simulate with Y-axis unit, save 2 strategies, top up & combine
+        p.locator("#tab-studyo").click()
+        p.evaluate("window.studioChartMode = true")
+        p.locator("#stPreset").select_option("kalkan")
+        p.locator("#stSimBtn").click()
+        p.locator("#stChart .tb-yunit").wait_for(state="visible")
+        assert "Bakiye ($)" in p.locator("#stChart .tb-yunit").inner_text()
+        p.locator('#stChart [data-stunit="pct"]').click()
+        assert "Getiri (%)" in p.locator("#stChart .tb-yunit").inner_text()
+        p.locator("#stSaveBtn").click()
+        p.locator("#stSavedList .st-card").first.wait_for(state="visible")
+        p.locator("#stPreset").select_option("kirilim")
+        p.locator("#stSaveBtn").click()
+        p.wait_for_timeout(100)
+        assert p.locator("#stSavedList .st-card").count() == 2
+        p.locator('#stSavedList [data-stact="topup"][data-delta="250"]').first.click()
+        p.wait_for_timeout(100)
+        assert p.evaluate("customStrats[0].capital === 1250")
+        p.locator("#stCombinedBtn").click()
+        p.locator("#stCombinedChart .tb-yunit").wait_for(state="visible")
+        for w in (320,360,390,768,1280):
+            p.set_viewport_size({"width":w,"height":800})
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            assert p.locator("#tablist").evaluate("el=>el.scrollWidth<=el.clientWidth")
+        p.evaluate("window.studioChartMode = false")
         p.evaluate("document.querySelector('#pwOld').value='fixture';document.querySelector('#usBody').textContent='test-account'")
         with p.expect_navigation():
             p.locator("#logout").click()
@@ -220,10 +297,12 @@ def test_panel():
         p.locator(".tb-top .tb-link").click()
         p.locator('[data-sample=Orkestra]').click()
         assert p.locator('#samplePlot [data-label]').first.inner_text()=="Orkestra"
+        assert "Bakiye ($)" in p.locator('#samplePlot .tb-yunit').inner_text()
         p.locator('#allTests').click()
         p.wait_for_selector("#year")
         assert p.locator('#strategy option:checked').text_content()=="Orkestra"
         assert p.locator('#strategyGuide').get_attribute('href') == 'rehber.html#orkestra'
+        assert "Bakiye ($)" in p.locator('#historyPlot .tb-yunit').inner_text()
         p.locator('#historyPlot input').press("Home")
         assert p.locator('#historyPlot [data-when]').text_content()=="Başlangıç"
         p.locator(".tb-top .tb-link").click()

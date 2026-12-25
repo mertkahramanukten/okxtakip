@@ -202,6 +202,7 @@ body.out .tabbar,body.out .tabpanel{display:none}
   <div class="tablist" id="tablist" role="tablist" aria-label="Bölümler">
     <button class="tab" role="tab" id="tab-ozet" aria-controls="panel-ozet" aria-selected="true" tabindex="0">Özet</button>
     <button class="tab" role="tab" id="tab-yaris" aria-controls="panel-yaris" aria-selected="false" tabindex="-1">Yarış</button>
+    <button class="tab" role="tab" id="tab-studyo" aria-controls="panel-studyo" aria-selected="false" tabindex="-1">Stüdyo</button>
     <button class="tab" role="tab" id="tab-abd" aria-controls="panel-abd" aria-selected="false" tabindex="-1">ABD Botu</button>
     <button class="tab" role="tab" id="tab-takip" aria-controls="panel-takip" aria-selected="false" tabindex="-1">Takip</button>
     <button class="tab" role="tab" id="tab-kripto" aria-controls="panel-kripto" aria-selected="false" tabindex="-1">Kripto</button>
@@ -211,11 +212,23 @@ body.out .tabbar,body.out .tabpanel{display:none}
   </div>
 </nav>
 
+<div class="tabpanel" id="panel-studyo" role="tabpanel" aria-labelledby="tab-studyo" hidden>
+  <section class="band wide">
+    <div class="tb-heading"><div><div class="tb-eyebrow">KİŞİSEL LABORATUVAR &nbsp; / &nbsp; ÇOKLU STRATEJİ</div><h2>Strateji Stüdyosu</h2></div>
+      <a class="guide-short" href="rehber.html#abd">Kuralları incele →</a>
+    </div>
+    <div id="stMount"><div class="card mute">Stüdyo hazırlanıyor…</div></div>
+  </section>
+</div>
+
 <div class="tabpanel" id="panel-yaris" role="tabpanel" aria-labelledby="tab-yaris" hidden>
   <section class="band wide">
     <div class="tb-heading"><div><div class="tb-eyebrow">ABD BORSASI &nbsp; / &nbsp; SİMÜLASYON</div><h2>Strateji yarışı</h2></div>
     <button class="tb-calendar" type="button" aria-expanded="false" aria-controls="raceCalendar" id="calendarSwitch"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18"/></svg> Takvim</button></div>
-    <a class="guide-short" href="rehber.html#abd">Stratejiler nasıl çalışıyor? →</a>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center">
+      <a class="guide-short" href="rehber.html#abd">Stratejiler nasıl çalışıyor? →</a>
+      <a class="guide-short" href="#studyo">🧪 Stratejilerle oyna veya kendi stratejini yarat →</a>
+    </div>
     <div class="card tb-plan" id="raceCalendar" hidden>
       <h3>Otomatik takip</h3>
       <div><b>Seans kaydı</b><span>ABD işlem gününün ardından 01.15’te. Gerekirse 02.15’te tekrar denenir.</span></div>
@@ -324,6 +337,27 @@ body.out .tabbar,body.out .tabpanel{display:none}
 
 <div class="tabpanel" id="panel-kripto" role="tabpanel" aria-labelledby="tab-kripto" hidden>
 <section class="band wide"><h2>Elimizdeki coinler</h2><a class="guide-short" href="rehber.html#kripto">Kripto botlarını tanı →</a><div class="holds" id="holds"><div class="card mute">Yükleniyor…</div></div></section>
+
+<section class="band" id="crCapSec"><h2>Kripto kasa &amp; bakiye ekle</h2>
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 14px;margin-bottom:10px">
+      <span class="mute" style="font-size:14px">Mevcut başlangıç kasası: <b class="num" id="crCapNow" style="color:var(--ink);font-size:17px">—</b></span>
+      <div class="us-modes" id="crCapQuick" role="group" aria-label="Hızlı bakiye ekleme">
+        <button type="button" class="us-mode" data-crdelta="100">+100 USDT</button>
+        <button type="button" class="us-mode" data-crdelta="500">+500 USDT</button>
+        <button type="button" class="us-mode" data-crdelta="1000">+1.000 USDT</button>
+      </div>
+    </div>
+    <form class="usform" id="crCapForm" style="margin-top:0;padding-top:10px">
+      <label for="crCapDelta">Eklenecek tutar (USDT)</label>
+      <input id="crCapDelta" name="delta" type="number" min="-1000000" max="1000000" step="any" value="500" inputmode="decimal" required>
+      <input id="crCapNote" name="note" type="text" maxlength="120" placeholder="Not (isteğe bağlı)" aria-label="Bakiye hareketi notu" style="width:170px">
+      <button type="submit">Bakiye ekle</button>
+    </form>
+    <p class="note" id="crCapMsg" role="status" style="margin:8px 0 0">Sanal kripto kasana bakiye ekleyebilir veya azaltabilirsin (bot yarışmacılarına dokunmaz).</p>
+    <details id="crCapHistWrap" style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:var(--mute)">Son bakiye hareketleri</summary><div id="crCapLedger" class="note" style="margin-top:6px">Henüz kayıt yok.</div></details>
+  </div>
+</section>
 
 <section class="band" id="panicSec" hidden><h2>Panik radarı</h2>
   <div class="card"><div id="panicBody"><div class="card mute">Yükleniyor…</div></div></div>
@@ -604,6 +638,7 @@ details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;co
           <button type="button" class="us-mode" data-smode="crypto" aria-pressed="false">🪙 Kripto</button>
           <button type="button" class="us-mode" data-smode="stock" aria-pressed="false">🏛️ Hisse/ETF</button>
         </div>
+        <button type="button" id="tkImportBtn" class="st-btn-sec" style="min-height:44px;padding:0 14px;font-size:13.5px">📸 Portföy içe aktar</button>
         <button type="button" id="tkRefreshBtn" style="min-height:44px;padding:0 16px;font-size:14px">↻ Yenile</button>
       </div>
       <div id="tkChips">
@@ -709,10 +744,85 @@ select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-
 </section>
 </div>
 
-<link rel="stylesheet" href="panel.css?v=51">
-<script src="trend.js?v=50"></script>
+<dialog id="impDialog" class="imp-dialog" closedby="any" aria-labelledby="impTitle">
+  <div class="imp-wrap">
+    <div class="imp-top">
+      <h1 id="impTitle">📸 Portföyü Ekran Görüntüsünden veya Metinden İçe Aktar</h1>
+      <form method="dialog"><button class="imp-close" value="cancel" aria-label="Pencereyi kapat">×</button></form>
+    </div>
+    <p class="note" style="margin:0">Tamamen ücretsiz tarayıcı içi OCR: yüklediğin veya <b>Ctrl+V</b> ile yapıştırdığın ekran görüntüsü cihazından dışarı çıkmaz. Okunan satırları onaylamadan önce düzenleyebilirsin.</p>
+    <div class="imp-bar">
+      <div class="tb-options" role="group" aria-label="İçe aktarma yöntemi">
+        <button type="button" data-impmode="shot" aria-pressed="true">📸 Ekran Görüntüsü (OCR)</button>
+        <button type="button" data-impmode="text" aria-pressed="false">📋 Metin / CSV Yapıştır</button>
+      </div>
+      <label style="font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px">Piyasa ipucu
+        <select id="impMarketHint" aria-label="Piyasa ipucu">
+          <option value="auto" selected>Otomatik (ABD + BIST + Kripto)</option>
+          <option value="us">ABD Hisse / ETF</option>
+          <option value="bist">BIST (.IS otomatik ekle)</option>
+          <option value="crypto">Kripto (-USDT otomatik ekle)</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="impPaneShot">
+      <label class="imp-drop" id="impDrop" for="impFile">
+        <b>Ekran görüntüsü seç, buraya sürükle veya Ctrl+V ile yapıştır</b>
+        <span class="mute" style="font-size:13px">Midas, OKX, Binance, TradingView, IBKR ekran görüntüleri desteklenir (PNG / JPG / WEBP)</span>
+        <input id="impFile" type="file" accept="image/*" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">
+        <img id="impPreview" class="imp-preview" alt="Seçilen portföy ekran görüntüsü önizlemesi" hidden>
+      </label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">
+        <button type="button" id="impOcrBtn" class="st-btn-pri" disabled>🔍 Ekran Görüntüsünü Oku (OCR)</button>
+        <progress id="impProg" max="1" value="0" hidden style="flex:1;min-width:140px;height:10px"></progress>
+      </div>
+      <details id="impRawWrap" hidden style="margin-top:8px">
+        <summary style="cursor:pointer;font-size:12.5px;color:var(--mute)">Ham OCR metnini gör / düzelt</summary>
+        <textarea id="impRawText" class="imp-textarea" style="margin-top:6px" aria-label="Ham OCR metni"></textarea>
+        <button type="button" id="impReparseRawBtn" class="us-mode" style="margin-top:6px">Metni Yeniden Ayrıştır</button>
+      </details>
+    </div>
+
+    <div id="impPaneText" hidden>
+      <label for="impPasteBox" style="display:block;font-size:13px;color:var(--mute);margin-bottom:6px">Her satıra <code>SEMBOL ADET MALİYET</code> veya CSV/tablo yapıştır:</label>
+      <textarea id="impPasteBox" class="imp-textarea" placeholder="AAPL 10 185.50&#10;THYAO 200 295,40&#10;BTC-USDT 0.05 92000"></textarea>
+      <button type="button" id="impParseTextBtn" class="st-btn-pri" style="margin-top:8px">Satırları Ayrıştır</button>
+    </div>
+
+    <p class="note" id="impStatus" role="status" style="margin:0">Ekran görüntüsü yükle, Ctrl+V ile yapıştır veya metin/CSV yapıştır.</p>
+
+    <div>
+      <div class="imp-bar" style="margin-bottom:8px">
+        <b style="font-size:14px">Onay ve Düzenleme Tablosu</b>
+        <button type="button" id="impAddRowBtn" class="us-mode">+ Manuel satır ekle</button>
+      </div>
+      <div class="imp-table-wrap">
+        <table class="imp-table">
+          <thead><tr><th>Seç</th><th>Sembol</th><th>Adet</th><th>Ort. Maliyet</th><th>Not</th><th></th></tr></thead>
+          <tbody id="impRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="impCommitWrap" class="imp-bar" hidden>
+      <label style="font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px">Mevcut sembol varsa
+        <select id="impMergeMode" aria-label="Mevcut sembol birleştirme kuralı">
+          <option value="replace" selected>Üzerine yaz (güncelle)</option>
+          <option value="add">Üzerine ekle (ağırlıklı ort.)</option>
+        </select>
+      </label>
+      <button type="button" id="impCommitBtn" class="st-btn-pri">✓ Seçilenleri Portföye Aktar</button>
+    </div>
+  </div>
+</dialog>
+
+<link rel="stylesheet" href="panel.css?v=52">
+<script src="trend.js?v=52"></script>
 <script src="rehber.js?v=51"></script>
 <script src="yaris.js?v=51"></script>
+<script src="studio.js?v=52"></script>
+<script src="importer.js?v=52"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -896,8 +1006,8 @@ function renderRaceChart() {
   if (!all.length) { box.innerHTML = `<div class="chartempty">${RACE_EMPTY}</div>`; return; }
   const W = Math.round(box.clientWidth || 0);
   if (W < 80) return;
-  const H = Math.max(220, Math.min(340, Math.round(W * 0.36)));
-  const L = 46, R = 14, T = 14, B = 26;
+  const H = Math.max(230, Math.min(350, Math.round(W * 0.37)));
+  const L = 62, R = 14, T = 22, B = 32;
   let minT = Math.min(...all.map(p => p[0])), maxT = Math.max(...all.map(p => p[0]));
   if (maxT - minT < 1) { minT -= 60; maxT += 60; }
   const vs = all.map(p => p[1]);
@@ -907,19 +1017,24 @@ function renderRaceChart() {
   const X = t => L + (t - minT) / (maxT - minT) * (W - L - R);
   const Y = v => T + (maxV - v) / (maxV - minV) * (H - T - B);
 
-  let grid = '';
+  let grid = `<text x="${L - 6}" y="13" fill="var(--mint)" font-size="10" font-weight="600" text-anchor="end">Net K/Z (USDT)</text>`;
   for (let i = 0; i <= 4; i++) {
     const v = minV + (maxV - minV) * i / 4, y = Y(v);
     grid += `<line x1="${L}" y1="${y.toFixed(1)}" x2="${W - R}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)"/>`;
-    if (i === 0 || i === 4) grid += `<text x="${L - 6}" y="${(y + 3.5).toFixed(1)}" fill="var(--mute)" font-size="10" text-anchor="end">${nf(v, 0)}</text>`;
+    const sign = v > 0.05 ? '+' : '';
+    grid += `<text x="${L - 6}" y="${(y + 3.5).toFixed(1)}" fill="var(--mute)" font-size="10" text-anchor="end">${sign}${nf(v, Math.abs(v) < 10 ? 1 : 0)} $</text>`;
   }
+  grid += `<line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="rgba(255,255,255,.24)"/>`
+    + `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="rgba(255,255,255,.24)"/>`;
   if (minV <= 0 && maxV >= 0) {
     const y0 = Y(0);
     grid += `<line x1="${L}" y1="${y0.toFixed(1)}" x2="${W - R}" y2="${y0.toFixed(1)}" stroke="rgba(255,255,255,.46)" stroke-width="1.5"/>`
-      + `<text x="${L - 6}" y="${(y0 + 3.5).toFixed(1)}" fill="var(--ink)" font-size="10" text-anchor="end">0</text>`;
+      + `<text x="${L - 6}" y="${(y0 + 3.5).toFixed(1)}" fill="var(--ink)" font-size="10" font-weight="600" text-anchor="end">0 $</text>`;
   }
-  grid += `<text x="${L}" y="${H - 8}" fill="var(--mute)" font-size="10">${fmtHour(minT)}</text>`
-    + `<text x="${W - R}" y="${H - 8}" fill="var(--mute)" font-size="10" text-anchor="end">${fmtHour(maxT)}</text>`;
+  const midT = (minT + maxT) / 2;
+  grid += `<text x="${L}" y="${H - 12}" fill="var(--mute)" font-size="10">${fmtHour(minT)}</text>`
+    + `<text x="${((L + W - R) / 2).toFixed(1)}" y="${H - 12}" fill="var(--mute)" font-size="10" text-anchor="middle">${fmtHour(midT)} · Zaman</text>`
+    + `<text x="${W - R}" y="${H - 12}" fill="var(--mute)" font-size="10" text-anchor="end">${fmtHour(maxT)}</text>`;
 
   const visible = accts.filter(a => !RACE_HIDDEN.has(a.username));
   let lines = '';
@@ -1460,7 +1575,7 @@ function mountAllUs3D(u) {
           };
         }
       }
-      // Floating ETF labels on front edge
+      // Floating ETF labels on front edge + Y-axis scale & unit labels
       rows.forEach((r, idx) => {
         const x = (idx - (rows.length - 1) / 2) * 0.88;
         const lbl = proj(x, -0.08, 1.05);
@@ -1470,6 +1585,16 @@ function mountAllUs3D(u) {
         ctx.fillStyle = isPick ? '#ffe49e' : '#e6dcf0';
         ctx.fillText(isPick ? `★ ${r.etf}` : r.etf, lbl.sx, lbl.sy);
       });
+      const kBase = proj(-1.75, 0, -0.85), kTop = proj(-1.75, 1.15, -0.85);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(kBase.sx, kBase.sy); ctx.lineTo(kTop.sx, kTop.sy); ctx.stroke();
+      ctx.font = '10.5px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.88)'; ctx.textAlign = 'right';
+      for (const frac of [0, 0.5, 1]) {
+        const pt = proj(-1.75, frac * 1.15, -0.85);
+        ctx.fillText(`${frac === 0 ? '0' : '+' + nf(maxAbs * frac, 0)}%`, pt.sx - 5, pt.sy + 3);
+      }
+      ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(155,232,200,0.86)';
+      ctx.fillText('Y: Getiri / Skor (%) · X: ETF · Z: Dönem', w - 10, 16);
     } else if (us3dMode === 'risk3d') {
       draw3DFloor(ctx, proj, -1.6, 1.6, -1.3, 1.3, 6);
       if (!strats3d.length) {
@@ -1513,12 +1638,17 @@ function mountAllUs3D(u) {
           };
         }
       }
-      // Axis hints
-      const axX = proj(1.5, 0, 1.3), axY = proj(-1.55, 1.35, -1.2), axZ = proj(-1.5, 0, 1.3);
-      ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.75)'; ctx.textAlign = 'left';
-      ctx.fillText('← Yüksek DD | Düşük DD →', Math.max(10, axX.sx - 120), Math.min(h - 26, axX.sy + 14));
-      ctx.fillText('↑ Getiri (FULL %)', Math.max(10, axY.sx), Math.max(18, axY.sy));
-      ctx.fillText('↗ Sharpe', Math.max(10, axZ.sx), Math.min(h - 26, axZ.sy + 14));
+      // Axis ticks & unit labels
+      const axY0 = proj(-1.55, 0, -1.2), axY1 = proj(-1.55, 1.45, -1.2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(axY0.sx, axY0.sy); ctx.lineTo(axY1.sx, axY1.sy); ctx.stroke();
+      const axX = proj(1.5, 0, 1.3), axY = proj(-1.55, 1.45, -1.2), axZ = proj(-1.5, 0, 1.3);
+      ctx.font = '10.5px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.86)'; ctx.textAlign = 'left';
+      ctx.fillText(`← −${nf(maxDd, 0)}% DD | 0% DD →`, Math.max(10, axX.sx - 138), Math.min(h - 26, axX.sy + 14));
+      ctx.fillText(`↑ Getiri: 0% → +${nf(maxFull, 0)}%`, Math.max(10, axY.sx), Math.max(16, axY.sy));
+      ctx.fillText(`↗ Sharpe: 0 → ${nf(maxSh, 1)}`, Math.max(10, axZ.sx), Math.min(h - 26, axZ.sy + 14));
+      ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(155,232,200,0.86)';
+      ctx.fillText('Y: Getiri (%) · X: MaxDD (%) · Z: Sharpe', w - 10, 16);
     } else {
       // 3D Extruded Donut Ring of live positions + cash
       const slices = posRaw.map(p => {
@@ -1586,6 +1716,8 @@ function mountAllUs3D(u) {
       }
       ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center';
       for (const l of labels) { ctx.fillStyle = l.col; ctx.fillText(l.text, l.x, l.y); }
+      ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(155,232,200,0.86)';
+      ctx.fillText(`Toplam: ${money(total)} · Birim: $ / %`, w - 10, 16);
     }
     return { hit };
   });
@@ -1667,11 +1799,21 @@ function mountAllUs3D(u) {
         html: `<b>${esc(dt(r.day))}</b><br>Özkaynak: <b class="pos">${money(r.eqRaw)} (${r.eqPct >= 0 ? '+' : ''}${nf(r.eqPct, 2)}%)</b>${r.spyPct != null ? `<br>SPY: <b>${r.spyPct >= 0 ? '+' : ''}${nf(r.spyPct, 2)}%</b>` : ''}${r.shRaw != null ? `<br>Midas Gölge: <b class="neg">${money(r.shRaw)}</b>` : ''}`,
       };
     }
-    // Date anchors
-    const pFirst = proj(-1.45, 0, -0.78), pLast = proj(1.45, 0, -0.78);
-    ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.8)';
+    // Y-axis scale ticks & Date anchors + Unit label
+    const yAxBot = proj(-1.55, 0, -0.78), yAxTop = proj(-1.55, 1.38, -0.78);
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(yAxBot.sx, yAxBot.sy); ctx.lineTo(yAxTop.sx, yAxTop.sy); ctx.stroke();
+    ctx.font = '10.5px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.88)'; ctx.textAlign = 'right';
+    for (const v of [minP, 0, maxP]) {
+      const pt = proj(-1.55, yOf(v), -0.78);
+      ctx.fillText(`${v > 0.05 ? '+' : ''}${nf(v, 1)}%`, Math.max(36, pt.sx - 4), pt.sy + 3);
+    }
+    const pFirst = proj(-1.45, 0, -0.78), pMid = proj(0, 0, -0.78), pLast = proj(1.45, 0, -0.78);
     ctx.textAlign = 'left'; ctx.fillText(dt(rows[0].day), Math.max(10, pFirst.sx), Math.min(h - 26, pFirst.sy + 14));
+    ctx.textAlign = 'center'; ctx.fillText(dt(rows[Math.floor(rows.length / 2)].day), pMid.sx, Math.min(h - 26, pMid.sy + 14));
     ctx.textAlign = 'right'; ctx.fillText(dt(rows[rows.length - 1].day), Math.min(w - 10, pLast.sx), Math.min(h - 26, pLast.sy + 14));
+    ctx.fillStyle = 'rgba(155,232,200,0.86)';
+    ctx.fillText('Y: Değişim (%) · X: Tarih', w - 10, 16);
     return { hit };
   });
 }
@@ -1776,7 +1918,7 @@ function ovMiniUsChart(equity) {
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (hi - lo < 0.8) { lo -= 0.5; hi += 0.5; }
   const pad = (hi - lo) * 0.14; lo -= pad; hi += pad;
-  const W = 440, H = 132, L = 34, R = 10, T = 10, B = 22;
+  const W = 440, H = 148, L = 46, R = 10, T = 18, B = 24;
   const X = i => L + (i / (rows.length - 1)) * (W - L - R);
   const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
   const y0 = Y(0);
@@ -1784,19 +1926,26 @@ function ovMiniUsChart(equity) {
   const eqArea = `${eqPath} L${X(rows.length - 1).toFixed(1)} ${y0.toFixed(1)} L${X(0).toFixed(1)} ${y0.toFixed(1)} Z`;
   const spyPath = hasSpy ? rows.map((r, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(r.spy).toFixed(1)}`).join(' ') : '';
   const lastR = rows[rows.length - 1];
+  const midR = rows[Math.floor(rows.length / 2)];
   const eqCol = lastR.eq >= 0 ? '#9be8c8' : '#ff8fa3';
   const fillCol = lastR.eq >= 0 ? 'rgba(155,232,200,.18)' : 'rgba(255,143,163,.16)';
   return `<div class="ov-svgwrap">
     <div class="ov-svgleg">
       <span><i style="background:${eqCol}"></i>ABD Botu <b class="num ${lastR.eq >= 0 ? 'pos' : 'neg'}">${lastR.eq >= 0 ? '+' : '−'}%${nf(Math.abs(lastR.eq), 1)}</b></span>
       ${hasSpy ? `<span><i style="background:#b48cff"></i>SPY <b class="num">${lastR.spy >= 0 ? '+' : '−'}%${nf(Math.abs(lastR.spy), 1)}</b></span>` : ''}
-      <span>${dt(rows[0].day)} → ${dt(lastR.day)}</span>
+      <span>Y: Getiri (%) · X: Tarih</span>
     </div>
     <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="ABD Botu ve SPY yüzde getiri karşılaştırması">
+      <text x="${L - 5}" y="11" fill="var(--mint)" font-size="9" font-weight="600" text-anchor="end">Getiri (%)</text>
+      <line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="rgba(255,255,255,.22)"/>
+      <line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="rgba(255,255,255,.22)"/>
       <line x1="${L}" y1="${y0.toFixed(1)}" x2="${W - R}" y2="${y0.toFixed(1)}" stroke="rgba(255,255,255,.28)" stroke-dasharray="3 3"/>
-      <text x="${L - 5}" y="${(Y(hi) + 9).toFixed(1)}" fill="var(--mute)" font-size="9.5" text-anchor="end">${hi >= 0 ? '+' : ''}${nf(hi, 1)}%</text>
+      <text x="${L - 5}" y="${(Y(hi) + 5).toFixed(1)}" fill="var(--mute)" font-size="9.5" text-anchor="end">${hi >= 0 ? '+' : ''}${nf(hi, 1)}%</text>
       <text x="${L - 5}" y="${(y0 + 3.5).toFixed(1)}" fill="var(--ink)" font-size="9.5" text-anchor="end">0%</text>
-      <text x="${L - 5}" y="${(Y(lo) - 2).toFixed(1)}" fill="var(--mute)" font-size="9.5" text-anchor="end">${lo >= 0 ? '+' : ''}${nf(lo, 1)}%</text>
+      <text x="${L - 5}" y="${(Y(lo) - 1).toFixed(1)}" fill="var(--mute)" font-size="9.5" text-anchor="end">${lo >= 0 ? '+' : ''}${nf(lo, 1)}%</text>
+      <text x="${L}" y="${H - 7}" fill="var(--mute)" font-size="9.5">${dt(rows[0].day)}</text>
+      <text x="${((L + W - R) / 2).toFixed(1)}" y="${H - 7}" fill="var(--mute)" font-size="9.5" text-anchor="middle">${dt(midR.day)}</text>
+      <text x="${W - R}" y="${H - 7}" fill="var(--mute)" font-size="9.5" text-anchor="end">${dt(lastR.day)}</text>
       <path d="${eqArea}" fill="${fillCol}"/>
       ${hasSpy ? `<path d="${spyPath}" fill="none" stroke="#b48cff" stroke-width="1.6" stroke-dasharray="4 3" stroke-linejoin="round"/>` : ''}
       <path d="${eqPath}" fill="none" stroke="${eqCol}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -2043,10 +2192,16 @@ function renderUS(u, force) {
       <div>Son özkaynak<span class="big num ${ret == null ? '' : ret >= 0 ? 'pos' : 'neg'}">${last == null ? '—' : money(last)}</span><span class="sub num ${totalDiff == null ? '' : cls(totalDiff)}">${totalDiff == null ? '—' : `${usd(totalDiff)} (${ret >= 0 ? '+' : '−'}%${nf(Math.abs(ret), 1)})`}</span></div>
     </div>
     <form class="usform" id="usCapForm"><label for="usCap">Sanal sermaye ($)</label>
-      <input id="usCap" type="number" min="100" max="100000" step="100" value="${Math.round(cap)}" required>
-      <button type="submit">Kaydet</button>
-      <span class="note" id="usCapMsg" style="margin:0">Bot 1.000 $ baz alır, rakamlar senin sermayene ölçeklenir.</span>
+      <input id="usCap" name="capital" type="number" min="100" max="1000000" step="100" value="${Math.round(cap)}" inputmode="decimal" required>
+      <button type="submit">Sermayeyi ayarla</button>
+      <div class="us-modes" id="usCapQuick" role="group" aria-label="Hızlı ABD bakiye ekleme">
+        <button type="button" class="us-mode" data-usdelta="250">+250 $</button>
+        <button type="button" class="us-mode" data-usdelta="500">+500 $</button>
+        <button type="button" class="us-mode" data-usdelta="1000">+1.000 $</button>
+      </div>
+      <span class="note" id="usCapMsg" role="status" style="margin:0;flex-basis:100%">Bot 1.000 $ baz alır, rakamlar senin sermayene ölçeklenir. Hızlı butonlarla bakiye ekleyebilirsin.</span>
     </form>
+    <details id="usCapHistWrap" style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--mute)">ABD bakiye hareketleri</summary><div id="usCapLedger" class="note" style="margin-top:6px">Henüz kayıt yok.</div></details>
   </div>`;
 
   const subtabs = `<div class="us-subtabs" id="usSubTabs" role="tablist" aria-label="ABD Botu görünümleri">
@@ -2239,16 +2394,55 @@ function renderUS(u, force) {
     });
   }
 
-  // Wire capital save form
+  // Wire capital save form & quick +$ top-up buttons + ledger
   $('usCapForm').addEventListener('submit', async e => {
     e.preventDefault(); $('usCapMsg').textContent = 'Kaydediliyor…';
     const { error } = await sb.rpc('us_set_capital', { p_token: token, p_capital: Number($('usCap').value) });
     $('usCapMsg').textContent = error ? 'Olmadı: ' + error.message
       : 'Sermaye kaydedildi. Rakamlar yeni sermayene göre ölçeklenir.';
-    if (!error) { LAST_US_SIG = ''; loadUS(); }
+    if (!error) { LAST_US_SIG = ''; loadUS(); loadCapLedger('us', 'usCapLedger'); }
   });
+  const usQuick = $('usCapQuick');
+  if (usQuick) usQuick.addEventListener('click', async e => {
+    const b = e.target.closest('[data-usdelta]');
+    if (!b || !token) return;
+    const delta = Number(b.dataset.usdelta);
+    if (!Number.isFinite(delta) || !delta) return;
+    $('usCapMsg').textContent = 'Bakiye ekleniyor…';
+    const { data: res, error } = await sb.rpc('us_add_capital', { p_token: token, p_delta: delta, p_note: `Hızlı ekleme (+${delta} $)` });
+    if (error) { $('usCapMsg').textContent = 'Olmadı: ' + error.message; return; }
+    $('usCapMsg').textContent = `+${nf(delta, 0)} $ eklendi · Yeni sermaye: ${money(res?.capital ?? cap + delta)}`;
+    if (res?.ledger) renderCapLedger('usCapLedger', res.ledger);
+    LAST_US_SIG = ''; loadUS();
+  });
+  const usHist = $('usCapHistWrap');
+  if (usHist) usHist.addEventListener('toggle', () => { if (usHist.open) loadCapLedger('us', 'usCapLedger'); });
 
   if (activeTab === 'abd' && usSubTab === 'kokpit') requestAnimationFrame(() => mountAllUs3D(u));
+}
+
+function renderCapLedger(elId, rows) {
+  const box = $(elId);
+  if (!box) return;
+  const list = arr(rows);
+  if (!list.length) { box.textContent = 'Henüz bakiye hareketi yok.'; return; }
+  box.innerHTML = list.map(r => {
+    const d = Number(r.delta || 0);
+    const ccy = r.currency === 'USDT' ? 'USDT' : r.currency === 'TRY' ? '₺' : '$';
+    const sign = d > 0 ? '+' : '';
+    return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px">
+      <span>${dt(r.created_at)} · ${esc(r.note || 'Bakiye hareketi')}</span>
+      <span class="num"><b class="${cls(d)}">${sign}${nf(d, 0)} ${ccy}</b> <span class="mute">(${nf(Number(r.balance_after || 0), 0)} ${ccy})</span></span>
+    </div>`;
+  }).join('');
+}
+
+async function loadCapLedger(scope, elId) {
+  if (!sb || !token) return;
+  try {
+    const { data, error } = await sb.rpc('cap_ledger', { p_token: token, p_scope: scope, p_limit: 12 });
+    if (!error) renderCapLedger(elId, data);
+  } catch (_) {}
 }
 
 function showShadowMonths(data) {
@@ -2836,24 +3030,54 @@ function mountTkChartCanvas(data) {
           ctx.beginPath(); ctx.arc(pT.sx, pT.sy, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
         }
       }
-      const p0 = proj(-1.55, 0, -0.68), p1 = proj(1.55, 0, -0.68);
-      ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.78)';
+      const ccySym = ccy === 'TRY' ? '₺' : ccy === 'USDT' ? ' USDT' : '$';
+      const fmtTick = val => {
+        const a = Math.abs(val);
+        const yDec = a < 0.001 ? 6 : a < 0.1 ? 4 : a < 10 ? 2 : 0;
+        const s = nf(val, yDec);
+        return ccy === 'USD' ? '$' + s : ccy === 'TRY' ? s + ' ₺' : s + ccySym;
+      };
+      const y3B = proj(-1.62, 0, -0.68), y3T = proj(-1.62, 1.35, -0.68);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(y3B.sx, y3B.sy); ctx.lineTo(y3T.sx, y3T.sy); ctx.stroke();
+      ctx.font = '10.5px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.88)'; ctx.textAlign = 'right';
+      for (const v of [lo, (lo + hi) / 2, hi]) {
+        const pt = proj(-1.62, yOf(v), -0.68);
+        ctx.fillText(fmtTick(v), Math.max(46, pt.sx - 4), pt.sy + 3);
+      }
+      const p0 = proj(-1.55, 0, -0.68), pm = proj(0, 0, -0.68), p1 = proj(1.55, 0, -0.68);
+      ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.84)';
       ctx.textAlign = 'left'; ctx.fillText(dt(pts[0].date), Math.max(10, p0.sx), Math.min(h - 24, p0.sy + 14));
+      ctx.textAlign = 'center'; ctx.fillText(dt(pts[Math.floor(pts.length / 2)].date), pm.sx, Math.min(h - 24, pm.sy + 14));
       ctx.textAlign = 'right'; ctx.fillText(dt(pts[pts.length - 1].date), Math.min(w - 10, p1.sx), Math.min(h - 24, p1.sy + 14));
+      ctx.fillStyle = 'rgba(155,232,200,0.86)';
+      ctx.fillText(`Y: Fiyat (${ccy}) · X: Tarih`, w - 10, 16);
     } else {
-      // Crisp 2D Area + SMA50 + SMA200
-      const padL = 12, padR = 54, padT = 16, padB = 26;
+      // Crisp 2D Area + SMA50 + SMA200 with explicit Y/X axes & currency unit
+      const ccySym = ccy === 'TRY' ? '₺' : ccy === 'USDT' ? ' USDT' : '$';
+      const fmtTick = val => {
+        const a = Math.abs(val);
+        const yDec = a < 0.001 ? 6 : a < 0.1 ? 4 : a < 10 ? 2 : 0;
+        const s = nf(val, yDec);
+        return ccy === 'USD' ? '$' + s : ccy === 'TRY' ? s + ' ₺' : s + ccySym;
+      };
+      const padL = 12, padR = ccy === 'USDT' ? 84 : 68, padT = 22, padB = 28;
       const cw = w - padL - padR, ch = h - padT - padB;
       const xOf = i => padL + (i / (pts.length - 1)) * cw;
       const yOf = v => padT + (1 - (v - lo) / span) * ch;
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.75)'; ctx.textAlign = 'left';
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.font = '10.5px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.82)'; ctx.textAlign = 'left';
       for (let g = 0; g <= 4; g++) {
         const y = padT + (g / 4) * ch, val = hi - (g / 4) * span;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
-        const a = Math.abs(val);
-        const yDec = a < 0.001 ? 6 : a < 0.1 ? 4 : a < 10 ? 2 : 0;
-        ctx.fillText(nf(val, yDec), w - padR + 6, y + 4);
+        ctx.fillText(fmtTick(val), w - padR + 6, y + 4);
       }
+      ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(w - padR, padT); ctx.lineTo(w - padR, h - padB);
+      ctx.moveTo(padL, h - padB); ctx.lineTo(w - padR, h - padB);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(155,232,200,0.9)'; ctx.font = '600 10px Inter,sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(`Fiyat (${ccy})`, w - padR + 4, 13);
       const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
       grad.addColorStop(0, isUp ? 'rgba(155,232,200,0.32)' : 'rgba(255,143,163,0.30)');
       grad.addColorStop(1, 'rgba(26,15,31,0.0)');
@@ -2881,8 +3105,10 @@ function mountTkChartCanvas(data) {
         ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, h - padB); ctx.stroke();
         ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
       }
-      ctx.textAlign = 'left'; ctx.fillText(dt(pts[0].date), padL, h - 7);
-      ctx.textAlign = 'right'; ctx.fillText(dt(pts[pts.length - 1].date), w - padR, h - 7);
+      ctx.font = '10.5px Inter,sans-serif'; ctx.fillStyle = 'rgba(188,172,203,0.82)';
+      ctx.textAlign = 'left'; ctx.fillText(dt(pts[0].date), padL, h - 8);
+      ctx.textAlign = 'center'; ctx.fillText(`${dt(pts[Math.floor(pts.length / 2)].date)} · Tarih`, padL + cw / 2, h - 8);
+      ctx.textAlign = 'right'; ctx.fillText(dt(pts[pts.length - 1].date), w - padR, h - 8);
     }
 
     if (tip) {
@@ -3217,12 +3443,13 @@ function banner(msg, raw) {
 }
 function onData(d) {
   D = d;
+  if ($('crCapNow') && d?.settings?.capital != null) $('crCapNow').textContent = nf(+d.settings.capital, 0) + ' USDT';
   try { render(); banner(''); } catch (e) { banner('Veri geldi ama gösterilemedi: ' + (e && e.message)); }
 }
 const sb = window.supabase ? window.supabase.createClient('https://ctnvxllwkfqiypzowomy.supabase.co', 'sb_publishable_9-gWx-BOtvS65vFQS1Fupw_CWW9o7z_', { auth: { persistSession: false } }) : null;
 const store = t => { try { if (t === undefined) return localStorage.getItem('tb_token'); t ? localStorage.setItem('tb_token', t) : localStorage.removeItem('tb_token'); } catch (e) { return null; } };
 let token = store(), timer = null, reg = false;
-const TABS = ['ozet', 'yaris', 'abd', 'takip', 'kripto', 'islemler', 'bilgi', 'yonetim'];
+const TABS = ['ozet', 'yaris', 'studyo', 'abd', 'takip', 'kripto', 'islemler', 'bilgi', 'yonetim'];
 const TAB_ALIAS = { adminSec: 'yonetim' };
 let activeTab = null, desiredTab = null;
 const tabEl = id => $('tab-' + id);
@@ -3262,6 +3489,7 @@ function selectTab(id, opts) {
   else { stopUs3D(); }
   if (usable === 'takip' && token) ensureTakipLoaded().catch(() => { $('tkStatus').textContent = 'Takip verisi alınamadı. Yenilemeyi dene.'; });
   else { stopTk3D(); }
+  if (usable === 'studyo' && token) window.TradeStudio?.loadSaved();
   if (usable === 'ozet' || usable === 'kripto') requestAnimationFrame(() => renderCharts(usable));
 }
 function setAdminTab(show) {
@@ -3485,6 +3713,33 @@ $('botForm').addEventListener('submit', e => { e.preventDefault(); const f = e.t
 $('pwForm').addEventListener('submit', async e => { e.preventDefault();
   const { error } = await sb.rpc('tb_change_password', { p_token: token, p_old: $('pwOld').value, p_new: $('pwNew').value });
   $('pwMsg').textContent = error ? error.message : 'Şifren değişti. Diğer cihazlardaki oturumların kapatıldı.'; $('pwOld').value = ''; $('pwNew').value = ''; });
+async function applyCryptoCapital(delta, note) {
+  if (!sb || !token || !Number.isFinite(delta) || !delta) return;
+  $('crCapMsg').textContent = 'Bakiye güncelleniyor…';
+  const { data: res, error } = await sb.rpc('tb_add_capital', { p_token: token, p_delta: delta, p_note: note || null });
+  if (error) { $('crCapMsg').textContent = 'Olmadı: ' + error.message; return; }
+  const sign = delta > 0 ? '+' : '';
+  $('crCapMsg').textContent = `${sign}${nf(delta, 0)} USDT işlendi · Yeni başlangıç kasası: ${nf(Number(res?.capital ?? 0), 0)} USDT`;
+  if ($('crCapNow') && res?.capital != null) $('crCapNow').textContent = nf(Number(res.capital), 0) + ' USDT';
+  if (res?.ledger) renderCapLedger('crCapLedger', res.ledger);
+  load();
+}
+$('crCapForm')?.addEventListener('submit', e => {
+  e.preventDefault();
+  const delta = Number($('crCapDelta').value);
+  const note = $('crCapNote').value.trim();
+  applyCryptoCapital(delta, note);
+  $('crCapNote').value = '';
+});
+$('crCapQuick')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-crdelta]');
+  if (!b) return;
+  const delta = Number(b.dataset.crdelta);
+  applyCryptoCapital(delta, `Hızlı ekleme (+${delta} USDT)`);
+});
+$('crCapHistWrap')?.addEventListener('toggle', () => {
+  if ($('crCapHistWrap').open) loadCapLedger('crypto', 'crCapLedger');
+});
 function resetHeaderUS() {
   if ($('usEq')) $('usEq').textContent = 'Kasa: —';
   if ($('usDelta')) $('usDelta').innerHTML = '<span class="mute" style="font-size:.65em">ABD verisi yükleniyor…</span>';
@@ -3504,10 +3759,17 @@ function startApp() {
 function stopApp() {
   ++tkRequest; ++tkBatch; ++tkSearchId; ++tkPulseId;
   window.TradeRace?.clear();
+  window.TradeStudio?.clear();
+  window.PortfolioImporter?.clear();
   $('ownerPlan').hidden=$('raceCalendar').hidden=true;
   $('calendarSwitch').setAttribute('aria-expanded','false');
   banner('');
   $('pwForm').reset(); $('pwMsg').textContent='';
+  $('crCapForm')?.reset();
+  if ($('crCapMsg')) $('crCapMsg').textContent='';
+  if ($('crCapNow')) $('crCapNow').textContent='—';
+  if ($('crCapLedger')) $('crCapLedger').textContent='Henüz kayıt yok.';
+  if ($('crCapHistWrap')) $('crCapHistWrap').open = false;
   $('ask').style.display='none'; $('ks').disabled=true; $('ksMsg').textContent='';
   loginCopy();
   setPasswordVisible(false);
@@ -3552,10 +3814,10 @@ function syncSession() {
 window.addEventListener('storage',event=>{if(event.key==='tb_token'||event.key===null)syncSession();});
 window.addEventListener('pageshow',event=>{if(event.persisted)syncSession();});
 function loginCopy() {
-  const name = {yaris:'Strateji yarışı',abd:'ABD Botu',takip:'Takip listen',kripto:'Kripto Botu'}[hashTab()];
+  const name = {yaris:'Strateji yarışı',studyo:'Strateji Stüdyosu',abd:'ABD Botu',takip:'Takip listen',kripto:'Kripto Botu'}[hashTab()];
   $('loginTitle').textContent=reg?'İlk şifreni belirle':'Hesabına giriş yap';
   $('loginContext').textContent=reg?'Davet edildiğin kullanıcı adını ve yeni şifreni gir.':
-    name?'Girişten sonra açılacak bölüm · '+name:'ABD strateji yarışı, kripto ve takip listen burada.';
+    name?'Girişten sonra açılacak bölüm · '+name:'ABD strateji yarışı, stüdyo, kripto ve takip listen burada.';
 }
 function setPasswordVisible(show) {
   $('lpass').type=show?'text':'password';
@@ -3601,6 +3863,24 @@ async function setKill(on) {
 $('ks').addEventListener('click', () => { $('ask').style.display = 'inline'; });
 $('no').addEventListener('click', () => { $('ask').style.display = 'none'; });
 $('yes').addEventListener('click', () => setKill(!(D && D.settings && D.settings.kill_switch)));
+window.TradeStudio?.mount({
+  getSupabase: () => sb,
+  getToken: () => token,
+  fetchMarket: (...a) => fetchMarket(...a),
+});
+window.PortfolioImporter?.mount({
+  getWatchItems: () => tkItems,
+  upsertWatchItem: async ({ symbol, qty, avg_cost, note }) => {
+    if (!sb || !token) throw new Error('Oturum gerekli');
+    const { error } = await sb.rpc('wl_upsert', {
+      p_token: token, p_symbol: symbol, p_label: null,
+      p_qty: qty, p_avg_cost: avg_cost, p_note: note || null,
+    });
+    if (error) throw error;
+  },
+  reloadWatchlist: () => loadWatchlist(),
+});
+$('tkImportBtn')?.addEventListener('click', () => window.PortfolioImporter?.open());
 loginCopy();
 if (!sb) banner('Bağlantı kütüphanesi yüklenemedi. Sayfayı yenile.');
 else if(token)startApp();
