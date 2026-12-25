@@ -324,6 +324,14 @@ test('4b. Proportional commission (feePct), minFee, fixed fee, and pip/bps sprea
   approx(sim.costBreakdown.spread, expectedSpread, 1e-4, '10 bps (5 bps half) pip spread');
   approx(sim.costBreakdown.slippage, expectedSlip, 1e-4, '0.05% slippage');
   approx(sim.endEquity + sim.totalFee, 10000, 1e-4, 'Exact equity + totalFee conservation (zero double-deduction)');
+
+  // Verify default market impact is OFF (0) for retail accounts and Top-10 platform averages match exact means
+  assert.equal(engine.DEFAULT_RISK.impactCoeff, 0, 'Market impact disabled by default');
+  const pf = engine.PLATFORM_FEES;
+  approx(pf.avg_us.feeFlat, (1.5 + 1.0 + 0 + 0 + 0) / 5, 1e-6, 'US 5-platform avg flat fee ($0.50)');
+  approx(pf.avg_us.spreadBps, (2 + 1 + 2 + 2 + 3) / 5, 1e-6, 'US 5-platform avg spread (2.0 bps)');
+  approx(pf.avg_crypto.feePct, (0.10 + 0.10 + 0.10 + 0.09 + 0.60) / 5, 1e-6, 'Crypto 5-platform avg feePct (0.198%)');
+  approx(pf.avg_crypto.spreadBps, (3 + 2 + 3 + 5 + 4) / 5, 1e-6, 'Crypto 5-platform avg spread (3.4 bps)');
 });
 
 // =========================================================================

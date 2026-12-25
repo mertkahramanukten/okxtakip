@@ -335,6 +335,12 @@ def test_panel():
         p.locator("#tab-studyo").click()
         p.evaluate("window.studioChartMode = true")
         p.locator("#stPreset").select_option("kalkan")
+        assert p.locator('#stForm input[name="feeFlat"]').input_value() == "0.5"
+        p.locator("#stCostPreset").select_option("midas_us")
+        assert p.locator('#stForm input[name="feeFlat"]').input_value() == "1.5"
+        p.locator("#stCostPreset").select_option("okx")
+        assert p.locator('#stForm input[name="feePct"]').input_value() == "0.1"
+        p.locator("#stCostPreset").select_option("avg_us")
         p.locator("#stRiskBox summary").click()
         p.locator('#stForm input[name="maxAssetWeightPct"]').fill("50")
         p.locator('#stForm input[name="volTargetPct"]').fill("15")

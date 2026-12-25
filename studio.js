@@ -405,10 +405,10 @@ window.TradeStudio = (() => {
             <span class="st-val-badge">Yıllık Devir: %${nf(full.annualTurnoverPct, 0)}</span>
           </h4>
           <div class="tk-metrics">
-            <div class="tk-mcell"><small>Komisyon</small><b class="num">${nf(cb.commission, 2)} ${ccy}</b></div>
-            <div class="tk-mcell"><small>Spread (Yarım)</small><b class="num">${nf(cb.spread, 2)} ${ccy}</b></div>
+            <div class="tk-mcell"><small>Komisyon (Sabit + %)</small><b class="num">${nf(cb.commission, 2)} ${ccy}</b></div>
+            <div class="tk-mcell"><small>Spread / Pip (Yarım)</small><b class="num">${nf(cb.spread, 2)} ${ccy}</b></div>
             <div class="tk-mcell"><small>Kayma (Slippage)</small><b class="num">${nf(cb.slippage, 2)} ${ccy}</b></div>
-            <div class="tk-mcell"><small>Piyasa Etkisi (Impact)</small><b class="num">${nf(cb.impact, 2)} ${ccy}</b></div>
+            <div class="tk-mcell"><small>Toplam İşlem Gideri</small><b class="num neg">${nf(cb.total, 2)} ${ccy}</b></div>
             <div class="tk-mcell"><small>Nakit Faiz Geliri</small><b class="num pos">+${nf(full.totalCashInterest, 2)} ${ccy}</b></div>
             <div class="tk-mcell"><small>Risk Müdahaleleri</small><b class="num">DD:${full.ddBreakerDays}g · Durak:${full.haltedDays}g</b></div>
           </div>
@@ -486,6 +486,7 @@ window.TradeStudio = (() => {
       dipPct: Number(f.elements.dipPct.value) || 2.5,
       holdDays: Number(f.elements.holdDays.value) || 8,
       fraction,
+      platformId: el('stCostPreset')?.value || (market === 'crypto' ? 'avg_crypto' : 'avg_us'),
       feeFlat: Number(f.elements.feeFlat.value) || 0,
       feePct: Number(f.elements.feePct.value) || 0,
       slipPct: Number(f.elements.slipPct.value) || 0,
@@ -499,10 +500,26 @@ window.TradeStudio = (() => {
         maxDrawdownLimit: Math.max(0, Math.min(0.95, (Number(f.elements.maxDrawdownPct.value) || 0) / 100)),
         ddDeRiskFactor: Math.max(0, Math.min(1, (Number(f.elements.ddDeRiskPct.value) || 50) / 100)),
         spreadBps: Math.max(0, Number(f.elements.spreadBps.value) || 0),
-        impactCoeff: Math.max(0, Number(f.elements.impactCoeff.value) || 0),
+        impactCoeff: 0,
         cashInterestCapture: Math.max(0, Math.min(1, (Number(f.elements.cashInterestPct.value) || 0) / 100))
       }
     };
+  }
+
+  function applyPlatformPreset(platformId, silent = false) {
+    const f = el('stForm');
+    const fees = window.StudioEngine?.PLATFORM_FEES || {};
+    const p = fees[platformId];
+    if (!f || !p) return;
+    f.elements.feeFlat.value = p.feeFlat;
+    f.elements.feePct.value = p.feePct;
+    f.elements.spreadBps.value = p.spreadBps;
+    f.elements.slipPct.value = p.slipPct;
+    const noteEl = el('stPlatformNote');
+    if (noteEl) noteEl.textContent = `${p.label}: ${p.note}`;
+    if (!silent && el('stSimStatus')) {
+      el('stSimStatus').textContent = `Platform ücreti yüklendi → ${p.label} (${p.note})`;
+    }
   }
 
   function fillForm(cfg, id = null) {
@@ -511,6 +528,9 @@ window.TradeStudio = (() => {
     if (!f) return;
     const isCrypto = (cfg.market || 'us') === 'crypto';
     const r = cfg.risk || {};
+    const fees = window.StudioEngine?.PLATFORM_FEES || {};
+    const defPlat = cfg.platformId && fees[cfg.platformId] ? cfg.platformId : (isCrypto ? 'avg_crypto' : 'avg_us');
+    const plat = fees[defPlat];
     f.elements.name.value = cfg.name || '';
     f.elements.market.value = cfg.market || 'us';
     f.elements.ruleType.value = cfg.ruleType || 'momentum';
@@ -524,9 +544,11 @@ window.TradeStudio = (() => {
     f.elements.dipPct.value = cfg.dipPct ?? 2.5;
     f.elements.holdDays.value = cfg.holdDays ?? 8;
     f.elements.fraction.value = cfg.fraction ?? 100;
-    f.elements.feeFlat.value = cfg.feeFlat ?? (isCrypto ? 0 : 1.5);
-    f.elements.feePct.value = cfg.feePct ?? (isCrypto ? 0.1 : 0);
-    f.elements.slipPct.value = cfg.slipPct ?? 0.1;
+    if (el('stCostPreset')) el('stCostPreset').value = defPlat;
+    const usePlatDefaults = !id && !cfg.platformId && plat;
+    f.elements.feeFlat.value = usePlatDefaults ? plat.feeFlat : (cfg.feeFlat ?? (plat ? plat.feeFlat : 0));
+    f.elements.feePct.value = usePlatDefaults ? plat.feePct : (cfg.feePct ?? (plat ? plat.feePct : 0));
+    f.elements.slipPct.value = usePlatDefaults ? plat.slipPct : (cfg.slipPct ?? (plat ? plat.slipPct : 0.05));
     f.elements.capital.value = cfg.capital ?? 1000;
     f.elements.color.value = cfg.color || COLORS[savedList.length % COLORS.length];
     f.elements.range.value = cfg.range || '5y';
@@ -537,9 +559,9 @@ window.TradeStudio = (() => {
     f.elements.maxPairCorr.value = r.maxPairCorr ?? 1;
     f.elements.maxDrawdownPct.value = Number(((r.maxDrawdownLimit ?? 0) * 100).toFixed(1));
     f.elements.ddDeRiskPct.value = Math.round((r.ddDeRiskFactor ?? 0.5) * 100);
-    f.elements.spreadBps.value = r.spreadBps ?? (isCrypto ? 4 : 2);
-    f.elements.impactCoeff.value = r.impactCoeff ?? 0.1;
+    f.elements.spreadBps.value = usePlatDefaults ? plat.spreadBps : (r.spreadBps ?? (plat ? plat.spreadBps : 2));
     f.elements.cashInterestPct.value = Math.round((r.cashInterestCapture ?? (isCrypto ? 0 : 0.85)) * 100);
+    if (el('stPlatformNote') && plat) el('stPlatformNote').textContent = `${plat.label}: ${plat.note}`;
 
     el('stSaveBtn').textContent = editingId ? 'Değişiklikleri kaydet' : '+ Portföyüme ekle';
     el('stCancelEdit').hidden = !editingId;
@@ -949,17 +971,39 @@ window.TradeStudio = (() => {
               <label>Başlangıç bütçesi ($ / USDT)
                 <input name="capital" type="number" min="20" max="10000000" step="any" value="1000" required>
               </label>
-              <label>Aracı kurum / maliyet şablonu
-                <select id="stCostPreset" aria-label="Aracı kurum maliyet şablonu">
-                  <option value="midas" selected>Midas ABD ($1,50 sabit + 2 bps pip)</option>
-                  <option value="okx">OKX Spot (%0,10 komisyon + 4 bps pip)</option>
-                  <option value="bist">BIST Aracı (%0,15 komisyon + 5 bps pip)</option>
-                  <option value="forex">Forex / CFD Pip (12 bps pip, $0 sabit)</option>
-                  <option value="zero">Sıfır maliyet (kıyas amaçlı)</option>
+              <label>Platform / aracı kurum (ücret otomatik dolar)
+                <select id="stCostPreset" aria-label="Platform ve aracı kurum ücret seçimi">
+                  <optgroup label="📊 Popüler 10 Platform Ortalaması">
+                    <option value="avg_us" selected>📊 ABD Ortalama (5 Platform: $0,50 + 2 bps)</option>
+                    <option value="avg_crypto">📊 Kripto Ortalama (5 Platform: %0,20 + 3,4 bps)</option>
+                    <option value="avg_bist">📊 BIST Ortalama (Midas + Banka: %0,10 + 5 bps)</option>
+                  </optgroup>
+                  <optgroup label="🇺🇸 ABD Hisse / ETF Platformları">
+                    <option value="midas_us">Midas ABD ($1,50 sabit + 2 bps)</option>
+                    <option value="ibkr_pro">Interactive Brokers Pro ($1,00 min + 1 bps)</option>
+                    <option value="schwab">Charles Schwab ($0 + 2 bps)</option>
+                    <option value="fidelity">Fidelity ($0 + 2 bps)</option>
+                    <option value="robinhood">Robinhood ($0 + 3 bps)</option>
+                  </optgroup>
+                  <optgroup label="🪙 Kripto Spot Borsaları">
+                    <option value="okx">OKX Spot (%0,10 + 3 bps)</option>
+                    <option value="binance">Binance Spot (%0,10 + 2 bps)</option>
+                    <option value="bybit">Bybit Spot (%0,10 + 3 bps)</option>
+                    <option value="btcturk">BtcTurk USDT (%0,09 + 5 bps)</option>
+                    <option value="paribu">Paribu USDT (%0,10 + 5 bps)</option>
+                    <option value="coinbase">Coinbase Advanced (%0,60 + 4 bps)</option>
+                  </optgroup>
+                  <optgroup label="🇹🇷 BIST Platformları">
+                    <option value="midas_bist">Midas BIST (%0 komisyon + 5 bps)</option>
+                    <option value="garanti_bist">Garanti BBVA / Banka (%0,205 + 5 bps)</option>
+                  </optgroup>
+                  <optgroup label="🧪 Kıyas">
+                    <option value="zero">Sıfır maliyet (brüt kıyas)</option>
+                  </optgroup>
                 </select>
               </label>
               <label>Sabit komisyon ($ / emir)
-                <input name="feeFlat" type="number" min="0" max="100" step="any" value="1.5">
+                <input name="feeFlat" type="number" min="0" max="100" step="any" value="0.5">
               </label>
               <label>Oransal komisyon (% / işlem)
                 <input name="feePct" type="number" min="0" max="5" step="any" value="0">
@@ -968,7 +1012,7 @@ window.TradeStudio = (() => {
                 <input name="spreadBps" type="number" min="0" max="200" step="any" value="2">
               </label>
               <label>Kayma / Slippage (%)
-                <input name="slipPct" type="number" min="0" max="5" step="any" value="0.1">
+                <input name="slipPct" type="number" min="0" max="5" step="any" value="0.05">
               </label>
               <label>Test dönemi (günlük + ayrı warm-up)
                 <select name="range">
@@ -984,9 +1028,10 @@ window.TradeStudio = (() => {
                 <input name="color" type="color" value="#65e4bf" style="height:40px;padding:3px">
               </label>
             </div>
+            <p class="note" id="stPlatformNote" style="margin:-6px 0 0;font-size:12px"></p>
 
             <details class="st-risk-box" id="stRiskBox">
-              <summary><span>🛡️ Portföy Risk Yönetimi &amp; İleri Maliyet Parametreleri</span><span>Yapılandır</span></summary>
+              <summary><span>🛡️ Portföy Risk Yönetimi Parametreleri</span><span>Yapılandır</span></summary>
               <div class="st-params">
                 <label>Maks. tek varlık ağırlığı (%)
                   <input name="maxAssetWeightPct" type="number" min="10" max="100" step="1" value="100">
@@ -1006,9 +1051,6 @@ window.TradeStudio = (() => {
                 <label>DD risk azaltma çarpanı (%)
                   <input name="ddDeRiskPct" type="number" min="0" max="100" step="1" value="50">
                 </label>
-                <label>Piyasa etkisi katsayısı k (0=kapalı)
-                  <input name="impactCoeff" type="number" min="0" max="2" step="any" value="0.1">
-                </label>
                 <label>Nakit faiz yansıtma (% × Rf)
                   <input name="cashInterestPct" type="number" min="0" max="100" step="1" value="85">
                 </label>
@@ -1020,7 +1062,7 @@ window.TradeStudio = (() => {
               <button type="submit" id="stSaveBtn" class="st-btn-pri">+ Portföyüme ekle</button>
               <button type="button" id="stCancelEdit" class="us-mode" hidden>Yeni stratejiye dön</button>
             </div>
-            <p class="note" id="stSimStatus" role="status" style="margin:4px 0 0">Parametreleri ve risk limitlerini seçip gerçek toplam-getiri verisiyle simüle edebilirsin.</p>
+            <p class="note" id="stSimStatus" role="status" style="margin:4px 0 0">Parametreleri, platform ücretini ve risk limitlerini seçip gerçek toplam-getiri verisiyle simüle edebilirsin.</p>
           </form>
 
           <div id="stSimOut" class="st-simout" hidden>
@@ -1049,21 +1091,8 @@ window.TradeStudio = (() => {
       </div>`;
 
     const f = el('stForm');
-    const COST_PRESETS = {
-      midas: { feeFlat: 1.5, feePct: 0, spreadBps: 2, slipPct: 0.1, impactCoeff: 0.1 },
-      okx: { feeFlat: 0, feePct: 0.1, spreadBps: 4, slipPct: 0.1, impactCoeff: 0.1 },
-      bist: { feeFlat: 0, feePct: 0.15, spreadBps: 5, slipPct: 0.1, impactCoeff: 0.1 },
-      forex: { feeFlat: 0, feePct: 0, spreadBps: 12, slipPct: 0.05, impactCoeff: 0.05 },
-      zero: { feeFlat: 0, feePct: 0, spreadBps: 0, slipPct: 0, impactCoeff: 0 }
-    };
     el('stCostPreset')?.addEventListener('change', () => {
-      const p = COST_PRESETS[el('stCostPreset').value];
-      if (!p) return;
-      f.elements.feeFlat.value = p.feeFlat;
-      f.elements.feePct.value = p.feePct;
-      f.elements.spreadBps.value = p.spreadBps;
-      f.elements.slipPct.value = p.slipPct;
-      f.elements.impactCoeff.value = p.impactCoeff;
+      applyPlatformPreset(el('stCostPreset').value, false);
     });
     el('stPreset').addEventListener('change', () => {
       const k = el('stPreset').value;
@@ -1075,20 +1104,14 @@ window.TradeStudio = (() => {
       const m = f.elements.market.value;
       if (m === 'crypto') {
         f.elements.safeSymbol.value = '';
-        f.elements.feeFlat.value = 0;
-        f.elements.feePct.value = 0.1;
-        f.elements.slipPct.value = 0.1;
-        f.elements.spreadBps.value = 4;
         f.elements.cashInterestPct.value = 0;
-        if (el('stCostPreset')) el('stCostPreset').value = 'okx';
+        if (el('stCostPreset')) el('stCostPreset').value = 'avg_crypto';
+        applyPlatformPreset('avg_crypto', true);
       } else {
         f.elements.safeSymbol.value = 'BIL';
-        f.elements.feeFlat.value = 1.5;
-        f.elements.feePct.value = 0;
-        f.elements.slipPct.value = 0.1;
-        f.elements.spreadBps.value = 2;
         f.elements.cashInterestPct.value = 85;
-        if (el('stCostPreset')) el('stCostPreset').value = 'midas';
+        if (el('stCostPreset')) el('stCostPreset').value = 'avg_us';
+        applyPlatformPreset('avg_us', true);
       }
       renderSymChips(m);
     });

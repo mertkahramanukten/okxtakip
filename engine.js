@@ -65,11 +65,56 @@
     maxDrawdownLimit: 0,      // 0 = disabled; e.g. 0.15 = 15% DD circuit breaker
     ddDeRiskFactor: 0.5,      // multiplier applied to risky weights when DD breaker is active
     spreadBps: 2,             // full bid-ask spread in bps (half-spread charged per side)
-    impactCoeff: 0.1,         // square-root market impact coefficient k
+    impactCoeff: 0,           // 0 = disabled by default for retail accounts; optional square-root impact k
     cashInterestCapture: 0.85,// fraction of daily risk-free rate credited to uninvested cash
     maxGapDays: 7,            // max calendar day gap before halting trades for stale data (crypto: 3)
     minTradeUsd: 10,          // skip rebalance dust trades below this dollar value (unless closing to 0)
     topK: 1                   // number of top-ranked assets to hold (auto-expanded when maxAssetWeight < 1)
+  };
+
+  // Verified fee schedules for the 10 most popular platforms (5 US + 5 Crypto) plus TR BIST & Paribu
+  const RAW_PLATFORMS = {
+    // --- 5 Popular US Stock / ETF Platforms ---
+    midas_us: { id: 'midas_us', group: 'us', inAvg: true, label: 'Midas (ABD Borsa)', feeFlat: 1.50, feePct: 0, spreadBps: 2.0, slipPct: 0.05, note: 'Sabit $1,50/emir + 2 bps spread' },
+    ibkr_pro: { id: 'ibkr_pro', group: 'us', inAvg: true, label: 'Interactive Brokers (IBKR Pro)', feeFlat: 1.00, feePct: 0, spreadBps: 1.0, slipPct: 0.05, note: 'Min $1,00/emir ($0,005/hisse) + 1 bps spread' },
+    schwab:   { id: 'schwab',   group: 'us', inAvg: true, label: 'Charles Schwab (ABD)', feeFlat: 0, feePct: 0, spreadBps: 2.0, slipPct: 0.05, note: '$0 komisyon + 2 bps spread' },
+    fidelity: { id: 'fidelity', group: 'us', inAvg: true, label: 'Fidelity (ABD)', feeFlat: 0, feePct: 0, spreadBps: 2.0, slipPct: 0.05, note: '$0 komisyon + 2 bps spread' },
+    robinhood:{ id: 'robinhood',group: 'us', inAvg: true, label: 'Robinhood (ABD)', feeFlat: 0, feePct: 0, spreadBps: 3.0, slipPct: 0.05, note: '$0 komisyon + 3 bps spread (PFOF)' },
+    // --- 5 Popular Crypto Spot Platforms ---
+    okx:      { id: 'okx',      group: 'crypto', inAvg: true, label: 'OKX (Spot)', feeFlat: 0, feePct: 0.10, spreadBps: 3.0, slipPct: 0.05, note: '%0,10 taker komisyon + 3 bps spread' },
+    binance:  { id: 'binance',  group: 'crypto', inAvg: true, label: 'Binance (Spot)', feeFlat: 0, feePct: 0.10, spreadBps: 2.0, slipPct: 0.05, note: '%0,10 taker komisyon + 2 bps spread' },
+    bybit:    { id: 'bybit',    group: 'crypto', inAvg: true, label: 'Bybit (Spot)', feeFlat: 0, feePct: 0.10, spreadBps: 3.0, slipPct: 0.05, note: '%0,10 taker komisyon + 3 bps spread' },
+    btcturk:  { id: 'btcturk',  group: 'crypto', inAvg: true, label: 'BtcTurk (USDT Spot)', feeFlat: 0, feePct: 0.09, spreadBps: 5.0, slipPct: 0.05, note: '%0,09 USDT taker komisyon + 5 bps spread' },
+    coinbase: { id: 'coinbase', group: 'crypto', inAvg: true, label: 'Coinbase Advanced (Spot)', feeFlat: 0, feePct: 0.60, spreadBps: 4.0, slipPct: 0.05, note: '%0,60 giriş taker komisyon + 4 bps spread' },
+    // --- Additional Popular TR Platforms ---
+    paribu:       { id: 'paribu',       group: 'crypto', inAvg: false, label: 'Paribu (USDT Spot)', feeFlat: 0, feePct: 0.10, spreadBps: 5.0, slipPct: 0.05, note: '%0,10 USDT taker komisyon + 5 bps spread' },
+    midas_bist:   { id: 'midas_bist',   group: 'bist',   inAvg: true,  label: 'Midas (BIST)', feeFlat: 0, feePct: 0, spreadBps: 5.0, slipPct: 0.05, note: 'BIST komisyonsuz (%0) + 5 bps spread' },
+    garanti_bist: { id: 'garanti_bist', group: 'bist',   inAvg: true,  label: 'Garanti BBVA / Banka (BIST)', feeFlat: 0, feePct: 0.205, spreadBps: 5.0, slipPct: 0.05, note: 'Binde 1,95 + %5 BSMV (~%0,205) + 5 bps spread' }
+  };
+
+  function buildPlatformAvg(id, group, label) {
+    const items = Object.values(RAW_PLATFORMS).filter(p => p.group === group && p.inAvg);
+    const avg = fn => Number((items.reduce((s, x) => s + fn(x), 0) / items.length).toFixed(3));
+    return {
+      id,
+      group,
+      isAverage: true,
+      members: items.map(x => x.label),
+      label,
+      feeFlat: avg(x => x.feeFlat),
+      feePct: avg(x => x.feePct),
+      spreadBps: avg(x => x.spreadBps),
+      slipPct: avg(x => x.slipPct),
+      note: `${items.length} popüler platform ortalaması (${items.map(x => x.label.split(' (')[0]).join(', ')})`
+    };
+  }
+
+  const PLATFORM_FEES = {
+    avg_us: buildPlatformAvg('avg_us', 'us', '📊 ABD Ortalama (5 Popüler Platform)'),
+    avg_crypto: buildPlatformAvg('avg_crypto', 'crypto', '📊 Kripto Ortalama (5 Popüler Platform)'),
+    avg_bist: buildPlatformAvg('avg_bist', 'bist', '📊 BIST Ortalama (Midas + Banka)'),
+    ...RAW_PLATFORMS,
+    zero: { id: 'zero', group: 'other', label: 'Sıfır maliyet (kıyas amaçlı)', feeFlat: 0, feePct: 0, spreadBps: 0, slipPct: 0, note: 'Komisyon, spread ve kayma sıfır' }
   };
 
   // --- Custom Typed Errors (fail loudly, never silently accept invalid assumptions) ---
@@ -1272,7 +1317,7 @@
       riskFreeModel: rfAligned.verified
         ? `FRED 3 Aylık ABD Hazine Bonosu (DGS3MO) günlük efektif faizi; yıllıklandırma = ${annDays} gün (ort. %${rfAligned.avgAnnualPct.toFixed(2)}).`
         : `Kısmi/sabit risksiz oran (ort. %${rfAligned.avgAnnualPct.toFixed(2)}), yıllıklandırma = ${annDays} gün.`,
-      costModel: `Sabit komisyon \$${Number(cfg.feeFlat || 0).toFixed(2)} + oransal komisyon %${Number(cfg.feePct ?? risk.feePct ?? 0).toFixed(2)} + yarım spread ${(risk.spreadBps / 2).toFixed(1)} bps (tam ${Number(risk.spreadBps).toFixed(1)} bps/pip) + kayma %${Number(cfg.slipPct || 0).toFixed(2)} + karekök piyasa etkisi (k=${risk.impactCoeff}).`,
+      costModel: `Sabit komisyon \$${Number(cfg.feeFlat || 0).toFixed(2)} + oransal komisyon %${Number(cfg.feePct ?? risk.feePct ?? 0).toFixed(2)} + yarım spread ${(risk.spreadBps / 2).toFixed(1)} bps (tam ${Number(risk.spreadBps).toFixed(1)} bps/pip) + kayma %${Number(cfg.slipPct || 0).toFixed(2)}${risk.impactCoeff > 0 ? ` + karekök piyasa etkisi (k=${risk.impactCoeff})` : ''}.`,
       warmupSeparation: `${warmupBars} gün gösterge ısınması, ${evalBars} gün bağımsız değerlendirme penceresinden ayrıldı.`,
       survivorshipWarning: hasIndividualStocks
         ? 'DİKKAT (Survivorship Bias): Bireysel hisse havuzu bugünkü hayatta kalan şirketlerden seçilmiştir; borsadan çıkarılmış/iflas etmiş hisseler ücretsiz veri kaynağında yer almadığından tarihsel getiri yukarı yanlı olabilir.'
@@ -1828,6 +1873,7 @@
     SECTOR_MAP,
     CRISIS_WINDOWS,
     DEFAULT_RISK,
+    PLATFORM_FEES,
     FinancialEngineError,
     mean,
     variance,
