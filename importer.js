@@ -173,10 +173,58 @@ window.PortfolioImporter = (() => {
     return tesseractPromise;
   }
 
+  let pdfjsPromise = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfjsPromise) return pdfjsPromise;
+    pdfjsPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.async = true;
+      s.onload = () => {
+        if (!window.pdfjsLib) return reject(new Error('PDF okuyucu başlatılamadı'));
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      };
+      s.onerror = () => { pdfjsPromise = null; reject(new Error('PDF kütüphanesi yüklenemedi (internet bağlantını kontrol et)')); };
+      document.head.appendChild(s);
+    });
+    return pdfjsPromise;
+  }
+
+  async function extractPdfText(file) {
+    const pdfjs = await loadPdfJs();
+    const buf = await file.arrayBuffer();
+    const doc = await pdfjs.getDocument({ data: buf }).promise;
+    const maxPages = Math.min(doc.numPages, 15);
+    const outLines = [];
+    for (let p = 1; p <= maxPages; p++) {
+      const page = await doc.getPage(p);
+      const content = await page.getTextContent();
+      const byRow = [];
+      for (const it of content.items || []) {
+        const str = String(it.str || '').trim();
+        if (!str) continue;
+        const y = Math.round((it.transform?.[5] || 0) / 4) * 4;
+        const x = it.transform?.[4] || 0;
+        let row = byRow.find(r => Math.abs(r.y - y) <= 4);
+        if (!row) { row = { y, items: [] }; byRow.push(row); }
+        row.items.push({ x, str });
+      }
+      byRow.sort((a, b) => b.y - a.y);
+      for (const r of byRow) {
+        r.items.sort((a, b) => a.x - b.x);
+        outLines.push(r.items.map(i => i.str).join(' '));
+      }
+    }
+    return outLines.join('\n');
+  }
+
   let host = null;
   let dialog = null;
   let rows = [];
   let selectedFile = null;
+  let selectedPdf = null;
   let previewUrl = null;
 
   const el = id => document.getElementById(id);
@@ -186,7 +234,7 @@ window.PortfolioImporter = (() => {
     const act = el('impCommitWrap');
     if (!body) return;
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="6" class="mute" style="text-align:center;padding:14px">Henüz satır yok. Ekran görüntüsü okutabilir, metin yapıştırabilir veya manuel satır ekleyebilirsin.</td></tr>';
+      body.innerHTML = '<tr><td colspan="6" class="mute" style="text-align:center;padding:14px">Henüz satır yok. Ekran görüntüsü okutabilir, PDF ekstre yükleyebilir, metin yapıştırabilir veya manuel satır ekleyebilirsin.</td></tr>';
       if (act) act.hidden = true;
       return;
     }
@@ -210,6 +258,38 @@ window.PortfolioImporter = (() => {
     if (img) { img.src = previewUrl; img.hidden = false; }
     el('impOcrBtn').disabled = false;
     el('impStatus').textContent = `Görsel hazır: ${file.name || 'Panodan yapıştırıldı'} (${Math.round(file.size / 1024)} KB). "Ekran Görüntüsünü Oku" butonuna bas.`;
+  }
+
+  function setPdfFile(file) {
+    if (!file || (!file.type.includes('pdf') && !file.name.toLowerCase().endsWith('.pdf'))) return;
+    selectedPdf = file;
+    if (el('impPdfName')) el('impPdfName').textContent = `Seçilen PDF: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+    if (el('impPdfBtn')) el('impPdfBtn').disabled = false;
+    el('impStatus').textContent = `PDF hazır: ${file.name}. "PDF Ekstreyi Oku" butonuna bas (dosya cihazından çıkmaz).`;
+  }
+
+  async function runPdfParse() {
+    if (!selectedPdf) return;
+    const status = el('impStatus');
+    const btn = el('impPdfBtn');
+    btn.disabled = true;
+    status.textContent = 'PDF ekstre tarayıcı içinde okunuyor (sunucuya gönderilmez)…';
+    try {
+      const text = await extractPdfText(selectedPdf);
+      el('impRawText').value = text;
+      el('impRawWrap').hidden = false;
+      const hint = el('impMarketHint').value;
+      const parsed = parsePortfolioText(text, hint);
+      rows = parsed.map(r => ({ ...r, note: 'PDF ekstre' }));
+      renderRows();
+      status.textContent = rows.length
+        ? `PDF içinden ${rows.length} varlık ayrıştırıldı. Aşağıdan kontrol edip aktarabilirsin.`
+        : 'PDF metni okundu ama standart satır bulunamadı. Ham metni kontrol edip "Metni Yeniden Ayrıştır" diyebilirsin.';
+    } catch (err) {
+      status.textContent = 'PDF okunamadı: ' + (err?.message || err);
+    } finally {
+      btn.disabled = !selectedPdf;
+    }
   }
 
   async function runOcr() {
@@ -304,12 +384,13 @@ window.PortfolioImporter = (() => {
     }
     dialog.addEventListener('close', () => { dialog.returnValue = ''; });
 
-    // Mode tabs inside modal (Screenshot OCR vs Text/CSV Paste)
+    // Mode tabs inside modal (Screenshot OCR vs PDF Statement vs Text/CSV Paste)
     const tabs = dialog.querySelectorAll('[data-impmode]');
     tabs.forEach(btn => btn.addEventListener('click', () => {
       const m = btn.dataset.impmode;
       tabs.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
       el('impPaneShot').hidden = m !== 'shot';
+      if (el('impPanePdf')) el('impPanePdf').hidden = m !== 'pdf';
       el('impPaneText').hidden = m !== 'text';
     }));
 
@@ -324,6 +405,19 @@ window.PortfolioImporter = (() => {
       const f = e.dataTransfer?.files?.[0];
       if (f) setFile(f);
     });
+    const pdfInput = el('impPdfFile');
+    const pdfDrop = el('impPdfDrop');
+    if (pdfInput) pdfInput.addEventListener('change', () => { if (pdfInput.files?.[0]) setPdfFile(pdfInput.files[0]); });
+    if (pdfDrop) {
+      pdfDrop.addEventListener('dragover', e => { e.preventDefault(); pdfDrop.classList.add('is-over'); });
+      pdfDrop.addEventListener('dragleave', () => pdfDrop.classList.remove('is-over'));
+      pdfDrop.addEventListener('drop', e => {
+        e.preventDefault(); pdfDrop.classList.remove('is-over');
+        const f = e.dataTransfer?.files?.[0];
+        if (f) setPdfFile(f);
+      });
+    }
+    el('impPdfBtn')?.addEventListener('click', runPdfParse);
     window.addEventListener('paste', e => {
       if (!dialog.open) return;
       const items = e.clipboardData?.items || [];
@@ -383,12 +477,15 @@ window.PortfolioImporter = (() => {
   function clear() {
     rows = [];
     selectedFile = null;
+    selectedPdf = null;
     if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
     if (el('impPreview')) { el('impPreview').hidden = true; el('impPreview').removeAttribute('src'); }
+    if (el('impPdfName')) el('impPdfName').textContent = '';
+    if (el('impPdfBtn')) el('impPdfBtn').disabled = true;
     if (el('impPasteBox')) el('impPasteBox').value = '';
     if (el('impRawText')) el('impRawText').value = '';
     if (el('impRawWrap')) el('impRawWrap').hidden = true;
-    if (el('impStatus')) el('impStatus').textContent = 'Ekran görüntüsü yükle, Ctrl+V ile yapıştır veya metin/CSV yapıştır.';
+    if (el('impStatus')) el('impStatus').textContent = 'Ekran görüntüsü yükle, PDF ekstre seç, Ctrl+V ile yapıştır veya metin/CSV yapıştır.';
     if (el('impOcrBtn')) el('impOcrBtn').disabled = true;
     if (dialog?.open) dialog.close();
     renderRows();

@@ -329,3 +329,24 @@ dialog.imp-dialog::backdrop{background:rgba(5,9,16,.76);backdrop-filter:blur(6px
 .imp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .imp-bar select{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ink);font:13.5px Inter,sans-serif}
 
+/* BM-053: Koyfin-grade Analytics (Heatmap, Yield Curve, Scatter, X-Ray, SEC Card, Alerts) */
+.kf-card{background:linear-gradient(135deg,rgba(101,228,191,.045),rgba(166,154,255,.055) 55%,rgba(247,213,139,.035));border:1px solid rgba(255,255,255,.15)}
+.kf-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+.kf-table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+.kf-table th,.kf-table td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right}
+.kf-table th:first-child,.kf-table td:first-child{text-align:left;position:sticky;left:0;background:#131a27}
+.kf-table th{color:var(--mute);font-weight:600;background:#0e1420;font-size:12px}
+.kf-table tbody tr[data-kfsym]{cursor:pointer}
+.kf-table tbody tr[data-kfsym]:hover td{background-color:rgba(101,228,191,.09)}
+.kf-table td small{display:block;font-size:11px;color:var(--mute);font-weight:400}
+.kf-corr th,.kf-corr td{text-align:center;min-width:52px;font-size:12px}
+.kf-corr th:first-child,.kf-corr td:first-child{text-align:left}
+.kf-stress{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));margin-top:10px}
+.kf-scell{padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.kf-scell small{display:block;font-size:11.5px;color:var(--mute)}
+.kf-scell b{display:block;font-size:16px;margin:2px 0}
+.kf-fund{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.kf-fund-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px;font-size:14px}
+.kf-trig{border-color:rgba(247,213,139,.55);background:rgba(247,213,139,.08)}
+
+

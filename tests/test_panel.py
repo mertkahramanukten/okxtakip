@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 mock = """
 window.saved=[{symbol:'AAA',qty:1,avg_cost:100,note:'not'}, {symbol:'BBB',qty:1,avg_cost:0}];
 window.customStrats=[];
+window.userAlerts=[];
 window.capState={crypto:1000,us:1000,ledger:[]};
 window.supabase={createClient:()=>({rpc:async(fn,args)=>{
   const s=args.p_symbol;
@@ -25,6 +26,13 @@ window.supabase={createClient:()=>({rpc:async(fn,args)=>{
     return {data:structuredClone(customStrats)};
   }
   if(fn==='st_delete') { customStrats=customStrats.filter(x=>x.id!==args.p_id); return {data:structuredClone(customStrats)}; }
+  if(fn==='al_list') return {data:structuredClone(userAlerts)};
+  if(fn==='al_save') {
+    userAlerts.unshift({id:'al-'+(userAlerts.length+1),symbol:args.p_symbol,rule:args.p_rule,threshold:args.p_threshold,note:args.p_note,active:true});
+    return {data:structuredClone(userAlerts)};
+  }
+  if(fn==='al_toggle') { userAlerts=userAlerts.map(x=>x.id===args.p_id?{...x,active:args.p_active}:x); return {data:structuredClone(userAlerts)}; }
+  if(fn==='al_delete') { userAlerts=userAlerts.filter(x=>x.id!==args.p_id); return {data:structuredClone(userAlerts)}; }
   if(fn==='tb_add_capital') {
     capState.crypto+=Number(args.p_delta);
     capState.ledger.unshift({scope:'crypto',delta:args.p_delta,balance_after:capState.crypto,currency:'USDT',note:args.p_note,created_at:'2026-12-25T00:00:00Z'});
@@ -56,7 +64,25 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
     if(window.quotesOffline) throw Error('offline');
     calls.push(symbols.split(',').length);
     return {quotes:Object.fromEntries(symbols.split(',').map(s=>[s,window.fail&&s==='BBB'?{error:'no data'}:
-       {symbol:s,price:s==='AAA'?110:90,prevClose:s==='AAA'?100:90,dayChgPct:10}]))};
+       {symbol:s,price:s==='AAA'?110:90,prevClose:s==='AAA'?100:90,dayChgPct:10,sma50:100,sma200:95}]))};
+  }
+  if(action==='dashboard'){
+    return {rows:[
+      {symbol:'XLK',name:'Teknoloji',group:'sectors',price:170,d1:1.2,w1:3.1,m1:5.2,m3:12.4,ytd:18.5,y1:22.1,vol20:24.0,above200:true},
+      {symbol:'MTUM',name:'Momentum',group:'factors',price:210,d1:0.8,w1:2.0,m1:4.1,m3:9.5,ytd:14.0,y1:19.0,vol20:18.5,above200:true},
+      {symbol:'GLD',name:'Altın',group:'macro',price:240,d1:-0.3,w1:0.5,m1:2.0,m3:6.0,ytd:25.0,y1:28.0,vol20:13.2,above200:true},
+    ]};
+  }
+  if(action==='yieldcurve'){
+    return {asOf:'2026-12-22',spreads:{s10_2:0.17,s10_3m:0.57,s2_fed:0.97},summary:'Normal eğri',
+      points:[{id:'FEDFUNDS',label:'Fed (0A)',now:3.6,m1:3.7,y1:4.5},{id:'DGS2',label:'2Y',now:4.5,m1:4.3,y1:4.2},{id:'DGS10',label:'10Y',now:4.7,m1:4.5,y1:4.4}]};
+  }
+  if(action==='fundamentals'){
+    if(symbol==='AAA'||symbol==='AAPL'){
+      return {symbol,supported:true,entityName:'Apple Inc.',summary:{latestFy:2026,revGrowthPct:15.1,netMarginPct:27.6,fcfMarginPct:28.4,debtToEquity:0.61},
+        annual:[{fy:2025,rev:390e9,net:98e9,fcf:102e9,marginPct:25.1,eps:6.4},{fy:2026,rev:449e9,net:124e9,fcf:128e9,marginPct:27.6,eps:7.8}]};
+    }
+    return {symbol,supported:false};
   }
   if(action==='chart'){
     if(symbol==='AAA') await new Promise(r=>setTimeout(r,80));
@@ -78,7 +104,7 @@ fetchMarket=async ({action,symbol,symbols,range})=>{
 
 def page_content(route):
     name = urlsplit(route.request.url).path.split("/")[-1] or "index.html"
-    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js", "rehber.html", "rehber.css", "rehber.js", "studio.js", "importer.js"}:
+    if route.request.url.startswith("https://local.test/") and name in {"aylik.json", "aylik.html", "index.html", "panel.css", "trend.js", "yaris.js", "rehber.html", "rehber.css", "rehber.js", "studio.js", "importer.js", "koyfin.js"}:
         raw = (ROOT / name).read_text(encoding="utf-8")
         if name == "index.html":
             raw = raw.replace("\n}\n</script>", "\n"+harness+"\n}\n</script>")
@@ -235,6 +261,8 @@ def test_panel():
         p.locator("#tab-takip").click()
         p.locator("#tkImportBtn").click()
         assert p.locator("#impDialog").is_visible()
+        p.locator('[data-impmode="pdf"]').click()
+        assert p.locator("#impPanePdf").is_visible()
         p.locator('[data-impmode="text"]').click()
         p.locator("#impPasteBox").fill("AAPL 10 185.50\nTHYAO 200 295,40\nBTC 0.05 92000")
         p.locator("#impParseTextBtn").click()
@@ -244,6 +272,33 @@ def test_panel():
         assert p.evaluate("saved.some(x=>x.symbol==='THYAO.IS'&&x.qty===200)")
         assert p.evaluate("saved.some(x=>x.symbol==='BTC-USDT'&&x.qty===0.05)")
         p.evaluate("document.getElementById('impDialog').close()")
+        # BM-053: Koyfin Heatmap, FRED Yield Curve, Risk-Return Scatter, Portfolio X-Ray, SEC EDGAR card & Alerts
+        p.locator("#kfHeatBody tr[data-kfsym='XLK']").wait_for(state="visible")
+        p.locator('[data-kfgrp="sectors"]').click()
+        assert p.locator("#kfHeatBody tbody tr").count() == 1
+        p.locator('[data-kfgrp="all"]').click()
+        p.locator('[data-kfpane="yield"]').click()
+        assert "10Y − 2Y Makası" in p.locator("#kfYcBody").inner_text()
+        p.locator('[data-kfpane="scatter"]').click()
+        assert "R²" in p.locator("#kfScatterBody").inner_text()
+        p.evaluate("window.studioChartMode = true")
+        p.locator('[data-kfpane="xray"]').click()
+        p.locator("#kfXrayBody .kf-corr").wait_for(state="visible")
+        assert "SPY Betası" in p.locator("#kfXrayBody").inner_text()
+        p.evaluate("window.studioChartMode = false")
+        p.locator('[data-kfpane="alerts"]').click()
+        p.locator("#kfAlSym").fill("AAA")
+        p.locator("#kfAlRule").select_option("price_above")
+        p.locator("#kfAlThr").fill("100")
+        p.locator('#kfAlertForm button[type="submit"]').click()
+        p.locator("#kfAlertList .kf-trig").wait_for(state="visible")
+        assert "TETİKLENDİ" in p.locator("#kfAlertList").inner_text()
+        p.evaluate("api.inspectTicker('AAPL')")
+        p.locator("#tkFundSlot .kf-fund").wait_for(state="visible")
+        assert "Apple Inc." in p.locator("#tkFundSlot").inner_text()
+        for w in (320,360,390,768,1280):
+            p.set_viewport_size({"width":w,"height":800})
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
         # BM-052: Crypto balance top-up
         p.locator("#tab-kripto").click()
         p.locator('[data-crdelta="500"]').click()

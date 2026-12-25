@@ -688,6 +688,7 @@ details.usmd pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;co
         <div class="tk-list" id="tkList"><div class="mute">Liste yükleniyor…</div></div>
       </div>
     </div>
+    <div id="kfMount"></div>
   </div>
 </section>
 </div>
@@ -754,7 +755,8 @@ select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-
     <div class="imp-bar">
       <div class="tb-options" role="group" aria-label="İçe aktarma yöntemi">
         <button type="button" data-impmode="shot" aria-pressed="true">📸 Ekran Görüntüsü (OCR)</button>
-        <button type="button" data-impmode="text" aria-pressed="false">📋 Metin / CSV Yapıştır</button>
+        <button type="button" data-impmode="pdf" aria-pressed="false">📄 PDF Ekstre</button>
+        <button type="button" data-impmode="text" aria-pressed="false">📋 Metin / CSV</button>
       </div>
       <label style="font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px">Piyasa ipucu
         <select id="impMarketHint" aria-label="Piyasa ipucu">
@@ -778,10 +780,22 @@ select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-
         <progress id="impProg" max="1" value="0" hidden style="flex:1;min-width:140px;height:10px"></progress>
       </div>
       <details id="impRawWrap" hidden style="margin-top:8px">
-        <summary style="cursor:pointer;font-size:12.5px;color:var(--mute)">Ham OCR metnini gör / düzelt</summary>
-        <textarea id="impRawText" class="imp-textarea" style="margin-top:6px" aria-label="Ham OCR metni"></textarea>
+        <summary style="cursor:pointer;font-size:12.5px;color:var(--mute)">Ham OCR / PDF metnini gör / düzelt</summary>
+        <textarea id="impRawText" class="imp-textarea" style="margin-top:6px" aria-label="Ham OCR veya PDF metni"></textarea>
         <button type="button" id="impReparseRawBtn" class="us-mode" style="margin-top:6px">Metni Yeniden Ayrıştır</button>
       </details>
+    </div>
+
+    <div id="impPanePdf" hidden>
+      <label class="imp-drop" id="impPdfDrop" for="impPdfFile">
+        <b>Aracı kurum PDF ekstresi seç veya buraya sürükle</b>
+        <span class="mute" style="font-size:13px">Midas, IBKR veya banka portföy PDF’leri tamamen tarayıcı içinde okunur (sunucuya gönderilmez)</span>
+        <input id="impPdfFile" type="file" accept="application/pdf,.pdf" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">
+        <span id="impPdfName" class="pos" style="font-size:13px;font-weight:600"></span>
+      </label>
+      <div style="margin-top:10px">
+        <button type="button" id="impPdfBtn" class="st-btn-pri" disabled>📄 PDF Ekstreyi Oku</button>
+      </div>
     </div>
 
     <div id="impPaneText" hidden>
@@ -790,7 +804,7 @@ select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-
       <button type="button" id="impParseTextBtn" class="st-btn-pri" style="margin-top:8px">Satırları Ayrıştır</button>
     </div>
 
-    <p class="note" id="impStatus" role="status" style="margin:0">Ekran görüntüsü yükle, Ctrl+V ile yapıştır veya metin/CSV yapıştır.</p>
+    <p class="note" id="impStatus" role="status" style="margin:0">Ekran görüntüsü yükle, PDF ekstre seç, Ctrl+V ile yapıştır veya metin/CSV yapıştır.</p>
 
     <div>
       <div class="imp-bar" style="margin-bottom:8px">
@@ -817,12 +831,13 @@ select,.lf input[type=number]{font:16px Inter,sans-serif;min-height:44px;border-
   </div>
 </dialog>
 
-<link rel="stylesheet" href="panel.css?v=52">
+<link rel="stylesheet" href="panel.css?v=53">
 <script src="trend.js?v=52"></script>
 <script src="rehber.js?v=51"></script>
 <script src="yaris.js?v=51"></script>
 <script src="studio.js?v=52"></script>
-<script src="importer.js?v=52"></script>
+<script src="importer.js?v=53"></script>
+<script src="koyfin.js?v=53"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -3208,7 +3223,8 @@ function renderTkInspector(d) {
         ${existing ? `<button type="button" class="stop" id="tkRemoveBtn">Listeden Çıkar</button>` : ''}
         <span class="note" id="tkSaveMsg" style="margin:0"></span>
       </div>
-    </form>`;
+    </form>
+    <div id="tkFundSlot"></div>`;
 
   $('tkRanges').addEventListener('click', e => {
     const b = e.target.closest('[data-range]');
@@ -3238,6 +3254,7 @@ function renderTkInspector(d) {
   // Update chip & pulse highlights
   $('tkChips').querySelectorAll('[data-sym]').forEach(c => c.setAttribute('aria-pressed', c.dataset.sym === d.symbol ? 'true' : 'false'));
   if (tkPulseData) renderMarketPulse();
+  window.TradeKoyfin?.loadFundamentals(d.symbol);
   requestAnimationFrame(() => {
     if (activeTab === 'takip' && tkChartData === d) mountTkChartCanvas(d);
   });
@@ -3487,7 +3504,10 @@ function selectTab(id, opts) {
   }
   if (usable === 'abd' && LAST_US) { try { renderUS(LAST_US); } catch (e) {} }
   else { stopUs3D(); }
-  if (usable === 'takip' && token) ensureTakipLoaded().catch(() => { $('tkStatus').textContent = 'Takip verisi alınamadı. Yenilemeyi dene.'; });
+  if (usable === 'takip' && token) {
+    ensureTakipLoaded().catch(() => { $('tkStatus').textContent = 'Takip verisi alınamadı. Yenilemeyi dene.'; });
+    window.TradeKoyfin?.loadSuite();
+  }
   else { stopTk3D(); }
   if (usable === 'studyo' && token) window.TradeStudio?.loadSaved();
   if (usable === 'ozet' || usable === 'kripto') requestAnimationFrame(() => renderCharts(usable));
@@ -3761,6 +3781,7 @@ function stopApp() {
   window.TradeRace?.clear();
   window.TradeStudio?.clear();
   window.PortfolioImporter?.clear();
+  window.TradeKoyfin?.clear();
   $('ownerPlan').hidden=$('raceCalendar').hidden=true;
   $('calendarSwitch').setAttribute('aria-expanded','false');
   banner('');
@@ -3881,6 +3902,14 @@ window.PortfolioImporter?.mount({
   reloadWatchlist: () => loadWatchlist(),
 });
 $('tkImportBtn')?.addEventListener('click', () => window.PortfolioImporter?.open());
+window.TradeKoyfin?.mount({
+  getSupabase: () => sb,
+  getToken: () => token,
+  fetchMarket: (...a) => fetchMarket(...a),
+  getWatchItems: () => tkItems,
+  getWatchQuotes: () => tkQuotes,
+  inspectTicker: s => inspectTicker(s),
+});
 loginCopy();
 if (!sb) banner('Bağlantı kütüphanesi yüklenemedi. Sayfayı yenile.');
 else if(token)startApp();
