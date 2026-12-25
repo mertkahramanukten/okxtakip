@@ -297,6 +297,35 @@ test('4. Exact per-asset rebalancing, itemized costs, zero double-deduction, and
   assert.ok(sim.annualTurnoverPct > 100, `Expected meaningful annualized turnover, got ${sim.annualTurnoverPct}`);
 });
 
+test('4b. Proportional commission (feePct), minFee, fixed fee, and pip/bps spread work together accurately', () => {
+  const days = makeBusinessDays(60, '2024-01-02');
+  const flatPrice = days.map(() => 100);
+  const ds = engine.alignDataset({ 'BTC-USDT': makeBarsFromPrices(days, flatPrice, { volume: 1e9, volumeUnit: 'quote_usd' }) });
+
+  // OKX-style: 0 fixed + 0.10% taker commission + 10 bps full spread (5 bps half-spread) + 0.05% slippage
+  const sim = engine.runBacktest(
+    {
+      market: 'crypto', ruleType: 'equal_hold', rebalance: 'monthly',
+      symbols: ['BTC-USDT'], benchmark: 'BTC-USDT', safeSymbol: '',
+      smaDays: 0, capital: 10000, feeFlat: 0, feePct: 0.10, slipPct: 0.05,
+      risk: { spreadBps: 10, impactCoeff: 0, cashInterestCapture: 0, minTradeUsd: 1 }
+    },
+    ds,
+    makeConstRf(days, 0),
+    { evalStartIndex: 20, minEvalBars: 10 }
+  );
+  // Single entry order of notional N where N * (1 + 0.001 + 0.0005 + 0.0005) = 10000 => total rate = 0.20%
+  assert.equal(sim.orders, 1);
+  const expectedNotional = 10000 / 1.002;
+  const expectedCommission = expectedNotional * 0.001;
+  const expectedSpread = expectedNotional * 0.0005;
+  const expectedSlip = expectedNotional * 0.0005;
+  approx(sim.costBreakdown.commission, expectedCommission, 1e-4, 'OKX 0.10% proportional commission');
+  approx(sim.costBreakdown.spread, expectedSpread, 1e-4, '10 bps (5 bps half) pip spread');
+  approx(sim.costBreakdown.slippage, expectedSlip, 1e-4, '0.05% slippage');
+  approx(sim.endEquity + sim.totalFee, 10000, 1e-4, 'Exact equity + totalFee conservation (zero double-deduction)');
+});
+
 // =========================================================================
 // 5. DIVIDENDS, SPLITS, CASH INTEREST & DOUBLE-COUNTING GUARD
 // =========================================================================

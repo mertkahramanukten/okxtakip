@@ -616,6 +616,8 @@
     const dipP = Math.max(0.5, Math.min(25, Number(cfg.dipPct) || 2.5));
     const holdD = Math.max(1, Math.min(60, Math.round(Number(cfg.holdDays) || 8)));
     const feeFlat = Math.max(0, Number(cfg.feeFlat) || 0);
+    const feePctRate = Math.max(0, Number(cfg.feePct ?? risk.feePct ?? 0) || 0) / 100;
+    const minFee = Math.max(0, Number(cfg.minFee ?? risk.minFee ?? 0) || 0);
     const slipRate = Math.max(0, Number(cfg.slipPct) || 0) / 100;
     const halfSpreadRate = risk.spreadBps / 20000;
     const cap0 = Math.max(20, Number(cfg.capital) || 1000);
@@ -853,7 +855,7 @@
 
     const calcOrderCost = (sym, notional, idx) => {
       if (!(notional > 0)) return { commission: 0, spread: 0, slippage: 0, impact: 0, total: 0 };
-      const commission = feeFlat;
+      const commission = Math.max(minFee, feeFlat + notional * feePctRate);
       const spread = notional * halfSpreadRate;
       const slippage = notional * slipRate;
       let impact = 0;
@@ -996,9 +998,10 @@
               let actualCost = c;
               if (actualNotional + actualCost.total > cash) {
                 // Solve conservatively so cash stays >= 0
-                const avail = cash - feeFlat;
+                const fixedFloor = Math.max(feeFlat, minFee);
+                const avail = cash - fixedFloor;
                 if (avail < risk.minTradeUsd) continue;
-                const varRate = halfSpreadRate + slipRate + (c.impact / Math.max(1e-9, wantNotional));
+                const varRate = feePctRate + halfSpreadRate + slipRate + (c.impact / Math.max(1e-9, wantNotional));
                 actualNotional = avail / (1 + varRate);
                 actualCost = calcOrderCost(b.sym, actualNotional, i);
                 if (actualNotional + actualCost.total > cash) actualNotional = Math.max(0, cash - actualCost.total);
@@ -1269,7 +1272,7 @@
       riskFreeModel: rfAligned.verified
         ? `FRED 3 Aylık ABD Hazine Bonosu (DGS3MO) günlük efektif faizi; yıllıklandırma = ${annDays} gün (ort. %${rfAligned.avgAnnualPct.toFixed(2)}).`
         : `Kısmi/sabit risksiz oran (ort. %${rfAligned.avgAnnualPct.toFixed(2)}), yıllıklandırma = ${annDays} gün.`,
-      costModel: `Sabit komisyon \$${Number(cfg.feeFlat || 0).toFixed(2)} + yarım spread ${(risk.spreadBps / 2).toFixed(1)} bps + kayma %${Number(cfg.slipPct || 0).toFixed(2)} + karekök piyasa etkisi (k=${risk.impactCoeff}).`,
+      costModel: `Sabit komisyon \$${Number(cfg.feeFlat || 0).toFixed(2)} + oransal komisyon %${Number(cfg.feePct ?? risk.feePct ?? 0).toFixed(2)} + yarım spread ${(risk.spreadBps / 2).toFixed(1)} bps (tam ${Number(risk.spreadBps).toFixed(1)} bps/pip) + kayma %${Number(cfg.slipPct || 0).toFixed(2)} + karekök piyasa etkisi (k=${risk.impactCoeff}).`,
       warmupSeparation: `${warmupBars} gün gösterge ısınması, ${evalBars} gün bağımsız değerlendirme penceresinden ayrıldı.`,
       survivorshipWarning: hasIndividualStocks
         ? 'DİKKAT (Survivorship Bias): Bireysel hisse havuzu bugünkü hayatta kalan şirketlerden seçilmiştir; borsadan çıkarılmış/iflas etmiş hisseler ücretsiz veri kaynağında yer almadığından tarihsel getiri yukarı yanlı olabilir.'
